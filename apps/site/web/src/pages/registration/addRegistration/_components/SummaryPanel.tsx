@@ -37,7 +37,7 @@ export function SummaryPanel({ form, submitted, isSaving, onSave, onCancel }: Su
 
   const selectedDos = (dos ?? []).filter((item) => item.doNumber?.trim())
   const doCount = selectedDos.length
-  const loadComplete = doCount > 0 && !invalidFields.has('dos')
+  const loadComplete = doCount > 0 && !invalidFields.has('dos') && !invalidFields.has('qualities')
   const destinationComplete = !!destinations?.length && !invalidFields.has('destinations')
 
   const weightInvalid = [...invalidFields].some(

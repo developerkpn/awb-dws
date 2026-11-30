@@ -101,13 +101,14 @@ function decodePhoto(dataUrl: string): DecodedPhoto {
 /**
  * The form is pick-only: every code must be an active SAP master row. Names, and the DO details,
  * are taken from the masters rather than from what the client sent; the transaction type decides
- * whether a loading note and a tanker are required. Each DO gets the QC rows of its commodity's QC
- * list; the client only sends the estate values. The card must not be held by a truck that is
- * still in the plant.
+ * whether a loading note and a tanker are required. The truck gets one QC set, the QC list of its
+ * first DO's commodity, kept on that DO as WB.NET does; the client only sends the estate values.
+ * The card must not be held by a truck that is still in the plant.
  */
 async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegistration> {
   const plateNumber = plate(data.plateNumber) ?? ''
   const doNumbers = data.dos.map((line) => line.doNumber)
+  const firstDo = doNumbers[0]
 
   const [masters, qualityLists, cardHolder] = await Promise.all([
     masterService.forRegistration({
@@ -118,7 +119,7 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
       destinations: data.destinations.map((destination) => destination.code),
       doNumbers,
     }),
-    masterService.qualityLists(doNumbers),
+    masterService.qualityLists(firstDo ? [firstDo] : []),
     repository.holderOfCard(data.cardNumber),
   ])
 
@@ -154,8 +155,18 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
 
   const contracts = new Map(masters.contracts.map((row) => [row.doNumber, row]))
   const { names } = masters
+  // An unknown first DO already fails above, so its QC values are not checked against an empty list.
+  const qualityList = firstDo ? qualityLists.get(firstDo) : undefined
+  const qualityItems = qualityList?.items ?? []
 
-  const dos = data.dos.map((line): ResolvedDoLine => {
+  const estateValues = new Map(data.qualities.map((quality) => [quality.code, quality.estateValue]))
+
+  for (const code of estateValues.keys()) {
+    if (qualityList && !qualityItems.some((item) => item.code === code))
+      fail('qualities', `QC ${code} is not on the QC list of DO ${qualityList.doNumber}`)
+  }
+
+  const dos = data.dos.map((line, index): ResolvedDoLine => {
     const contract = contracts.get(line.doNumber)
 
     if (!contract) {
@@ -173,16 +184,6 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
     if (contract.isClosed) fail('dos', `DO ${line.doNumber} is closed`)
 
     const estateName = contract.estateCode ? names.estate.get(contract.estateCode) : undefined
-    const qualityItems = qualityLists.get(line.doNumber)?.items ?? []
-
-    const estateValues = new Map(
-      line.qualities.map((quality) => [quality.code, quality.estateValue]),
-    )
-
-    for (const code of estateValues.keys()) {
-      if (!qualityItems.some((item) => item.code === code))
-        fail('dos', `QC ${code} is not on the QC list of DO ${line.doNumber}`)
-    }
 
     const resolved = {
       ...line,
@@ -200,10 +201,13 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
       soItem: contract.soItem ?? '',
       stoNumber: contract.stoNumber ?? '',
       quantityKg: contract.quantityKg?.toString() ?? '',
-      qualities: qualityItems.map((item) => ({
-        ...item,
-        estateValue: estateValues.get(item.code) ?? '',
-      })),
+      qualities:
+        index === 0
+          ? qualityItems.map((item) => ({
+              ...item,
+              estateValue: estateValues.get(item.code) ?? '',
+            }))
+          : [],
     }
 
     const code = resolved.transactionCode
@@ -330,7 +334,7 @@ export default {
   settings(): RegistrationSettings {
     return { queueTicket: env.REGISTRATION_QUEUE_TICKET }
   },
-  /** The QC rows the DO gets at registration: its commodity's QC list with the DO's SAP spec. */
+  /** The QC list of the DO's commodity with its SAP spec; a truck takes the list of its first DO. */
   async qualities(doNumber: string): Promise<DoQualityList> {
     const list = (await masterService.qualityLists([doNumber])).get(doNumber)
 

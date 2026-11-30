@@ -114,7 +114,7 @@ const qcValue = z
   .regex(/^(\d{1,6}(\.\d{1,3})?)?$/, 'Enter a number (up to 3 decimals)')
   .default('')
 
-/** The estate's value for one item on the DO's QC list. The mill value is typed at weigh-out. */
+/** The estate's value for one QC item of the truck. The mill value is typed at weigh-out. */
 export const registrationQualityInput = z.object({
   code: requiredCode(20, 'Enter the QC code'),
   estateValue: qcValue,
@@ -136,7 +136,6 @@ export const registrationDoInput = z
     factoryNet: decimal,
     loadingNoteNumber: text(20),
     deductions: z.array(registrationDeductionInput).max(50).default([]),
-    qualities: z.array(registrationQualityInput).max(30).default([]),
   })
   .superRefine((value, ctx) => {
     // A sale cannot be registered without its SAP loading note.
@@ -183,6 +182,8 @@ export const registrationCreateInput = z
     otherPartyGross: decimal,
     otherPartyTare: decimal,
     dos: z.array(registrationDoInput).max(50).default([]),
+    // One QC set per truck, from the first DO's QC list, as WB.NET's Quality Control tab.
+    qualities: z.array(registrationQualityInput).max(30).default([]),
   })
   .superRefine((value, ctx) => {
     // WB.NET's checks on Simpan, in its order, plus the plant console's photo and card.
@@ -357,7 +358,7 @@ export const doQualityListQuery = z.object({
 })
 export type DoQualityListQuery = z.input<typeof doQualityListQuery>
 
-/** One row of a DO's QC tab: an item on the commodity's QC list, with the DO's SAP spec for it. */
+/** One row of the QC tab: an item on the commodity's QC list, with the DO's SAP spec for it. */
 export interface DoQualityItem {
   code: string
   name: string
@@ -365,7 +366,7 @@ export interface DoQualityItem {
   isNetDeduction: boolean
 }
 
-/** The QC rows a DO gets at registration, by QC code. */
+/** The QC rows of a DO's commodity. A truck gets the list of its first DO. */
 export interface DoQualityList {
   doNumber: string
   commodityCode: string | null

@@ -7,9 +7,9 @@ import { getErrorMessage } from '@/utils/errorHandler'
 import { asSentence } from '@/utils/registration'
 import type { QualityListProps } from '@/types/registration'
 
-/** The DO's QC tab: one row per item on its commodity's QC list. Only the estate value is typed here. */
-export function QualityList({ form, doIndex, doNumber }: QualityListProps) {
-  const name = `dos.${doIndex}.qualities` as const
+/** WB.NET's QC tab: one set per truck, from the first DO's commodity QC list. Only the estate value is typed here. */
+export function QualityList({ form, doNumber }: QualityListProps) {
+  const name = 'qualities' as const
   const list = useDoQualities(doNumber)
   const items = list.data?.doNumber === doNumber ? list.data.items : undefined
 
@@ -19,7 +19,8 @@ export function QualityList({ form, doIndex, doNumber }: QualityListProps) {
       name,
     }) ?? []
 
-  const errors = form.formState.errors.dos?.[doIndex]?.qualities
+  const errors = form.formState.errors.qualities
+  const listError = errors?.message ?? errors?.root?.message
 
   // One form row per item, in the list's order, keeping the values already typed.
   useEffect(() => {
@@ -38,12 +39,18 @@ export function QualityList({ form, doIndex, doNumber }: QualityListProps) {
   return (
     <div className="space-y-3 rounded-lg border border-stone-200 p-4">
       <div>
-        <h4 className="text-sm font-semibold text-stone-900">Quality (QC)</h4>
+        <h3 className="text-sm font-semibold text-stone-900">Quality (QC)</h3>
         <p className="mt-0.5 text-xs text-stone-500">
-          Type the estate&apos;s values from the driver&apos;s papers. The mill values are filled in
-          at weigh-out.
+          One set per truck, from the QC list of the first DO ({doNumber}). Type the estate&apos;s
+          values from the driver&apos;s papers; the mill values are filled in at weigh-out.
         </p>
       </div>
+
+      {listError && (
+        <p role="alert" className="ui-field-error">
+          {listError}
+        </p>
+      )}
 
       {list.isPending ? (
         <p className="text-sm text-stone-500">Loading the QC list…</p>

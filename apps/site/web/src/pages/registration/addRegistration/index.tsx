@@ -120,6 +120,7 @@ const SECTION_OF: [keyof RegistrationCreateInput, SectionId][] = [
   ['tankerNumber', 'truck'],
   ['passengerCount', 'truck'],
   ['dos', 'load'],
+  ['qualities', 'load'],
   ['destinations', 'destination'],
   ['hasOtherPartyWeight', 'otherParty'],
   ['otherPartyGross', 'otherParty'],

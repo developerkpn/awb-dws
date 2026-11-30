@@ -67,12 +67,6 @@ function payload(overrides: Partial<RegistrationCreateInput> = {}): Registration
         transporterCode: 'BMS',
         estate: 'PLANT EUP KIJING',
         factoryNet: '20000',
-        qualities: [
-          {
-            code: 'ffa',
-            estateValue: '4.25',
-          },
-        ],
         deductions: [
           {
             code: 'SMP',
@@ -89,6 +83,15 @@ function payload(overrides: Partial<RegistrationCreateInput> = {}): Registration
         piNumber: 'PI-9',
       },
     ],
+    // The FFA value is on the QC list of the default first DO only.
+    qualities: overrides.dos
+      ? []
+      : [
+          {
+            code: 'ffa',
+            estateValue: '4.25',
+          },
+        ],
     ...overrides,
   }
 }
@@ -339,7 +342,7 @@ describe('gate registrations', () => {
     expect(stored.dos.map((row) => row.piNumber)).toEqual(['PI-7', 'PI-9'])
     expect(stored.dos[0]?.quantityKg?.toString()).toBe('250000')
 
-    // Every DO gets its commodity's QC list; the spec comes from the DO, the estate value from the form.
+    // One QC set per truck, from the first DO's QC list and kept on that DO, as WB.NET does.
     const qcRows = stored.dos.map((row) =>
       row.qualities.map((quality) => [
         quality.code,
@@ -356,10 +359,7 @@ describe('gate registrations', () => {
         ['FFA', 'FREE FATTY ACID', '5.000', '4.25', null, false],
         ['M&I', 'MOISTURE & IMPURITIES', null, null, null, true],
       ],
-      [
-        ['FFA', 'FREE FATTY ACID', null, null, null, false],
-        ['M&I', 'MOISTURE & IMPURITIES', null, null, null, true],
-      ],
+      [],
     ])
 
     const withoutOtherParty = await prisma.registration.findUniqueOrThrow({
@@ -370,7 +370,7 @@ describe('gate registrations', () => {
     expect(withoutOtherParty.otherPartyNet).toBeNull()
   })
 
-  it('lists the QC rows of a DO and takes only estate values for them', async () => {
+  it('lists the QC rows of a DO and checks estate values against the first DO', async () => {
     const list = await agent.get('/api/registrations/qualities?doNumber=sk01ii02-00139')
 
     expect(list.status).toBe(200)
@@ -400,52 +400,42 @@ describe('gate registrations', () => {
     expect((await agent.get('/api/registrations/qualities?doNumber=NOPE')).status).toBe(404)
     expect((await agent.get('/api/registrations/qualities')).status).toBe(422)
 
-    const base = payload()
-    const [line, ...rest] = base.dos ?? []
-
     const offList = await agent
       .post('/api/registrations')
       .set('Origin', ORIGIN)
-      .send({
-        ...base,
-        dos: [
-          {
-            ...line,
-            qualities: [
-              {
-                code: 'DOBI',
-                estateValue: '2',
-              },
-            ],
-          },
-          ...rest,
-        ],
-      })
+      .send(
+        payload({
+          qualities: [
+            {
+              code: 'DOBI',
+              estateValue: '2',
+            },
+          ],
+        }),
+      )
 
     expect(offList.status).toBe(422)
-    expect(offList.body.details.dos).toContain('QC DOBI is not on the QC list of DO SK01II02-00139')
+
+    expect(offList.body.details.qualities).toContain(
+      'QC DOBI is not on the QC list of DO SK01II02-00139',
+    )
 
     const notNumber = await agent
       .post('/api/registrations')
       .set('Origin', ORIGIN)
-      .send({
-        ...base,
-        dos: [
-          {
-            ...line,
-            qualities: [
-              {
-                code: 'FFA',
-                estateValue: 'high',
-              },
-            ],
-          },
-          ...rest,
-        ],
-      })
+      .send(
+        payload({
+          qualities: [
+            {
+              code: 'FFA',
+              estateValue: 'high',
+            },
+          ],
+        }),
+      )
 
     expect(notNumber.status).toBe(422)
-    expect(notNumber.body.details.dos).toContain('Enter a number (up to 3 decimals)')
+    expect(notNumber.body.details.qualities).toContain('Enter a number (up to 3 decimals)')
   })
 
   it('lists the stage of each truck, filters by phase and counts every phase', async () => {

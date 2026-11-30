@@ -18,17 +18,17 @@ export interface DecodedPhoto {
   content: Uint8Array<ArrayBuffer>
 }
 
-/** One QC row of a DO: the item from the commodity's QC list and the estate value the operator typed. */
+/** One QC row of the truck: the item from the commodity's QC list and the estate value the operator typed. */
 export type ResolvedQuality = DoQualityItem & { estateValue: string }
 
-/** A DO line after the server filled in what WB.NET takes from the DO register. */
-export type ResolvedDoLine = Omit<RegistrationCreateData['dos'][number], 'qualities'> & {
+/** A DO line after the server filled in what WB.NET takes from the DO register. Only the first DO has QC rows. */
+export type ResolvedDoLine = RegistrationCreateData['dos'][number] & {
   soItem: string
   stoNumber: string
   quantityKg: string
   qualities: ResolvedQuality[]
 }
 
-export type ResolvedRegistration = Omit<RegistrationCreateData, 'dos'> & {
+export type ResolvedRegistration = Omit<RegistrationCreateData, 'dos' | 'qualities'> & {
   dos: ResolvedDoLine[]
 }

@@ -284,8 +284,8 @@ model RegistrationDeduction {
   @@map("awb_registration_deduction")
 }
 
-// QC of one DO, one row per item on the commodity's QC list. The estate value is typed at registration,
-// the mill value at weigh-out. Values stay text: a QC item is either a character or a number type.
+// QC of a truck, kept on its first DO: one row per item on that DO's commodity QC list. Estate value at
+// registration, mill value at weigh-out; text, since a QC item is either a character or a number type.
 model RegistrationQuality {
   id               String   @id @default(uuid(7))
   registrationDoId String   @map("registration_do_id")

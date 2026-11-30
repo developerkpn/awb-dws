@@ -32,6 +32,7 @@ export function emptyRegistration(): RegistrationCreateInput {
     otherPartyGross: '',
     otherPartyTare: '',
     dos: [],
+    qualities: [],
   }
 }
 
@@ -51,7 +52,6 @@ export function emptyDo(): RegistrationDoInput {
     factoryNet: '',
     loadingNoteNumber: '',
     deductions: [],
-    qualities: [],
   }
 }
 

@@ -13,7 +13,6 @@ import { DeductionList } from './DeductionList'
 import { formatKg } from './defaults'
 import { Disclosure } from './Disclosure'
 import { LoadingNoteField } from './LoadingNoteField'
-import { QualityList } from './QualityList'
 
 const pick = {
   shouldDirty: true,
@@ -53,7 +52,6 @@ export function DoCard({ form, index, expanded, onExpand, onCollapse, onRemove }
     if (row.doNumber !== doNumber) {
       set('loadingNoteNumber', '')
       set('piNumber', row.piNumber)
-      setValue(`dos.${index}.qualities`, [], pick)
     }
 
     set('doNumber', row.doNumber)
@@ -84,9 +82,6 @@ export function DoCard({ form, index, expanded, onExpand, onCollapse, onRemove }
     (deduction) => registrationDeductionInput.safeParse(deduction).success,
   ).length
 
-  const qualities = value?.qualities ?? []
-  const qcTyped = qualities.filter((quality) => quality.estateValue?.trim()).length
-
   if (!expanded) {
     return (
       <div
@@ -105,11 +100,6 @@ export function DoCard({ form, index, expanded, onExpand, onCollapse, onRemove }
             <span>{value?.commodityName || value?.commodityCode || 'No commodity'}</span>
             {value?.relationName && <span>· {value.relationName}</span>}
             {value?.factoryNet && <span>· mill net {formatKg(Number(value.factoryNet))} kg</span>}
-            {qualities.length > 0 && (
-              <span>
-                · QC {qcTyped}/{qualities.length}
-              </span>
-            )}
             {deductionCount > 0 && <span>· {deductionCount} deduction(s)</span>}
           </p>
           {errors && <p className="mt-1 text-xs text-brand-700">Some fields need fixing.</p>}
@@ -220,8 +210,6 @@ export function DoCard({ form, index, expanded, onExpand, onCollapse, onRemove }
           </Field>
         </div>
       )}
-
-      {doNumber && <QualityList form={form} doIndex={index} doNumber={doNumber} />}
 
       {needsNote && (
         <div className="space-y-2 rounded-lg bg-amber-50 p-4 ring-1 ring-amber-200">
