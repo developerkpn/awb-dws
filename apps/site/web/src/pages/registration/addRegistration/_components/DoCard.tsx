@@ -121,19 +121,18 @@ export function DoCard({ form, index, expanded, onExpand, onCollapse, onRemove }
     )
   }
 
-  const locked: [string, string | undefined][] = [
-    ['Transaction', [value?.transactionCode, value?.transactionName].filter(Boolean).join(' · ')],
-    ['Commodity', [value?.commodityCode, value?.commodityName].filter(Boolean).join(' · ')],
-    ['Contract', value?.contractNumber],
-    ['Buyer/seller', [value?.relationCode, value?.relationName].filter(Boolean).join(' · ')],
-    ['Transporter on the DO', value?.transporterCode],
-    ['Estate', value?.estate],
-    [
-      'DO quantity',
-      picked?.quantityKg
-        ? `${formatKg(Number(picked.quantityKg))} kg${picked.tolerancePercent ? ` ± ${picked.tolerancePercent}%` : ''}`
-        : undefined,
-    ],
+  const quantity = picked?.quantityKg
+    ? `${formatKg(Number(picked.quantityKg))} kg${picked.tolerancePercent ? ` ± ${picked.tolerancePercent}%` : ''}`
+    : undefined
+
+  // Label, value, code and whether the row spans both columns; long names get the full width.
+  const details: [string, string | null | undefined, string | null | undefined, boolean][] = [
+    ['Commodity', value?.commodityName, value?.commodityCode, true],
+    ['Buyer/seller', value?.relationName, value?.relationCode, true],
+    ['Estate', value?.estate, null, false],
+    ['Contract', value?.contractNumber, null, false],
+    ['Transporter', value?.transporterCode, null, false],
+    ['DO quantity', quantity, null, false],
   ]
 
   return (
@@ -183,17 +182,38 @@ export function DoCard({ form, index, expanded, onExpand, onCollapse, onRemove }
       />
 
       {doNumber && (
-        <dl className="grid gap-x-6 gap-y-3 rounded-lg bg-stone-50 p-4 text-sm sm:grid-cols-2">
-          {locked.map(([label, text]) => (
-            <div key={label}>
-              <dt className="flex items-center gap-1 text-xs text-stone-500">
-                <Lock className="size-3" />
-                {label}
-              </dt>
-              <dd className="mt-0.5 font-medium text-stone-900">{text || '—'}</dd>
-            </div>
-          ))}
-        </dl>
+        <section aria-label="DO details" className="rounded-lg border border-stone-200">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 px-4 py-2.5">
+            <p className="flex items-center gap-2 text-sm">
+              {code && (
+                <span className="rounded bg-stone-100 px-1.5 py-0.5 text-xs font-semibold text-stone-700">
+                  {code}
+                </span>
+              )}
+              <span className="font-medium text-stone-900">{value?.transactionName}</span>
+            </p>
+            <p className="flex items-center gap-1 text-xs text-stone-500">
+              <Lock className="size-3" />
+              From the DO register
+            </p>
+          </div>
+          <dl className="grid gap-x-8 gap-y-2.5 px-4 py-3 text-sm sm:grid-cols-2">
+            {details.map(([label, text, detailCode, wide]) => (
+              <div
+                key={label}
+                className={`grid gap-0.5 sm:grid-cols-[6.5rem_minmax(0,1fr)] sm:gap-3 ${wide ? 'sm:col-span-2' : ''}`}
+              >
+                <dt className="text-xs text-stone-500 sm:text-sm">{label}</dt>
+                <dd className="font-medium break-words text-stone-900">
+                  {text || detailCode || '—'}
+                  {text && detailCode && detailCode !== text && (
+                    <span className="ml-2 text-xs font-normal text-stone-500">{detailCode}</span>
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
       )}
 
       {doNumber && (
