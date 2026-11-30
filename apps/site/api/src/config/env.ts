@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { queueTicketMode } from '@awb/contracts'
 import { loadEnv } from '@awb/server-core'
 
 export const environmentSchema = z
@@ -31,6 +32,7 @@ export const environmentSchema = z
     SITE_WB_LOCATION: z.string().trim().max(10).optional(),
     MASTER_PULL_ENABLED: z.enum(['true', 'false']).default('false'),
     MASTER_PULL_INTERVAL_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
+    REGISTRATION_QUEUE_TICKET: queueTicketMode.default('optional'),
   })
   .superRefine((value, ctx) => {
     const sapUrl = new URL(value.SAP_ODATA_BASE_URL)

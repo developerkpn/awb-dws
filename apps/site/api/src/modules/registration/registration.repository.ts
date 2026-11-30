@@ -1,12 +1,16 @@
 import {
   openRegistrationStatuses,
   registrationPhaseStages,
-  type RegistrationCreateData,
   type RegistrationPhase,
 } from '@awb/contracts'
 import { prisma } from '../../config/prisma'
 import { Prisma } from '../../generated/prisma/client'
-import type { DecodedPhoto, FlowPlacement, RegistrationListFilter } from '../../types/registration'
+import type {
+  DecodedPhoto,
+  FlowPlacement,
+  RegistrationListFilter,
+  ResolvedRegistration,
+} from '../../types/registration'
 
 const blank = (value: string) => value || null
 const decimal = (value: string) => (value ? new Prisma.Decimal(value) : null)
@@ -94,6 +98,9 @@ function baseWhere(filter: RegistrationListFilter): Prisma.RegistrationWhereInpu
               },
               {
                 cardNumber: { contains: search },
+              },
+              {
+                queueTicketNumber: { contains: search },
               },
               {
                 referenceNumber: { contains: search },
@@ -202,6 +209,39 @@ export default {
       },
     })
   },
+  /** The first registration, not cancelled, that carries each loading note. */
+  async loadingNoteHolders(numbers: string[]) {
+    const rows = await prisma.registrationDo.findMany({
+      where: {
+        loadingNoteNumber: { in: numbers },
+        registration: {
+          status: { not: 'CANCELLED' },
+        },
+      },
+      select: {
+        loadingNoteNumber: true,
+        registration: {
+          select: {
+            id: true,
+            number: true,
+            plateNumber: true,
+          },
+        },
+      },
+      orderBy: {
+        registration: { registeredAt: 'asc' },
+      },
+    })
+
+    const holders = new Map<string, (typeof rows)[number]['registration']>()
+
+    for (const row of rows) {
+      if (row.loadingNoteNumber && !holders.has(row.loadingNoteNumber))
+        holders.set(row.loadingNoteNumber, row.registration)
+    }
+
+    return holders
+  },
   photo(registrationId: string, kind: string) {
     return prisma.registrationPhoto.findUnique({
       where: {
@@ -224,7 +264,7 @@ export default {
     })
   },
   create(
-    data: RegistrationCreateData,
+    data: ResolvedRegistration,
     placement: FlowPlacement,
     driverPhoto: DecodedPhoto,
     createdById: string,
@@ -252,6 +292,7 @@ export default {
           stageCode: placement.stageCode,
           status: 'ACTIVE',
           cardNumber: data.cardNumber,
+          queueTicketNumber: blank(data.queueTicketNumber),
           weighingType: data.weighingType,
           plateNumber: data.plateNumber,
           transporterCode: blank(data.transporterCode),
@@ -301,23 +342,11 @@ export default {
               relationName: blank(line.relationName),
               transporterCode: blank(line.transporterCode),
               estate: blank(line.estate),
-              otherPartyNet: decimal(line.otherPartyNet),
               factoryNet: decimal(line.factoryNet),
-              loadingQuantity: decimal(line.loadingQuantity),
-              otherPartyLoadingQuantity: decimal(line.otherPartyLoadingQuantity),
               soItem: blank(line.soItem),
-              doSapNumber: blank(line.doSapNumber),
-              doSapItem: blank(line.doSapItem),
               loadingNoteNumber: blank(line.loadingNoteNumber),
-              loadingNoteItem: blank(line.loadingNoteItem),
               quantityKg: decimal(line.quantityKg),
-              quantity: decimal(line.quantity),
-              quantityUom: blank(line.quantityUom),
-              baseQuantity: decimal(line.baseQuantity),
-              baseUom: blank(line.baseUom),
-              customerQq: blank(line.customerQq),
               stoNumber: blank(line.stoNumber),
-              doStoNumber: blank(line.doStoNumber),
               deductions: {
                 create: line.deductions.map((deduction, deductionIndex) => ({
                   lineNumber: deductionIndex + 1,
@@ -329,6 +358,16 @@ export default {
                   isReturn: deduction.isReturn,
                 })),
               },
+              qualities: {
+                create: line.qualities.map((quality, qualityIndex) => ({
+                  lineNumber: qualityIndex + 1,
+                  code: quality.code,
+                  name: blank(quality.name),
+                  sapSpecification: quality.sapSpecification,
+                  estateValue: blank(quality.estateValue),
+                  isNetDeduction: quality.isNetDeduction,
+                })),
+              },
             })),
           },
           photos: {
@@ -338,17 +377,6 @@ export default {
               content: driverPhoto.content,
               sizeBytes: driverPhoto.content.byteLength,
             },
-          },
-          qualities: {
-            create: data.qualities.map((quality, index) => ({
-              lineNumber: index + 1,
-              code: quality.code,
-              name: blank(quality.name),
-              sapSpecification: blank(quality.sapSpecification),
-              estateValue: blank(quality.estateValue),
-              factoryValue: blank(quality.factoryValue),
-              netDeduction: blank(quality.netDeduction),
-            })),
           },
         },
         select: {

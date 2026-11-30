@@ -3,6 +3,7 @@ import type { RegistrationCreateInput } from '@awb/contracts'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type TestAgent from 'supertest/lib/agent'
 import app from '../src/app'
+import { env } from '../src/config/env'
 import { prisma } from '../src/config/prisma'
 import {
   createOperator,
@@ -66,6 +67,12 @@ function payload(overrides: Partial<RegistrationCreateInput> = {}): Registration
         transporterCode: 'BMS',
         estate: 'PLANT EUP KIJING',
         factoryNet: '20000',
+        qualities: [
+          {
+            code: 'ffa',
+            estateValue: '4.25',
+          },
+        ],
         deductions: [
           {
             code: 'SMP',
@@ -79,16 +86,7 @@ function payload(overrides: Partial<RegistrationCreateInput> = {}): Registration
         transactionCode: 'BEL',
         doNumber: 'DO-4',
         loadingNoteNumber: 'LN-1',
-        loadingNoteItem: '10',
-        quantityKg: '5000',
-      },
-    ],
-    qualities: [
-      {
-        code: 'FFA',
-        name: 'Free Fatty Acid',
-        sapSpecification: '5.000',
-        estateValue: '4.1',
+        piNumber: 'PI-9',
       },
     ],
     ...overrides,
@@ -172,8 +170,48 @@ describe('gate registrations', () => {
     expect(noOtherParty.status).toBe(422)
 
     expect(noOtherParty.body.details.otherPartyGross).toEqual([
-      'Enter the gross weight from the other-party ticket',
+      'Enter the gross weight from the ticket',
     ])
+
+    const halfTicket = await agent
+      .post('/api/registrations')
+      .set('Origin', ORIGIN)
+      .send(
+        payload({
+          otherPartyReference: '',
+          otherPartyWeighedAt: '',
+          otherPartyTare: '30000',
+        }),
+      )
+
+    expect(halfTicket.status).toBe(422)
+
+    expect(halfTicket.body.details).toMatchObject({
+      otherPartyReference: ['Enter the ticket number'],
+      otherPartyWeighedAt: ['Enter when the other party weighed the truck'],
+      otherPartyTare: ['Tare must be less than gross'],
+    })
+
+    const twice = await agent
+      .post('/api/registrations')
+      .set('Origin', ORIGIN)
+      .send(
+        payload({
+          dos: [
+            {
+              transactionCode: 'BEL',
+              doNumber: 'DO-4',
+            },
+            {
+              transactionCode: 'BEL',
+              doNumber: 'do-4',
+            },
+          ],
+        }),
+      )
+
+    expect(twice.status).toBe(422)
+    expect(twice.body.details.dos).toEqual(['This DO is already on the truck'])
 
     const julWithoutNote = await agent
       .post('/api/registrations')
@@ -251,9 +289,13 @@ describe('gate registrations', () => {
         containers: true,
         dos: {
           orderBy: { lineNumber: 'asc' },
-          include: { deductions: true },
+          include: {
+            deductions: true,
+            qualities: {
+              orderBy: { lineNumber: 'asc' },
+            },
+          },
         },
-        qualities: true,
       },
     })
 
@@ -293,10 +335,32 @@ describe('gate registrations', () => {
     expect(stored.dos[0]?.deductions[0]?.percent?.toString()).toBe('0.5')
     expect(stored.dos[1]?.loadingNoteNumber).toBe('LN-1')
 
-    expect(stored.qualities[0]).toMatchObject({
-      code: 'FFA',
-      factoryValue: null,
-    })
+    // PI/SI defaults to the DO's but the operator may correct it; the DO quantity comes from SAP.
+    expect(stored.dos.map((row) => row.piNumber)).toEqual(['PI-7', 'PI-9'])
+    expect(stored.dos[0]?.quantityKg?.toString()).toBe('250000')
+
+    // Every DO gets its commodity's QC list; the spec comes from the DO, the estate value from the form.
+    const qcRows = stored.dos.map((row) =>
+      row.qualities.map((quality) => [
+        quality.code,
+        quality.name,
+        quality.sapSpecification,
+        quality.estateValue,
+        quality.factoryValue,
+        quality.isNetDeduction,
+      ]),
+    )
+
+    expect(qcRows).toEqual([
+      [
+        ['FFA', 'FREE FATTY ACID', '5.000', '4.25', null, false],
+        ['M&I', 'MOISTURE & IMPURITIES', null, null, null, true],
+      ],
+      [
+        ['FFA', 'FREE FATTY ACID', null, null, null, false],
+        ['M&I', 'MOISTURE & IMPURITIES', null, null, null, true],
+      ],
+    ])
 
     const withoutOtherParty = await prisma.registration.findUniqueOrThrow({
       where: { id: second.body.data.id },
@@ -304,6 +368,84 @@ describe('gate registrations', () => {
 
     expect(withoutOtherParty.otherPartyReference).toBeNull()
     expect(withoutOtherParty.otherPartyNet).toBeNull()
+  })
+
+  it('lists the QC rows of a DO and takes only estate values for them', async () => {
+    const list = await agent.get('/api/registrations/qualities?doNumber=sk01ii02-00139')
+
+    expect(list.status).toBe(200)
+
+    expect(list.body.data).toEqual({
+      doNumber: 'SK01II02-00139',
+      commodityCode: '8010-10.11102',
+      items: [
+        {
+          code: 'FFA',
+          name: 'FREE FATTY ACID',
+          sapSpecification: '5.000',
+          isNetDeduction: false,
+        },
+        {
+          code: 'M&I',
+          name: 'MOISTURE & IMPURITIES',
+          sapSpecification: null,
+          isNetDeduction: true,
+        },
+      ],
+    })
+
+    const noCommodityList = await agent.get('/api/registrations/qualities?doNumber=DO-2')
+
+    expect(noCommodityList.body.data.items).toEqual([])
+    expect((await agent.get('/api/registrations/qualities?doNumber=NOPE')).status).toBe(404)
+    expect((await agent.get('/api/registrations/qualities')).status).toBe(422)
+
+    const base = payload()
+    const [line, ...rest] = base.dos ?? []
+
+    const offList = await agent
+      .post('/api/registrations')
+      .set('Origin', ORIGIN)
+      .send({
+        ...base,
+        dos: [
+          {
+            ...line,
+            qualities: [
+              {
+                code: 'DOBI',
+                estateValue: '2',
+              },
+            ],
+          },
+          ...rest,
+        ],
+      })
+
+    expect(offList.status).toBe(422)
+    expect(offList.body.details.dos).toContain('QC DOBI is not on the QC list of DO SK01II02-00139')
+
+    const notNumber = await agent
+      .post('/api/registrations')
+      .set('Origin', ORIGIN)
+      .send({
+        ...base,
+        dos: [
+          {
+            ...line,
+            qualities: [
+              {
+                code: 'FFA',
+                estateValue: 'high',
+              },
+            ],
+          },
+          ...rest,
+        ],
+      })
+
+    expect(notNumber.status).toBe(422)
+    expect(notNumber.body.details.dos).toContain('Enter a number (up to 3 decimals)')
   })
 
   it('lists the stage of each truck, filters by phase and counts every phase', async () => {
@@ -689,5 +831,87 @@ describe('gate registrations', () => {
       cardNumber: 'RFID-77',
       hasDriverPhoto: true,
     })
+  })
+
+  it('asks for the queue ticket as the plant setting says', async () => {
+    const mode = env.REGISTRATION_QUEUE_TICKET
+
+    const save = (queueTicketNumber: string) =>
+      agent.post('/api/registrations').set('Origin', ORIGIN).send(payload({ queueTicketNumber }))
+
+    try {
+      env.REGISTRATION_QUEUE_TICKET = 'required'
+
+      expect((await agent.get('/api/registrations/settings')).body.data).toEqual({
+        queueTicket: 'required',
+      })
+
+      const missing = await save('')
+
+      expect(missing.status).toBe(422)
+      expect(missing.body.details.queueTicketNumber).toEqual(['Enter the queue ticket number'])
+
+      const queued = await save(' cpo-001 ')
+
+      expect(queued.status).toBe(201)
+
+      env.REGISTRATION_QUEUE_TICKET = 'off'
+
+      const ignored = await save('CPO-002')
+
+      expect(ignored.status).toBe(201)
+
+      const stored = await prisma.registration.findMany({
+        where: {
+          id: {
+            in: [queued.body.data.id, ignored.body.data.id],
+          },
+        },
+        select: { queueTicketNumber: true },
+        orderBy: { registeredAt: 'asc' },
+      })
+
+      expect(stored.map((row) => row.queueTicketNumber)).toEqual(['CPO-001', null])
+
+      const listed = await agent.get('/api/registrations?search=CPO-001')
+
+      expect(
+        listed.body.data.items.map((row: { queueTicketNumber: string }) => row.queueTicketNumber),
+      ).toEqual(['CPO-001'])
+    } finally {
+      env.REGISTRATION_QUEUE_TICKET = mode
+    }
+  })
+
+  it('asks for a loading note and a tanker when the transaction type says so', async () => {
+    await prisma.transactionType.updateMany({
+      where: { code: 'BEL' },
+      data: {
+        requiresLoadingNote: true,
+        requiresTanker: true,
+      },
+    })
+
+    try {
+      const res = await agent.post('/api/registrations').set('Origin', ORIGIN).send(payload())
+
+      expect(res.status).toBe(422)
+
+      expect(res.body.details.dos).toEqual([
+        'Transaction type BEL needs a loading note on DO SK01II02-00139',
+      ])
+
+      expect(res.body.details.tankerNumber).toEqual([
+        'Transaction type BEL needs the tanker number',
+      ])
+    } finally {
+      await prisma.transactionType.updateMany({
+        where: { code: 'BEL' },
+        data: {
+          requiresLoadingNote: false,
+          requiresTanker: false,
+        },
+      })
+    }
   })
 })

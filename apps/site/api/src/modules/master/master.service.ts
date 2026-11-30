@@ -2,6 +2,7 @@ import { CustomError } from '@awb/server-core'
 import {
   masterKinds,
   type ContractMaster,
+  type DoQualityList,
   type MasterKind,
   type MasterListResult,
   type MasterPullStatus,
@@ -268,6 +269,48 @@ export default {
         ),
       )
     }
+  },
+
+  /** One active SAP DO, or null. */
+  contract(doNumber: string) {
+    return repository.contract(doNumber)
+  },
+
+  /**
+   * Each DO's QC rows as WB.NET builds them: the items on its commodity's QC list, with the DO's
+   * SAP spec for each item (matched on the item's SAP code). A DO missing here is not an active DO.
+   */
+  async qualityLists(doNumbers: string[]): Promise<Map<string, DoQualityList>> {
+    const contracts = await repository.contractSpecs(doNumbers)
+
+    const { commodities, items } = await repository.commodityQualities(
+      unique(contracts.map((row) => row.commodityCode)),
+    )
+
+    const listOf = new Map(commodities.map((row) => [row.code, row.qualities]))
+    const itemOf = new Map(items.map((row) => [row.code, row]))
+
+    return new Map(
+      contracts.map((contract) => [
+        contract.doNumber,
+        {
+          doNumber: contract.doNumber,
+          commodityCode: contract.commodityCode,
+          items: (listOf.get(contract.commodityCode ?? '') ?? []).map((entry) => {
+            const item = itemOf.get(entry.qualityCode)
+            const sapCode = item?.sapCode ?? entry.qualityCode
+
+            return {
+              code: entry.qualityCode,
+              name: item?.name ?? entry.qualityCode,
+              sapSpecification:
+                contract.qualities.find((spec) => spec.sapCode === sapCode)?.value ?? null,
+              isNetDeduction: entry.isNetDeduction,
+            }
+          }),
+        },
+      ]),
+    )
   },
 
   /** Active SAP rows a registration refers to, plus the names of the codes on its DOs. */

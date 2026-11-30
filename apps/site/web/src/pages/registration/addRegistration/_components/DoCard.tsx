@@ -3,13 +3,17 @@ import { registrationDeductionInput, type ContractMaster } from '@awb/contracts'
 import { DecimalInput } from '@/components/DecimalInput'
 import LookupField from '@/components/LookupField'
 import { useMasterList } from '@/hooks/master'
+import { useTransactionTypes } from '@/hooks/registration'
 import { Button } from '@/ui/Button'
 import { Field, Input } from '@/ui/Field'
 import { Lock, Pencil, Trash } from '@/ui/icons'
+import { transactionRule } from '@/utils/registration'
 import type { DoCardProps, DoTextField } from '@/types/registration'
 import { DeductionList } from './DeductionList'
 import { formatKg } from './defaults'
 import { Disclosure } from './Disclosure'
+import { LoadingNoteField } from './LoadingNoteField'
+import { QualityList } from './QualityList'
 
 const pick = {
   shouldDirty: true,
@@ -27,8 +31,8 @@ export function DoCard({ form, index, expanded, onExpand, onCollapse, onRemove }
   const errors = formState.errors.dos?.[index]
   const doNumber = value?.doNumber ?? ''
   const code = value?.transactionCode?.toUpperCase() ?? ''
-
-  const qualityItems = useMasterList('qualityItem', { limit: 100 }, expanded)
+  const types = useTransactionTypes()
+  const needsNote = transactionRule(types.data?.items, code).requiresLoadingNote
 
   const contract = useMasterList(
     'contract',
@@ -41,23 +45,16 @@ export function DoCard({ form, index, expanded, onExpand, onCollapse, onRemove }
 
   const picked = contract.data?.items.find((row) => row.doNumber === doNumber)
 
-  const field = (
-    name: DoTextField,
-    label: string,
-    options: { required?: boolean; decimal?: boolean } = {},
-  ) => (
-    <Field label={label} required={options.required} error={errors?.[name]?.message}>
-      {options.decimal ? (
-        <DecimalInput form={form} name={`dos.${index}.${name}`} />
-      ) : (
-        <Input {...register(`dos.${index}.${name}`)} />
-      )}
-    </Field>
-  )
-
   const choose = (row: ContractMaster) => {
     const set = (name: DoTextField, next: string | null) =>
       setValue(`dos.${index}.${name}`, next ?? '', pick)
+
+    // A loading note and PI/SI belong to one DO, so a different DO starts from its own.
+    if (row.doNumber !== doNumber) {
+      set('loadingNoteNumber', '')
+      set('piNumber', row.piNumber)
+      setValue(`dos.${index}.qualities`, [], pick)
+    }
 
     set('doNumber', row.doNumber)
     set('transactionCode', row.transactionCode)
@@ -69,32 +66,6 @@ export function DoCard({ form, index, expanded, onExpand, onCollapse, onRemove }
     set('relationName', row.relationName)
     set('transporterCode', row.transporterCode)
     set('estate', row.estateName ?? row.estateCode)
-    set('piNumber', row.piNumber)
-    set('soItem', row.soItem)
-    set('stoNumber', row.stoNumber)
-
-    // The DO's quality specification becomes the QC rows, as in WB.NET.
-    const existing = getValues('qualities') ?? []
-    const items = qualityItems.data?.items ?? []
-
-    const added = row.qualities
-      .filter((quality) => !existing.some((qc) => qc.code === quality.sapCode))
-      .map((quality) => {
-        const item = items.find(
-          (entry) => entry.sapCode === quality.sapCode || entry.code === quality.sapCode,
-        )
-
-        return {
-          code: item?.code ?? quality.sapCode,
-          name: item?.name ?? '',
-          sapSpecification: quality.value ?? '',
-          estateValue: '',
-          factoryValue: '',
-          netDeduction: '',
-        }
-      })
-
-    if (added.length) setValue('qualities', [...existing, ...added], pick)
   }
 
   const done = async () => {
@@ -103,14 +74,18 @@ export function DoCard({ form, index, expanded, onExpand, onCollapse, onRemove }
 
   const title = doNumber || `DO ${index + 1}`
 
+  const others = (getValues('dos') ?? []).filter((_, position) => position !== index)
+
   // One truck follows one flow, so every DO must share the transaction type of the others.
-  const sharedType = (getValues('dos') ?? [])
-    .find((line, position) => position !== index && line.transactionCode)
-    ?.transactionCode?.toUpperCase()
+  const sharedType = others.find((line) => line.transactionCode)?.transactionCode?.toUpperCase()
+  const taken = new Set(others.map((line) => line.doNumber?.trim().toUpperCase()))
 
   const deductionCount = (value?.deductions ?? []).filter(
     (deduction) => registrationDeductionInput.safeParse(deduction).success,
   ).length
+
+  const qualities = value?.qualities ?? []
+  const qcTyped = qualities.filter((quality) => quality.estateValue?.trim()).length
 
   if (!expanded) {
     return (
@@ -129,7 +104,12 @@ export function DoCard({ form, index, expanded, onExpand, onCollapse, onRemove }
             )}
             <span>{value?.commodityName || value?.commodityCode || 'No commodity'}</span>
             {value?.relationName && <span>· {value.relationName}</span>}
-            {value?.quantityKg && <span>· {formatKg(Number(value.quantityKg))} kg</span>}
+            {value?.factoryNet && <span>· mill net {formatKg(Number(value.factoryNet))} kg</span>}
+            {qualities.length > 0 && (
+              <span>
+                · QC {qcTyped}/{qualities.length}
+              </span>
+            )}
             {deductionCount > 0 && <span>· {deductionCount} deduction(s)</span>}
           </p>
           {errors && <p className="mt-1 text-xs text-brand-700">Some fields need fixing.</p>}
@@ -158,7 +138,6 @@ export function DoCard({ form, index, expanded, onExpand, onCollapse, onRemove }
     ['Buyer/seller', [value?.relationCode, value?.relationName].filter(Boolean).join(' · ')],
     ['Transporter on the DO', value?.transporterCode],
     ['Estate', value?.estate],
-    ['PI/SI', value?.piNumber],
     [
       'DO quantity',
       picked?.quantityKg
@@ -193,7 +172,11 @@ export function DoCard({ form, index, expanded, onExpand, onCollapse, onRemove }
             : 'Search a DO, contract or PI number'
         }
         error={errors?.doNumber?.message ?? errors?.transactionCode?.message}
-        filter={(row) => !row.isClosed && (!sharedType || row.transactionCode === sharedType)}
+        filter={(row) =>
+          !row.isClosed &&
+          !taken.has(row.doNumber) &&
+          (!sharedType || row.transactionCode === sharedType)
+        }
         toOption={(row) => ({
           value: row.doNumber,
           label: row.doNumber,
@@ -223,47 +206,31 @@ export function DoCard({ form, index, expanded, onExpand, onCollapse, onRemove }
         </dl>
       )}
 
-      {code === 'JUL' && (
-        <div className="grid gap-4 rounded-lg bg-amber-50 p-4 ring-1 ring-amber-200 sm:grid-cols-[1fr_8rem]">
-          {field('loadingNoteNumber', 'SAP loading note', { required: true })}
-          {field('loadingNoteItem', 'Item')}
-          <p className="text-xs text-amber-800 sm:col-span-2">
-            A sale (JUL) must carry an SAP loading note.
-          </p>
+      {doNumber && (
+        <div className="grid items-start gap-4 sm:grid-cols-2">
+          <Field
+            label="PI/SI"
+            hint="From the DO; change it if the paper says otherwise."
+            error={errors?.piNumber?.message}
+          >
+            <Input className="uppercase" {...register(`dos.${index}.piNumber`)} />
+          </Field>
+          <Field label="Mill net (kg)" error={errors?.factoryNet?.message}>
+            <DecimalInput form={form} name={`dos.${index}.factoryNet`} />
+          </Field>
         </div>
       )}
 
-      <Disclosure title="Weights" summary="Mill net, other-party net, loading qty">
-        <div className="grid gap-4 sm:grid-cols-2">
-          {field('factoryNet', 'Mill net (kg)', { decimal: true })}
-          {field('otherPartyNet', 'Other-party net (kg)', { decimal: true })}
-          {field('loadingQuantity', 'Loading qty (kg)', { decimal: true })}
-          {field('otherPartyLoadingQuantity', 'Other-party loading qty (kg)', { decimal: true })}
-        </div>
-      </Disclosure>
+      {doNumber && <QualityList form={form} doIndex={index} doNumber={doNumber} />}
 
-      <Disclosure title="SAP data" summary="SAP DO, SO, STO, quantity">
-        <div className="grid gap-4 sm:grid-cols-2">
-          {field('doSapNumber', 'SAP DO')}
-          {field('doSapItem', 'SAP DO item')}
-          {code !== 'JUL' && field('loadingNoteNumber', 'Loading note')}
-          {code !== 'JUL' && field('loadingNoteItem', 'Loading note item')}
-          {field('soItem', 'SO item')}
-          {field('customerQq', 'Customer QQ')}
-          {field('quantityKg', 'Quantity (kg)', { decimal: true })}
-          <div />
-          <div className="grid grid-cols-[1fr_6rem] gap-2">
-            {field('quantity', 'Quantity', { decimal: true })}
-            {field('quantityUom', 'UoM')}
-          </div>
-          <div className="grid grid-cols-[1fr_6rem] gap-2">
-            {field('baseQuantity', 'Base quantity', { decimal: true })}
-            {field('baseUom', 'UoM')}
-          </div>
-          {field('stoNumber', 'STO')}
-          {field('doStoNumber', 'DO STO')}
+      {needsNote && (
+        <div className="space-y-2 rounded-lg bg-amber-50 p-4 ring-1 ring-amber-200">
+          <LoadingNoteField form={form} index={index} doNumber={doNumber} />
+          <p className="text-xs text-amber-800">
+            Transaction type {code} must carry an open SAP loading note of this DO.
+          </p>
         </div>
-      </Disclosure>
+      )}
 
       <Disclosure
         title="Deductions"

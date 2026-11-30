@@ -44,6 +44,7 @@ const QUERIES = {
   transactionType: `SELECT Transaction_Code, Transaction_Name, IO, is_return, is_vessel, trx_require_internal_no, trx_require_tanker
     FROM wb_transaction_type WHERE ${scope()} AND ${notDeleted()}`,
   commodity: `SELECT Comm_Code, Comm_Name, Unit, Tolerance, Material, SAP_Code FROM wb_commodity WHERE ${scope()} AND ${notDeleted()}`,
+  commodityDetail: `SELECT Comm_Code, QCode, deduct FROM wb_commodity_detail WHERE ${scope()}`,
   relation: `SELECT Relation_Code, Relation_Name, Relation_Type, City, Black_List FROM wb_relation WHERE ${scope()} AND ${notDeleted()}`,
   estate: `SELECT Estate_Code, Estate_Name, City, SAP_Code FROM wb_estate WHERE ${scope()} AND ${notDeleted()}`,
   transporter: `SELECT Transporter_Code, Transporter_Name, Address, Phone, SAP_Code, Black_List FROM wb_transporter WHERE ${scope()} AND ${notDeleted()}`,
@@ -66,6 +67,24 @@ const QUERIES = {
 
 const mapAll = <T>(rows: SapRow[], map: (row: SapRow) => T | null) =>
   rows.flatMap((row) => map(row) ?? [])
+
+const keyOf = (value: unknown) =>
+  String(value ?? '')
+    .trim()
+    .toUpperCase()
+
+/** Detail rows grouped under their parent's code. */
+function byKey(rows: SapRow[], field: string) {
+  const groups = new Map<string, SapRow[]>()
+
+  for (const row of rows) {
+    const key = keyOf(row[field])
+
+    groups.set(key, [...(groups.get(key) ?? []), row])
+  }
+
+  return groups
+}
 
 async function main() {
   const pool = await new sql.ConnectionPool({
@@ -105,14 +124,18 @@ async function main() {
           )
 
           break
-        case 'commodity':
-          counts[kind] = await masterService.backfill(
-            kind,
-            mapAll(await read(QUERIES.commodity), wbCommodity),
-            at,
+
+        case 'commodity': {
+          const details = byKey(await read(QUERIES.commodityDetail), 'Comm_Code')
+
+          const rows = mapAll(await read(QUERIES.commodity), (row) =>
+            wbCommodity(row, details.get(keyOf(row.Comm_Code))),
           )
 
+          counts[kind] = await masterService.backfill(kind, rows, at)
           break
+        }
+
         case 'relation':
           counts[kind] = await masterService.backfill(
             kind,
@@ -184,25 +207,10 @@ async function main() {
           break
 
         case 'contract': {
-          const specs = new Map<string, SapRow[]>()
-
-          for (const row of await read(QUERIES.contractDetail)) {
-            const key = String(row.Do_No ?? '')
-              .trim()
-              .toUpperCase()
-
-            specs.set(key, [...(specs.get(key) ?? []), row])
-          }
+          const specs = byKey(await read(QUERIES.contractDetail), 'Do_No')
 
           const rows = mapAll(await read(QUERIES.contract), (row) =>
-            wbContract(
-              row,
-              specs.get(
-                String(row.Do_No ?? '')
-                  .trim()
-                  .toUpperCase(),
-              ),
-            ),
+            wbContract(row, specs.get(keyOf(row.Do_No))),
           )
 
           counts[kind] = await masterService.backfill(kind, rows, at)

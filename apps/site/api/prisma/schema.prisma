@@ -133,6 +133,7 @@ model Registration {
   stageCode              String    @map("stage_code") @db.NVarChar(30)
   status                 String    @default("ACTIVE") @db.NVarChar(20)
   cardNumber             String?   @map("card_number") @db.NVarChar(30)
+  queueTicketNumber      String?   @map("queue_ticket_number") @db.NVarChar(30)
   weighingType           String    @default("2X") @map("weighing_type") @db.NVarChar(5)
   plateNumber            String    @map("plate_number") @db.NVarChar(20)
   transporterCode        String?   @map("transporter_code") @db.NVarChar(20)
@@ -178,7 +179,6 @@ model Registration {
   destinations RegistrationDestination[]
   containers   RegistrationContainer[]
   dos          RegistrationDo[]
-  qualities    RegistrationQuality[]
   photos       RegistrationPhoto[]
 
   @@index([registeredAt])
@@ -257,6 +257,7 @@ model RegistrationDo {
 
   registration Registration            @relation(fields: [registrationId], references: [id], onDelete: Cascade)
   deductions   RegistrationDeduction[]
+  qualities    RegistrationQuality[]
 
   @@unique([registrationId, lineNumber])
   @@index([doNumber])
@@ -283,23 +284,24 @@ model RegistrationDeduction {
   @@map("awb_registration_deduction")
 }
 
-// Quality control values. Values stay text: a QC item is either a character or a number type.
+// QC of one DO, one row per item on the commodity's QC list. The estate value is typed at registration,
+// the mill value at weigh-out. Values stay text: a QC item is either a character or a number type.
 model RegistrationQuality {
   id               String   @id @default(uuid(7))
-  registrationId   String   @map("registration_id")
+  registrationDoId String   @map("registration_do_id")
   lineNumber       Int      @map("line_number")
   code             String   @db.NVarChar(20)
   name             String?  @db.NVarChar(100)
   sapSpecification String?  @map("sap_specification") @db.NVarChar(50)
   estateValue      String?  @map("estate_value") @db.NVarChar(30)
   factoryValue     String?  @map("factory_value") @db.NVarChar(30)
-  netDeduction     String?  @map("net_deduction") @db.NVarChar(30)
+  isNetDeduction   Boolean  @default(false) @map("is_net_deduction")
   createdAt        DateTime @default(now()) @map("created_at")
   updatedAt        DateTime @updatedAt @map("updated_at")
 
-  registration Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  registrationDo RegistrationDo @relation(fields: [registrationDoId], references: [id], onDelete: Cascade)
 
-  @@unique([registrationId, lineNumber])
+  @@unique([registrationDoId, lineNumber])
   @@map("awb_registration_quality")
 }
 
@@ -451,8 +453,25 @@ model Commodity {
   createdAt        DateTime  @default(now()) @map("created_at")
   updatedAt        DateTime  @updatedAt @map("updated_at")
 
+  qualities CommodityQuality[]
+
   @@unique([code, source], map: "mst_commodity_code_source_key")
   @@map("mst_commodity")
+}
+
+// The QC items WB.NET checks for a commodity (Data Master > Komoditi), the rows of a DO's QC tab.
+model CommodityQuality {
+  id             String   @id @default(uuid(7))
+  commodityId    String   @map("commodity_id")
+  qualityCode    String   @map("quality_code") @db.NVarChar(20)
+  isNetDeduction Boolean  @default(false) @map("is_net_deduction")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  commodity Commodity @relation(fields: [commodityId], references: [id], onDelete: Cascade)
+
+  @@unique([commodityId, qualityCode])
+  @@map("mst_commodity_quality")
 }
 
 // type as in WB.NET: B = buyer (customer), S = seller (vendor).

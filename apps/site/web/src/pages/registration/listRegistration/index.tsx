@@ -123,6 +123,11 @@ export default function ListRegistration() {
               <span className="truncate font-mono">{row.cardNumber}</span>
             </p>
           )}
+          {row.queueTicketNumber && (
+            <p className="mt-0.5 truncate text-xs text-stone-600">
+              Queue <span className="font-mono">{row.queueTicketNumber}</span>
+            </p>
+          )}
         </div>
       ),
     },

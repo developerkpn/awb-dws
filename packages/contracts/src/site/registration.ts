@@ -62,6 +62,16 @@ export function registrationPhaseOf(status: string, stageCode: string): Registra
   return phase ?? 'PROCESS'
 }
 
+/** Whether the registration form asks for the queue ticket the truck got at the buffer parking; set per plant. */
+export const queueTicketModes = ['off', 'optional', 'required'] as const
+export const queueTicketMode = z.enum(queueTicketModes)
+export type QueueTicketMode = z.infer<typeof queueTicketMode>
+
+/** Plant settings the registration form follows. */
+export interface RegistrationSettings {
+  queueTicket: QueueTicketMode
+}
+
 const text = (max: number) => z.string().trim().max(max).default('')
 const code = (max: number) => z.string().trim().toUpperCase().max(max).default('')
 
@@ -97,6 +107,19 @@ export const registrationDeductionInput = z.object({
   isReturn: z.boolean().default(false),
 })
 
+/** QC values are short numbers in WB.NET (at most 10 characters). */
+const qcValue = z
+  .string()
+  .trim()
+  .regex(/^(\d{1,6}(\.\d{1,3})?)?$/, 'Enter a number (up to 3 decimals)')
+  .default('')
+
+/** The estate's value for one item on the DO's QC list. The mill value is typed at weigh-out. */
+export const registrationQualityInput = z.object({
+  code: requiredCode(20, 'Enter the QC code'),
+  estateValue: qcValue,
+})
+
 export const registrationDoInput = z
   .object({
     transactionCode: requiredCode(10, 'Choose the transaction type'),
@@ -110,24 +133,10 @@ export const registrationDoInput = z
     relationName: text(150),
     transporterCode: code(20),
     estate: text(100),
-    otherPartyNet: decimal,
     factoryNet: decimal,
-    loadingQuantity: decimal,
-    otherPartyLoadingQuantity: decimal,
-    soItem: text(10),
-    doSapNumber: text(20),
-    doSapItem: text(10),
     loadingNoteNumber: text(20),
-    loadingNoteItem: text(10),
-    quantityKg: decimal,
-    quantity: decimal,
-    quantityUom: code(10),
-    baseQuantity: decimal,
-    baseUom: code(10),
-    customerQq: text(150),
-    stoNumber: text(20),
-    doStoNumber: text(20),
     deductions: z.array(registrationDeductionInput).max(50).default([]),
+    qualities: z.array(registrationQualityInput).max(30).default([]),
   })
   .superRefine((value, ctx) => {
     // A sale cannot be registered without its SAP loading note.
@@ -140,18 +149,10 @@ export const registrationDoInput = z
     }
   })
 
-export const registrationQualityInput = z.object({
-  code: requiredCode(20, 'Enter the QC code'),
-  name: text(100),
-  sapSpecification: text(50),
-  estateValue: text(30),
-  factoryValue: text(30),
-  netDeduction: text(30),
-})
-
 export const registrationCreateInput = z
   .object({
     cardNumber: code(30),
+    queueTicketNumber: code(30),
     driverPhoto: z
       .string()
       .max(registrationPhotoMaxLength, 'The photo is too large; take it again')
@@ -182,7 +183,6 @@ export const registrationCreateInput = z
     otherPartyGross: decimal,
     otherPartyTare: decimal,
     dos: z.array(registrationDoInput).max(50).default([]),
-    qualities: z.array(registrationQualityInput).max(50).default([]),
   })
   .superRefine((value, ctx) => {
     // WB.NET's checks on Simpan, in its order, plus the plant console's photo and card.
@@ -219,6 +219,16 @@ export const registrationCreateInput = z
       })
     }
 
+    for (const [index, line] of value.dos.entries()) {
+      if (value.dos.slice(0, index).some((other) => other.doNumber === line.doNumber)) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'This DO is already on the truck',
+          path: ['dos', index, 'doNumber'],
+        })
+      }
+    }
+
     if (!value.destinations.length) {
       ctx.addIssue({
         code: 'custom',
@@ -250,20 +260,35 @@ export const registrationCreateInput = z
       })
     }
 
+    // A ticket counts only with all of it: reference, when it was weighed, gross and tare.
     if (value.hasOtherPartyWeight) {
       const gross = Number(value.otherPartyGross || 0)
-      const tare = Number(value.otherPartyTare || 0)
+
+      const missing = [
+        ['otherPartyReference', 'Enter the ticket number'],
+        ['otherPartyWeighedAt', 'Enter when the other party weighed the truck'],
+        ['otherPartyTare', 'Enter the tare weight from the ticket'],
+      ] as const
+
+      for (const [field, message] of missing) {
+        if (!value[field])
+          ctx.addIssue({
+            code: 'custom',
+            message,
+            path: [field],
+          })
+      }
 
       if (gross <= 0) {
         ctx.addIssue({
           code: 'custom',
-          message: 'Enter the gross weight from the other-party ticket',
+          message: 'Enter the gross weight from the ticket',
           path: ['otherPartyGross'],
         })
-      } else if (tare > gross) {
+      } else if (value.otherPartyTare && Number(value.otherPartyTare) >= gross) {
         ctx.addIssue({
           code: 'custom',
-          message: 'Tare cannot be more than gross',
+          message: 'Tare must be less than gross',
           path: ['otherPartyTare'],
         })
       }
@@ -274,9 +299,9 @@ export type RegistrationCreateInput = z.input<typeof registrationCreateInput>
 export type RegistrationCreateData = z.output<typeof registrationCreateInput>
 export type RegistrationDoInput = z.input<typeof registrationDoInput>
 export type RegistrationDeductionInput = z.input<typeof registrationDeductionInput>
+export type RegistrationQualityInput = z.input<typeof registrationQualityInput>
 export type RegistrationDestinationInput = z.input<typeof registrationDestinationInput>
 export type RegistrationContainerInput = z.input<typeof registrationContainerInput>
-export type RegistrationQualityInput = z.input<typeof registrationQualityInput>
 
 export const registrationSortFields = [
   'registeredAt',
@@ -301,6 +326,52 @@ export type RegistrationListQuery = z.input<typeof registrationListQuery>
 
 export const registrationCardNumber = requiredCode(30, 'Enter the card number')
 
+export const loadingNoteListQuery = z.object({
+  doNumber: requiredCode(100, 'Enter the DO number'),
+})
+export type LoadingNoteListQuery = z.input<typeof loadingNoteListQuery>
+
+/** One SAP loading note of a DO. It is taken once SAP has weighed it or a registration that is not cancelled carries it. */
+export interface LoadingNoteOption {
+  number: string
+  plannedKg: number
+  deliveredKg: number
+  isWeighed: boolean
+  heldBy: {
+    id: string
+    number: string
+    plateNumber: string
+  } | null
+  isAvailable: boolean
+}
+
+/** The loading notes SAP has for the sales order of a DO, open ones first. */
+export interface LoadingNoteList {
+  doNumber: string
+  salesDocument: string
+  notes: LoadingNoteOption[]
+}
+
+export const doQualityListQuery = z.object({
+  doNumber: requiredCode(100, 'Enter the DO number'),
+})
+export type DoQualityListQuery = z.input<typeof doQualityListQuery>
+
+/** One row of a DO's QC tab: an item on the commodity's QC list, with the DO's SAP spec for it. */
+export interface DoQualityItem {
+  code: string
+  name: string
+  sapSpecification: string | null
+  isNetDeduction: boolean
+}
+
+/** The QC rows a DO gets at registration, by QC code. */
+export interface DoQualityList {
+  doNumber: string
+  commodityCode: string | null
+  items: DoQualityItem[]
+}
+
 /** Whether a card is still held by a registration that has not finished. */
 export interface RegistrationCardStatus {
   cardNumber: string
@@ -315,6 +386,7 @@ export interface RegistrationListItem {
   id: string
   number: string
   cardNumber: string | null
+  queueTicketNumber: string | null
   registeredAt: string
   referenceNumber: string | null
   checkedOutBy: string | null

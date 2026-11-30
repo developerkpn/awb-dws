@@ -1,6 +1,8 @@
 import { Router } from 'express'
 import { success } from '@awb/server-core'
 import {
+  doQualityListQuery,
+  loadingNoteListQuery,
   registrationCardNumber,
   registrationCreateInput,
   registrationListQuery,
@@ -18,6 +20,22 @@ router.get('/', async (req, res) => {
 
 router.get('/cards/:cardNumber', async (req, res) => {
   res.json(success(await service.cardStatus(registrationCardNumber.parse(req.params.cardNumber))))
+})
+
+router.get('/settings', (_req, res) => {
+  res.json(success(service.settings()))
+})
+
+router.get('/loading-notes', async (req, res) => {
+  const { doNumber } = loadingNoteListQuery.parse(req.query)
+
+  res.json(success(await service.loadingNotes(doNumber)))
+})
+
+router.get('/qualities', async (req, res) => {
+  const { doNumber } = doQualityListQuery.parse(req.query)
+
+  res.json(success(await service.qualities(doNumber)))
 })
 
 router.get('/:id/driver-photo', async (req, res) => {

@@ -31,7 +31,8 @@ export const code = (value: unknown) => {
 
 export const plate = (value: unknown) => code(value)?.replace(/\s+/g, ' ') ?? null
 
-const flag = (value: unknown) => code(value) === 'Y'
+/** WB.NET flags are 'Y'/'N' text, or a bit column in newer tables. */
+const flag = (value: unknown) => value === true || code(value) === 'Y'
 
 const decimal = (value: unknown) => {
   const raw = text(value)
@@ -199,7 +200,7 @@ export function wbTransactionType(row: SapRow): TransactionTypeInput | null {
   }
 }
 
-export function wbCommodity(row: SapRow): CommodityInput | null {
+export function wbCommodity(row: SapRow, details: SapRow[] = []): CommodityInput | null {
   const commodityCode = text(row.Comm_Code)
 
   if (!commodityCode) return null
@@ -210,6 +211,18 @@ export function wbCommodity(row: SapRow): CommodityInput | null {
     unit: text(row.Unit),
     tolerancePercent: decimal(row.Tolerance),
     sapMaterialCode: text(row.Material) ?? text(row.SAP_Code),
+    qualities: details.flatMap((detail) => {
+      const qualityCode = code(detail.QCode)
+
+      return qualityCode
+        ? [
+            {
+              code: qualityCode,
+              isNetDeduction: flag(detail.deduct),
+            },
+          ]
+        : []
+    }),
   }
 }
 

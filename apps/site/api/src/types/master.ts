@@ -99,6 +99,7 @@ export interface CommodityInput {
   unit?: string | null
   tolerancePercent?: string | null
   sapMaterialCode?: string | null
+  qualities?: { code: string; isNetDeduction: boolean }[]
 }
 
 export interface RelationInput {
