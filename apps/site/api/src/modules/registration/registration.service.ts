@@ -4,19 +4,28 @@ import {
   type RegistrationCardStatus,
   type RegistrationCounts,
   type RegistrationCreateData,
+  type DoQualityList,
+  type LoadingNoteList,
+  type LoadingNoteOption,
   type RegistrationCreated,
   type RegistrationListItem,
   type RegistrationListResult,
+  type RegistrationSettings,
   type RegistrationStatus,
   type WeighingType,
 } from '@awb/contracts'
+import type { SapRow } from '../../types/master'
 import type {
   DecodedPhoto,
   FlowPlacement,
   ListedRegistration,
   RegistrationListFilter,
+  ResolvedDoLine,
+  ResolvedRegistration,
 } from '../../types/registration'
-import { NotFoundError, ValidationError } from '@awb/server-core'
+import { CustomError, NotFoundError, ValidationError } from '@awb/server-core'
+import { env } from '../../config/env'
+import { odataLiteral, sapCollection, sapUrl } from '../../lib/sap'
 import { plate } from '../master/master.mappers'
 import masterService from '../master/master.service'
 import repository from './registration.repository'
@@ -28,6 +37,7 @@ function present(row: ListedRegistration): RegistrationListItem {
     id: row.id,
     number: row.number,
     cardNumber: row.cardNumber,
+    queueTicketNumber: row.queueTicketNumber,
     registeredAt: row.registeredAt.toISOString(),
     referenceNumber: row.referenceNumber,
     checkedOutBy: row.checkedOutBy?.name ?? null,
@@ -90,14 +100,17 @@ function decodePhoto(dataUrl: string): DecodedPhoto {
 
 /**
  * The form is pick-only: every code must be an active SAP master row. Names, and the DO details,
- * are taken from the masters rather than from what the client sent. The card must not be held
- * by a truck that is still in the plant.
+ * are taken from the masters rather than from what the client sent; the transaction type decides
+ * whether a loading note and a tanker are required. The truck gets one QC set, the QC list of its
+ * first DO's commodity, kept on that DO as WB.NET does; the client only sends the estate values.
+ * The card must not be held by a truck that is still in the plant.
  */
-async function withMasters(data: RegistrationCreateData): Promise<RegistrationCreateData> {
+async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegistration> {
   const plateNumber = plate(data.plateNumber) ?? ''
   const doNumbers = data.dos.map((line) => line.doNumber)
+  const firstDo = doNumbers[0]
 
-  const [masters, cardHolder] = await Promise.all([
+  const [masters, qualityLists, cardHolder] = await Promise.all([
     masterService.forRegistration({
       plateNumber,
       licenseNumber: data.licenseNumber || null,
@@ -106,6 +119,7 @@ async function withMasters(data: RegistrationCreateData): Promise<RegistrationCr
       destinations: data.destinations.map((destination) => destination.code),
       doNumbers,
     }),
+    masterService.qualityLists(firstDo ? [firstDo] : []),
     repository.holderOfCard(data.cardNumber),
   ])
 
@@ -113,6 +127,9 @@ async function withMasters(data: RegistrationCreateData): Promise<RegistrationCr
   const fail = (field: string, message: string) => (errors[field] ??= []).push(message)
 
   if (!masters.vehicle) fail('plateNumber', 'Truck plate is not in the SAP truck master')
+
+  if (env.REGISTRATION_QUEUE_TICKET === 'required' && !data.queueTicketNumber)
+    fail('queueTicketNumber', 'Enter the queue ticket number')
 
   if (cardHolder)
     fail(
@@ -138,14 +155,30 @@ async function withMasters(data: RegistrationCreateData): Promise<RegistrationCr
 
   const contracts = new Map(masters.contracts.map((row) => [row.doNumber, row]))
   const { names } = masters
+  // An unknown first DO already fails above, so its QC values are not checked against an empty list.
+  const qualityList = firstDo ? qualityLists.get(firstDo) : undefined
+  const qualityItems = qualityList?.items ?? []
 
-  const dos = data.dos.map((line) => {
+  const estateValues = new Map(data.qualities.map((quality) => [quality.code, quality.estateValue]))
+
+  for (const code of estateValues.keys()) {
+    if (qualityList && !qualityItems.some((item) => item.code === code))
+      fail('qualities', `QC ${code} is not on the QC list of DO ${qualityList.doNumber}`)
+  }
+
+  const dos = data.dos.map((line, index): ResolvedDoLine => {
     const contract = contracts.get(line.doNumber)
 
     if (!contract) {
       fail('dos', `DO ${line.doNumber} is not in the SAP DO register`)
 
-      return line
+      return {
+        ...line,
+        soItem: '',
+        stoNumber: '',
+        quantityKg: '',
+        qualities: [],
+      }
     }
 
     if (contract.isClosed) fail('dos', `DO ${line.doNumber} is closed`)
@@ -163,12 +196,28 @@ async function withMasters(data: RegistrationCreateData): Promise<RegistrationCr
       relationName: (contract.relationCode && names.relation.get(contract.relationCode)) || '',
       transporterCode: contract.transporterCode ?? '',
       estate: estateName ?? contract.estateCode ?? '',
-      piNumber: contract.piNumber ?? '',
+      // PI/SI comes from the DO but the operator may correct it, as in WB.NET.
+      piNumber: line.piNumber || contract.piNumber || '',
+      soItem: contract.soItem ?? '',
+      stoNumber: contract.stoNumber ?? '',
+      quantityKg: contract.quantityKg?.toString() ?? '',
+      qualities:
+        index === 0
+          ? qualityItems.map((item) => ({
+              ...item,
+              estateValue: estateValues.get(item.code) ?? '',
+            }))
+          : [],
     }
 
+    const code = resolved.transactionCode
+
     // The contract decides the transaction type, so check the loading-note rule again.
-    if (resolved.transactionCode === 'JUL' && !resolved.loadingNoteNumber)
-      fail('dos', 'Enter the loading note for a sale (JUL)')
+    if (!resolved.loadingNoteNumber) {
+      if (code === 'JUL') fail('dos', 'Enter the loading note for a sale (JUL)')
+      else if (names.transactionRule.get(code)?.requiresLoadingNote)
+        fail('dos', `Transaction type ${code} needs a loading note on DO ${line.doNumber}`)
+    }
 
     return resolved
   })
@@ -176,10 +225,19 @@ async function withMasters(data: RegistrationCreateData): Promise<RegistrationCr
   if (new Set(dos.map((line) => line.transactionCode)).size > 1)
     fail('dos', 'All DOs on one truck must have the same transaction type')
 
+  const tankerType = dos.find(
+    (line) => names.transactionRule.get(line.transactionCode)?.requiresTanker,
+  )?.transactionCode
+
+  if (tankerType && !data.tankerNumber)
+    fail('tankerNumber', `Transaction type ${tankerType} needs the tanker number`)
+
   if (Object.keys(errors).length) throw new ValidationError(errors)
 
   return {
     ...data,
+    // A plant without a queue does not keep a ticket the client may still send.
+    queueTicketNumber: env.REGISTRATION_QUEUE_TICKET === 'off' ? '' : data.queueTicketNumber,
     plateNumber,
     driverName: masters.driver?.name ?? data.driverName,
     transporterName: masters.transporter?.name ?? data.transporterName,
@@ -235,6 +293,18 @@ async function placeInFlow(dos: RegistrationCreateData['dos']): Promise<FlowPlac
   }
 }
 
+/** The SAP sales order of a DO: its SO, or the "1001100205" of a "1001100205/10" DO number. */
+function salesDocumentOf(contract: { doNumber: string; soNumber: string | null }) {
+  const so = contract.soNumber?.trim().toUpperCase() ?? ''
+
+  if (/^[0-9A-Z]{1,10}$/.test(so)) return so
+
+  return /^(\d{10})(\/\d+)?$/.exec(contract.doNumber)?.[1] ?? null
+}
+
+const sapText = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
+const sapKg = (value: unknown) => Number(value) || 0
+
 export default {
   async list(query: RegistrationListFilter): Promise<RegistrationListResult> {
     const { items, total, groups } = await repository.list(query)
@@ -259,6 +329,71 @@ export default {
     return {
       cardNumber,
       heldBy: await repository.holderOfCard(cardNumber),
+    }
+  },
+  settings(): RegistrationSettings {
+    return { queueTicket: env.REGISTRATION_QUEUE_TICKET }
+  },
+  /** The QC list of the DO's commodity with its SAP spec; a truck takes the list of its first DO. */
+  async qualities(doNumber: string): Promise<DoQualityList> {
+    const list = (await masterService.qualityLists([doNumber])).get(doNumber)
+
+    if (!list) throw new NotFoundError(`DO ${doNumber} is not in the SAP DO register`)
+
+    return list
+  },
+  /** Every loading note SAP has for the DO and has not deleted, open ones first. */
+  async loadingNotes(doNumber: string): Promise<LoadingNoteList> {
+    const contract = await masterService.contract(doNumber)
+
+    if (!contract || contract.isClosed)
+      throw new NotFoundError(`DO ${doNumber} is not an open DO in the SAP DO register`)
+
+    const salesDocument = salesDocumentOf(contract)
+
+    if (!salesDocument)
+      throw new CustomError(`DO ${doNumber} has no SAP sales order to list loading notes for`, 422)
+
+    const [deletedRows, rows] = await Promise.all([
+      sapCollection(sapUrl('DOTRXDELETESet', `VbelnRef eq ${odataLiteral(salesDocument)}`)),
+      sapCollection(sapUrl('OUTDELIVSet', `Vbeln eq ${odataLiteral(salesDocument)}`)),
+    ])
+
+    const deleted = new Set(deletedRows.map((row) => sapText(row.Zdconr)))
+    const found = new Map<string, SapRow>()
+
+    for (const row of rows) {
+      const number = sapText(row.Zdconr)
+
+      if (number && !deleted.has(number) && !found.has(number)) found.set(number, row)
+    }
+
+    const holders = found.size
+      ? await repository.loadingNoteHolders([...found.keys()])
+      : new Map<string, never>()
+
+    const notes = [...found].map(([number, row]): LoadingNoteOption => {
+      const deliveredKg = sapKg(row.LLfimg)
+      const heldBy = holders.get(number) ?? null
+
+      return {
+        number,
+        plannedKg: sapKg(row.PlnLfimg),
+        deliveredKg,
+        isWeighed: deliveredKg > 0,
+        heldBy,
+        isAvailable: deliveredKg <= 0 && !heldBy,
+      }
+    })
+
+    notes.sort(
+      (a, b) => Number(b.isAvailable) - Number(a.isAvailable) || a.number.localeCompare(b.number),
+    )
+
+    return {
+      doNumber: contract.doNumber,
+      salesDocument,
+      notes,
     }
   },
   async driverPhoto(registrationId: string) {

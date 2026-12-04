@@ -3,6 +3,7 @@ import type { RegistrationCreateInput, RegistrationDoInput } from '@awb/contract
 export function emptyRegistration(): RegistrationCreateInput {
   return {
     cardNumber: '',
+    queueTicketNumber: '',
     driverPhoto: '',
     weighingType: '2X',
     plateNumber: '',
@@ -48,23 +49,8 @@ export function emptyDo(): RegistrationDoInput {
     relationName: '',
     transporterCode: '',
     estate: '',
-    otherPartyNet: '',
     factoryNet: '',
-    loadingQuantity: '',
-    otherPartyLoadingQuantity: '',
-    soItem: '',
-    doSapNumber: '',
-    doSapItem: '',
     loadingNoteNumber: '',
-    loadingNoteItem: '',
-    quantityKg: '',
-    quantity: '',
-    quantityUom: '',
-    baseQuantity: '',
-    baseUom: '',
-    customerQq: '',
-    stoNumber: '',
-    doStoNumber: '',
     deductions: [],
   }
 }

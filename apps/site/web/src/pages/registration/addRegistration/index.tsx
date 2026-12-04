@@ -1,19 +1,28 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { useForm, type FieldErrors, type FieldPath, type Resolver } from 'react-hook-form'
+import { get, set, useForm, type FieldErrors, type FieldPath, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
   registrationCreateInput,
+  type LoadingNoteList,
   type RegistrationCreateData,
   type RegistrationCreateInput,
+  type RegistrationSettings,
 } from '@awb/contracts'
 import { useConfirm } from '@awb/ui'
-import { serverFieldErrors, useCreateRegistration } from '@/hooks/registration'
+import {
+  cachedTransactionTypes,
+  registrationKeys,
+  serverFieldErrors,
+  useCreateRegistration,
+} from '@/hooks/registration'
+import { queryClient } from '@/lib/queryClient'
 import { Button } from '@/ui/Button'
 import { PageHeader } from '@/ui/Card'
 import { FormError } from '@/ui/Field'
 import { ArrowLeft } from '@/ui/icons'
 import { getErrorMessage } from '@/utils/errorHandler'
+import { loadingNoteProblem, transactionRule } from '@/utils/registration'
 import type { SectionId } from '@/types/registration'
 import { CardSection } from './_components/CardSection'
 import { emptyRegistration } from './_components/defaults'
@@ -26,41 +35,99 @@ import { TruckSection } from './_components/TruckSection'
 
 const schemaResolver = zodResolver(registrationCreateInput)
 
-// The contract treats a missing answer as "no"; the form makes the operator choose.
+/**
+ * Rules the contract cannot check: the other-party answer, the plant's queue-ticket setting, what
+ * the transaction type asks for (loading note, tanker), and a loading note open in SAP's list.
+ */
 const resolver: Resolver<RegistrationCreateInput, unknown, RegistrationCreateData> = async (
   values,
   context,
   options,
 ) => {
   const result = await schemaResolver(values, context, options)
+  const errors: FieldErrors<RegistrationCreateInput> = { ...result.errors }
 
-  if (values.hasOtherPartyWeight !== undefined) return result
+  if (values.hasOtherPartyWeight === undefined)
+    errors.hasOtherPartyWeight = {
+      type: 'required',
+      message: 'Choose whether the truck carries an other-party weighbridge ticket',
+    }
 
-  return {
-    values: {},
-    errors: {
-      ...result.errors,
-      hasOtherPartyWeight: {
+  const settings = queryClient.getQueryData<RegistrationSettings>(registrationKeys.settings)
+
+  if (settings?.queueTicket === 'required' && !values.queueTicketNumber?.trim())
+    errors.queueTicketNumber = {
+      type: 'required',
+      message: 'Enter the queue ticket number',
+    }
+
+  const types = cachedTransactionTypes()
+
+  for (const [index, line] of (values.dos ?? []).entries()) {
+    const path = `dos.${index}.loadingNoteNumber`
+    const code = line.transactionCode?.toUpperCase()
+    const rule = transactionRule(types, code)
+
+    if (!line.doNumber || get(errors, path)) continue
+
+    if (rule.requiresLoadingNote && !line.loadingNoteNumber?.trim()) {
+      set(errors, path, {
         type: 'required',
-        message: 'Choose whether the truck carries an other-party weighbridge ticket',
-      },
-    },
+        message: 'Pick the loading note of this DO',
+      })
+
+      continue
+    }
+
+    const problem = rule.requiresLoadingNote
+      ? loadingNoteProblem(
+          queryClient.getQueryData<LoadingNoteList>(registrationKeys.loadingNotes(line.doNumber)),
+          line.loadingNoteNumber,
+        )
+      : null
+
+    if (problem)
+      set(errors, path, {
+        type: 'sap',
+        message: problem,
+      })
   }
+
+  const tankerType = (values.dos ?? [])
+    .map((line) => line.transactionCode?.toUpperCase())
+    .find((code) => code && transactionRule(types, code).requiresTanker)
+
+  if (tankerType && !values.tankerNumber?.trim())
+    errors.tankerNumber = {
+      type: 'required',
+      message: `Transaction type ${tankerType} needs the tanker number`,
+    }
+
+  return Object.keys(errors).length
+    ? {
+        values: {},
+        errors,
+      }
+    : result
 }
 
 const SECTION_OF: [keyof RegistrationCreateInput, SectionId][] = [
+  ['queueTicketNumber', 'card'],
+  ['cardNumber', 'card'],
   ['plateNumber', 'truck'],
   ['licenseNumber', 'truck'],
   ['driverPhoto', 'truck'],
+  ['tankerNumber', 'truck'],
   ['passengerCount', 'truck'],
   ['dos', 'load'],
+  ['qualities', 'load'],
   ['destinations', 'destination'],
   ['hasOtherPartyWeight', 'otherParty'],
   ['otherPartyGross', 'otherParty'],
   ['otherPartyTare', 'otherParty'],
-  ['cardNumber', 'card'],
+  ['otherPartyReference', 'otherParty'],
+  ['otherPartyWeighedAt', 'otherParty'],
   ['containers', 'extras'],
-  ['qualities', 'extras'],
 ]
 
 export default function AddRegistration() {
@@ -149,11 +216,11 @@ export default function AddRegistration() {
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-5">
+          <CardSection form={form} />
           <TruckSection form={form} />
           <LoadSection form={form} />
           <DestinationSection form={form} />
           <OtherPartySection form={form} />
-          <CardSection form={form} />
           <ExtrasSection form={form} />
         </div>
         <div className="xl:sticky xl:top-0">

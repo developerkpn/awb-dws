@@ -4,6 +4,7 @@ import {
   code,
   sapRelation,
   sapVehicle,
+  wbCommodity,
   wbContract,
   wbDestination,
   wbDriver,
@@ -148,6 +149,48 @@ describe('master mappers', () => {
       name: 'MOISTURE & IMPURITIES',
       sapCode: 'MNI',
     })
+  })
+
+  it('keeps the commodity QC list with its net-deduction flag', () => {
+    expect(
+      wbCommodity(
+        {
+          Comm_Code: '8010-10.11102',
+          Comm_Name: 'CPO',
+        },
+        [
+          {
+            QCode: 'ffa',
+            deduct: null,
+          },
+          {
+            QCode: 'M&I',
+            deduct: true,
+          },
+          {
+            QCode: 'DOBI',
+            deduct: 'Y',
+          },
+          {
+            QCode: '_',
+            deduct: true,
+          },
+        ],
+      )?.qualities,
+    ).toEqual([
+      {
+        code: 'FFA',
+        isNetDeduction: false,
+      },
+      {
+        code: 'M&I',
+        isNetDeduction: true,
+      },
+      {
+        code: 'DOBI',
+        isNetDeduction: true,
+      },
+    ])
   })
 
   it('treats the WB.NET placeholder "_" as no code', () => {

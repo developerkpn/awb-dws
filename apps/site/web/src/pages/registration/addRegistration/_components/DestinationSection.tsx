@@ -15,7 +15,7 @@ export function DestinationSection({ form }: RegistrationSectionProps) {
   return (
     <Section
       id="destination"
-      step={3}
+      step={4}
       title="Destination in the plant"
       description="Where the truck unloads or loads. Can be more than one."
       invalid={!!error}

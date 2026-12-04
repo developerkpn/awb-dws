@@ -126,11 +126,38 @@ export async function seedSapMasters() {
   )
 
   await masterService.backfill(
+    'qualityItem',
+    [
+      {
+        code: 'FFA',
+        name: 'FREE FATTY ACID',
+        sapCode: 'FFA',
+      },
+      {
+        code: 'M&I',
+        name: 'MOISTURE & IMPURITIES',
+        sapCode: 'MNI',
+      },
+    ],
+    at,
+  )
+
+  await masterService.backfill(
     'commodity',
     [
       {
         code: '8010-10.11102',
         name: 'CRUDE PALM OIL FFA 3.5-5',
+        qualities: [
+          {
+            code: 'M&I',
+            isNetDeduction: true,
+          },
+          {
+            code: 'FFA',
+            isNetDeduction: false,
+          },
+        ],
       },
       {
         code: '8010-50.40002',

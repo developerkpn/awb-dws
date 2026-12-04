@@ -4,7 +4,12 @@ import type { SapPaging, SapRow } from '../types/master'
 
 export const odataLiteral = (value: string) => "'" + value.replace(/'/g, "''") + "'"
 
+// Some sets of this service act on a plain GET (one deletes a loading note); see TECHNICAL.md G.
+const READ_SETS = new Set(['TRUCKSet', 'KUNNRSet', 'LIFNRSet', 'OUTDELIVSet', 'DOTRXDELETESet'])
+
 export function sapUrl(entity: string, filter?: string, paging?: SapPaging) {
+  if (!READ_SETS.has(entity)) throw new Error(`SAP set ${entity} is not on the read list`)
+
   const url = new URL('/sap/opu/odata/sap/ZGW_REGISTRA_SRV/' + entity, env.SAP_ODATA_BASE_URL)
 
   url.searchParams.set('$format', 'json')

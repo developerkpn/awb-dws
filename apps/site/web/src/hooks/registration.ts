@@ -1,17 +1,26 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
+  DoQualityList,
+  LoadingNoteList,
+  MasterListResult,
   RegistrationCardStatus,
   RegistrationCreateData,
   RegistrationCreated,
   RegistrationListResult,
+  RegistrationSettings,
 } from '@awb/contracts'
+import { queryClient } from '@/lib/queryClient'
 import { ApiError, fetchApi } from '@/utils/api'
 import type { RegistrationListParams } from '@/types/registration'
+import { masterKeys, useMasterList } from './master'
 
 export const registrationKeys = {
   all: ['registration'] as const,
   list: (params: RegistrationListParams) => ['registration', 'list', params] as const,
   card: (cardNumber: string) => ['registration', 'card', cardNumber] as const,
+  settings: ['registration', 'settings'] as const,
+  loadingNotes: (doNumber: string) => ['registration', 'loading-notes', doNumber] as const,
+  qualities: (doNumber: string) => ['registration', 'qualities', doNumber] as const,
 }
 
 export const driverPhotoUrl = (registrationId: string) =>
@@ -36,6 +45,15 @@ export function useRegistrations(params: RegistrationListParams) {
   })
 }
 
+/** Plant settings of the registration form, such as whether it asks for a queue ticket. */
+export function useRegistrationSettings() {
+  return useQuery({
+    queryKey: registrationKeys.settings,
+    queryFn: ({ signal }) => fetchApi<RegistrationSettings>('/registrations/settings', { signal }),
+    staleTime: Infinity,
+  })
+}
+
 /** Which unfinished registration, if any, still holds the card. */
 export function useCardStatus(cardNumber: string) {
   return useQuery({
@@ -46,6 +64,36 @@ export function useCardStatus(cardNumber: string) {
       }),
     enabled: cardNumber.length > 0,
     staleTime: 10_000,
+  })
+}
+
+/** The SAP loading notes of a DO; a failure is shown at once so the operator can type the number. */
+export function useLoadingNotes(doNumber: string) {
+  return useQuery({
+    queryKey: registrationKeys.loadingNotes(doNumber),
+    queryFn: ({ signal }) =>
+      fetchApi<LoadingNoteList>(
+        `/registrations/loading-notes?doNumber=${encodeURIComponent(doNumber)}`,
+        {
+          signal,
+          timeout: 65_000,
+        },
+      ),
+    enabled: doNumber.length > 0,
+    retry: false,
+  })
+}
+
+/** The QC rows a DO gets: the items on its commodity's QC list, with the DO's SAP spec. */
+export function useDoQualities(doNumber: string) {
+  return useQuery({
+    queryKey: registrationKeys.qualities(doNumber),
+    queryFn: ({ signal }) =>
+      fetchApi<DoQualityList>(`/registrations/qualities?doNumber=${encodeURIComponent(doNumber)}`, {
+        signal,
+      }),
+    enabled: doNumber.length > 0,
+    staleTime: 5 * 60_000,
   })
 }
 
@@ -70,3 +118,16 @@ export function useCreateRegistration() {
 export function serverFieldErrors(error: unknown) {
   return error instanceof ApiError ? (error.details ?? {}) : {}
 }
+
+// Transaction types are a short list, so the form keeps all of them in one query.
+const TRANSACTION_TYPES = { limit: 100 }
+
+/** The transaction types with the loading-note and tanker rules the form applies. */
+export function useTransactionTypes() {
+  return useMasterList('transactionType', TRANSACTION_TYPES)
+}
+
+export const cachedTransactionTypes = () =>
+  queryClient.getQueryData<MasterListResult<'transactionType'>>(
+    masterKeys.list('transactionType', TRANSACTION_TYPES),
+  )?.items

@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Controller, useWatch } from 'react-hook-form'
 import LookupField from '@/components/LookupField'
+import { useTransactionTypes } from '@/hooks/registration'
 import { Field, Input, Textarea } from '@/ui/Field'
+import { transactionRule } from '@/utils/registration'
 import type { RegistrationSectionProps } from '@/types/registration'
 import { ChoiceGroup } from './ChoiceGroup'
 import { WEIGHING_TYPE_OPTIONS } from './defaults'
@@ -32,6 +34,18 @@ export function TruckSection({ form }: RegistrationSectionProps) {
     ],
   })
 
+  const types = useTransactionTypes()
+
+  const dos =
+    useWatch({
+      control,
+      name: 'dos',
+    }) ?? []
+
+  const tankerType = dos
+    .map((line) => line.transactionCode?.toUpperCase())
+    .find((code) => code && transactionRule(types.data?.items, code).requiresTanker)
+
   const setTransporter = (code: string | null, name: string | null) => {
     setValue('transporterCode', code ?? '', pick)
     setValue('transporterName', name ?? '', pick)
@@ -40,7 +54,7 @@ export function TruckSection({ form }: RegistrationSectionProps) {
   return (
     <Section
       id="truck"
-      step={1}
+      step={2}
       title="Truck & driver"
       description="Pick the truck and the driver from the SAP masters, and photograph the driver."
       invalid={
@@ -146,11 +160,13 @@ export function TruckSection({ form }: RegistrationSectionProps) {
       </div>
 
       <div className="mt-4 flex flex-wrap items-start gap-4">
-        <Reveal label="Tanker truck" open={tanker} onOpen={() => setTanker(true)}>
+        <Reveal label="Tanker truck" open={tanker || !!tankerType} onOpen={() => setTanker(true)}>
           <div className="w-full sm:w-72">
             <LookupField
               kind="tanker"
               label="Tanker number"
+              required={!!tankerType}
+              hint={tankerType ? `Transaction type ${tankerType} needs a tanker.` : undefined}
               value={tankerNumber ?? ''}
               placeholder="Search a tanker"
               error={errors.tankerNumber?.message}

@@ -1,5 +1,6 @@
 import { useWatch } from 'react-hook-form'
 import { registrationCreateInput } from '@awb/contracts'
+import { useRegistrationSettings } from '@/hooks/registration'
 import { Button } from '@/ui/Button'
 import { CheckCircle, Save } from '@/ui/icons'
 import type { SectionId, SummaryPanelProps, SummaryRow } from '@/types/registration'
@@ -13,6 +14,7 @@ const scrollTo = (section: SectionId) =>
 
 export function SummaryPanel({ form, submitted, isSaving, onSave, onCancel }: SummaryPanelProps) {
   const values = useWatch({ control: form.control })
+  const queueMode = useRegistrationSettings().data?.queueTicket ?? 'off'
 
   const {
     plateNumber: plate,
@@ -20,6 +22,7 @@ export function SummaryPanel({ form, submitted, isSaving, onSave, onCancel }: Su
     licenseNumber: license,
     driverPhoto,
     cardNumber,
+    queueTicketNumber: queueTicket,
     dos,
     destinations,
     hasOtherPartyWeight: hasOtherParty,
@@ -34,17 +37,45 @@ export function SummaryPanel({ form, submitted, isSaving, onSave, onCancel }: Su
 
   const selectedDos = (dos ?? []).filter((item) => item.doNumber?.trim())
   const doCount = selectedDos.length
-  const loadComplete = doCount > 0 && !invalidFields.has('dos')
+  const loadComplete = doCount > 0 && !invalidFields.has('dos') && !invalidFields.has('qualities')
   const destinationComplete = !!destinations?.length && !invalidFields.has('destinations')
 
   const weightInvalid = [...invalidFields].some(
     (field) => typeof field === 'string' && field.startsWith('otherParty'),
   )
 
-  const quantity = sumDecimal(selectedDos.map((item) => item.quantityKg))
+  const quantity = sumDecimal(selectedDos.map((item) => item.factoryNet))
   const net = (Number(gross) || 0) - (Number(tare) || 0)
 
+  const queueRow: SummaryRow[] =
+    queueMode === 'off'
+      ? []
+      : [
+          {
+            section: 'card',
+            label: 'Queue ticket',
+            value:
+              queueTicket?.trim().toUpperCase() ||
+              (queueMode === 'required' ? 'Required' : 'Optional'),
+            state: invalidFields.has('queueTicketNumber')
+              ? 'missing'
+              : queueTicket?.trim()
+                ? 'done'
+                : queueMode === 'optional'
+                  ? 'optional'
+                  : 'missing',
+            optional: queueMode === 'optional',
+          },
+        ]
+
   const rows: SummaryRow[] = [
+    ...queueRow,
+    {
+      section: 'card',
+      label: 'RFID card',
+      value: cardNumber?.trim().toUpperCase() || 'Required',
+      state: cardNumber?.trim() && !invalidFields.has('cardNumber') ? 'done' : 'missing',
+    },
     {
       section: 'truck',
       label: 'Truck plate',
@@ -70,7 +101,7 @@ export function SummaryPanel({ form, submitted, isSaving, onSave, onCancel }: Su
       section: 'load',
       label: 'Load',
       value: doCount
-        ? `${doCount} DO${quantity > 0 ? ` · ${formatKg(quantity)} kg` : ''}${loadComplete ? '' : ' · incomplete'}`
+        ? `${doCount} DO${quantity > 0 ? ` · mill net ${formatKg(quantity)} kg` : ''}${loadComplete ? '' : ' · incomplete'}`
         : 'At least 1 DO',
       state: loadComplete ? 'done' : 'missing',
     },
@@ -99,12 +130,6 @@ export function SummaryPanel({ form, submitted, isSaving, onSave, onCancel }: Su
         (hasOtherParty && weightInvalid)
           ? 'missing'
           : 'done',
-    },
-    {
-      section: 'card',
-      label: 'RFID card',
-      value: cardNumber?.trim().toUpperCase() || 'Required',
-      state: cardNumber?.trim() && !invalidFields.has('cardNumber') ? 'done' : 'missing',
     },
   ]
 

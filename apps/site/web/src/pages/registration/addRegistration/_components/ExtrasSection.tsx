@@ -3,7 +3,6 @@ import { Button } from '@/ui/Button'
 import { Field, Input } from '@/ui/Field'
 import { Plus, Trash } from '@/ui/icons'
 import type { GroupProps, RegistrationSectionProps } from '@/types/registration'
-import { QualityRow } from './QualityRow'
 import { Section } from './Section'
 
 const FLAGS = [
@@ -31,48 +30,14 @@ export function ExtrasSection({ form }: RegistrationSectionProps) {
     name: 'containers',
   })
 
-  const qualities = useFieldArray({
-    control,
-    name: 'qualities',
-  })
-
   return (
     <Section
       id="extras"
       title="Extras (optional)"
-      description="QC, containers, delivery note, seal, remarks and flags. Fill in when present."
-      invalid={!!errors.containers || !!errors.qualities}
+      description="Containers, delivery note, seal, remarks and flags. Fill in when present."
+      invalid={!!errors.containers}
     >
       <div className="space-y-6">
-        <Group title="Quality (QC)">
-          {qualities.fields.map((field, index) => (
-            <QualityRow
-              key={field.id}
-              form={form}
-              index={index}
-              onRemove={() => qualities.remove(index)}
-            />
-          ))}
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() =>
-              qualities.append({
-                code: '',
-                name: '',
-                sapSpecification: '',
-                estateValue: '',
-                factoryValue: '',
-                netDeduction: '',
-              })
-            }
-          >
-            <Plus className="size-4" />
-            Add QC
-          </Button>
-        </Group>
-
         <Group title="Containers">
           {containers.fields.map((field, index) => (
             <div key={field.id} className="grid items-start gap-2 sm:grid-cols-[1fr_1fr_auto]">

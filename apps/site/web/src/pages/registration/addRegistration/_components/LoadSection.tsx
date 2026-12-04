@@ -5,6 +5,7 @@ import { Plus } from '@/ui/icons'
 import type { RegistrationSectionProps } from '@/types/registration'
 import { emptyDo, formatKg, sumDecimal } from './defaults'
 import { DoCard } from './DoCard'
+import { QualityList } from './QualityList'
 import { Section } from './Section'
 
 export function LoadSection({ form }: RegistrationSectionProps) {
@@ -22,7 +23,8 @@ export function LoadSection({ form }: RegistrationSectionProps) {
   const [expanded, setExpanded] = useState<number | null>(null)
   const error = form.formState.errors.dos?.message ?? form.formState.errors.dos?.root?.message
   const selectedDos = values.filter((value) => value.doNumber?.trim())
-  const total = sumDecimal(selectedDos.map((value) => value.quantityKg))
+  const total = sumDecimal(selectedDos.map((value) => value.factoryNet))
+  const firstDo = values[0]?.doNumber?.trim() ?? ''
 
   const add = () => {
     setExpanded(dos.fields.length)
@@ -41,14 +43,14 @@ export function LoadSection({ form }: RegistrationSectionProps) {
   return (
     <Section
       id="load"
-      step={2}
+      step={3}
       title="Load"
       description="The DOs or contracts the truck carries. One truck can carry several DOs."
-      invalid={!!form.formState.errors.dos}
+      invalid={!!form.formState.errors.dos || !!form.formState.errors.qualities}
       action={
         selectedDos.length > 0 ? (
           <span className="rounded-full bg-stone-100 px-3 py-1 text-xs font-medium text-stone-700">
-            {selectedDos.length} DO{total > 0 ? ` · ${formatKg(total)} kg` : ''}
+            {selectedDos.length} DO{total > 0 ? ` · mill net ${formatKg(total)} kg` : ''}
           </span>
         ) : undefined
       }
@@ -76,6 +78,8 @@ export function LoadSection({ form }: RegistrationSectionProps) {
           <Plus className="size-4" />
           {dos.fields.length ? 'Add another DO' : 'Add DO'}
         </Button>
+
+        {firstDo && <QualityList form={form} doNumber={firstDo} />}
       </div>
     </Section>
   )

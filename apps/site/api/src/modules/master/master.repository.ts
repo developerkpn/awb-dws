@@ -519,8 +519,8 @@ export default {
     })
   },
 
-  saveCommodities(rows: CommodityInput[], pulledAt: Date) {
-    return upsertMaster(rows, (row) => row.code, {
+  async saveCommodities(rows: CommodityInput[], pulledAt: Date) {
+    const count = await upsertMaster(rows, (row) => row.code, {
       keyField: 'code',
       data: (row) => ({
         code: row.code,
@@ -565,6 +565,56 @@ export default {
           data: stamp(pulledAt),
         }),
     })
+
+    // A QC list is replaced as a whole for every commodity that came with one.
+    const withLists = rows.filter((row) => row.qualities !== undefined)
+
+    for (const batch of chunks(withLists)) {
+      const ids = new Map(
+        (
+          await prisma.commodity.findMany({
+            where: {
+              code: {
+                in: batch.map((row) => row.code),
+              },
+              source: SAP,
+            },
+            select: {
+              id: true,
+              code: true,
+            },
+          })
+        ).map((row) => [row.code, row.id]),
+      )
+
+      await prisma.commodityQuality.deleteMany({
+        where: {
+          commodityId: {
+            in: [...ids.values()],
+          },
+        },
+      })
+
+      const items = batch.flatMap((row) => {
+        const commodityId = ids.get(row.code)
+        const seen = new Set<string>()
+
+        return commodityId
+          ? (row.qualities ?? [])
+              .filter((item) => !seen.has(item.code) && seen.add(item.code))
+              .map((item) => ({
+                commodityId,
+                qualityCode: item.code,
+                isNetDeduction: item.isNetDeduction,
+              }))
+          : []
+      })
+
+      for (const part of chunks(items, 300))
+        await prisma.commodityQuality.createMany({ data: part })
+    }
+
+    return count
   },
 
   saveRelations(rows: RelationInput[], pulledAt: Date) {
@@ -1034,6 +1084,8 @@ export default {
         select: {
           code: true,
           name: true,
+          requiresLoadingNote: true,
+          requiresTanker: true,
         },
       }),
       prisma.estate.findMany({
@@ -1056,10 +1108,91 @@ export default {
       relation: byCode(relations),
       transactionType: byCode(types),
       estate: byCode(estates),
+      transactionRule: new Map(
+        types.map((row) => [
+          row.code,
+          {
+            requiresLoadingNote: row.requiresLoadingNote,
+            requiresTanker: row.requiresTanker,
+          },
+        ]),
+      ),
+    }
+  },
+
+  /** The commodity and SAP quality spec of each active DO. */
+  contractSpecs(doNumbers: string[]) {
+    return prisma.contract.findMany({
+      where: {
+        ...sapActive,
+        doNumber: { in: doNumbers },
+      },
+      select: {
+        doNumber: true,
+        commodityCode: true,
+        qualities: {
+          select: {
+            sapCode: true,
+            value: true,
+          },
+        },
+      },
+    })
+  },
+
+  /** QC lists of the commodities, and the QC item master rows they use (inactive rows included). */
+  async commodityQualities(codes: string[]) {
+    const commodities = await prisma.commodity.findMany({
+      where: {
+        source: SAP,
+        code: { in: codes },
+      },
+      select: {
+        code: true,
+        qualities: {
+          select: {
+            qualityCode: true,
+            isNetDeduction: true,
+          },
+          orderBy: { qualityCode: 'asc' },
+        },
+      },
+    })
+
+    const items = await prisma.qualityItem.findMany({
+      where: {
+        source: SAP,
+        code: {
+          in: [...new Set(commodities.flatMap((row) => row.qualities.map((q) => q.qualityCode)))],
+        },
+      },
+      select: {
+        code: true,
+        name: true,
+        sapCode: true,
+      },
+    })
+
+    return {
+      commodities,
+      items,
     }
   },
 
   /** Active SAP master rows a registration refers to. */
+  contract(doNumber: string) {
+    return prisma.contract.findFirst({
+      where: {
+        ...sapActive,
+        doNumber,
+      },
+      select: {
+        doNumber: true,
+        soNumber: true,
+        isClosed: true,
+      },
+    })
+  },
   async forRegistration(refs: {
     plateNumber: string
     licenseNumber: string | null

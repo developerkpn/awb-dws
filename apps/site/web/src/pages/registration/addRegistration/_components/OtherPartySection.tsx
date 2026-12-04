@@ -10,7 +10,7 @@ const ANSWERS = [
   {
     value: 'yes',
     label: 'Yes',
-    description: 'Enter the weights on it',
+    description: 'Enter the whole ticket',
   },
   {
     value: 'no',
@@ -51,10 +51,16 @@ export function OtherPartySection({ form }: RegistrationSectionProps) {
   return (
     <Section
       id="otherParty"
-      step={4}
+      step={5}
       title="Other-party weighbridge ticket"
       description="Does the truck carry a weighbridge ticket from an estate, supplier or another mill?"
-      invalid={!!errors.hasOtherPartyWeight || !!errors.otherPartyGross || !!errors.otherPartyTare}
+      invalid={
+        !!errors.hasOtherPartyWeight ||
+        !!errors.otherPartyReference ||
+        !!errors.otherPartyWeighedAt ||
+        !!errors.otherPartyGross ||
+        !!errors.otherPartyTare
+      }
     >
       <Controller
         control={control}
@@ -80,21 +86,21 @@ export function OtherPartySection({ form }: RegistrationSectionProps) {
           <Field label="Gross (kg)" required error={errors.otherPartyGross?.message}>
             <DecimalInput form={form} name="otherPartyGross" />
           </Field>
-          <Field label="Tare (kg)" error={errors.otherPartyTare?.message}>
+          <Field label="Tare (kg)" required error={errors.otherPartyTare?.message}>
             <DecimalInput form={form} name="otherPartyTare" />
           </Field>
           <div className="rounded-xl bg-stone-50 px-4 py-3">
             <p className="text-xs text-stone-500">Net</p>
             <p className="mt-1 text-xl font-semibold text-stone-900">{formatKg(net)} kg</p>
           </div>
-          <Field label="Ticket number">
+          <Field label="Ticket number" required error={errors.otherPartyReference?.message}>
             <Input {...register('otherPartyReference')} />
           </Field>
           <Controller
             control={control}
             name="otherPartyWeighedAt"
             render={({ field }) => (
-              <Field label="Weighed at">
+              <Field label="Weighed at" required error={errors.otherPartyWeighedAt?.message}>
                 <Input
                   type="datetime-local"
                   value={toLocalInput(field.value)}
