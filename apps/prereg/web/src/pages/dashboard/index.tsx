@@ -31,25 +31,17 @@ export default function Dashboard() {
       </div>
 
       {canReadReport && (
-        <div className="rounded-2xl border border-stone-200/80 bg-white p-6 shadow-xs dark:border-stone-800 dark:bg-stone-900">
-          <div className="mb-5 flex items-center justify-between border-b border-stone-100 pb-4 dark:border-stone-800">
-            <div>
-              <h2 className="text-lg font-semibold text-ink" aria-label="Laporan registrasi">
-                Registration report
-              </h2>
-              <p className="text-xs text-stone-400">
-                Live truck registration allocations across JUL and BEL flows
-              </p>
-            </div>
+        <section className="space-y-4">
+          <div>
+            <h2 className="text-lg font-semibold text-ink">Registration report</h2>
+            <p className="text-sm text-stone-500">
+              Truck registrations across JUL and BEL, with export to Excel.
+            </p>
           </div>
-          <Suspense
-            fallback={
-              <div className="h-96 animate-pulse rounded-xl bg-stone-100 dark:bg-stone-800" />
-            }
-          >
+          <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-stone-100" />}>
             <RegistrationReport />
           </Suspense>
-        </div>
+        </section>
       )}
     </div>
   )
