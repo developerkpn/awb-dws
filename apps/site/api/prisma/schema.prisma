@@ -93,6 +93,8 @@ model User {
   revisedRegistrations    Registration[] @relation("RegistrationRevisedBy")
   cancelledRegistrations  Registration[] @relation("RegistrationCancelledBy")
   checkedOutRegistrations Registration[] @relation("RegistrationCheckedOutBy")
+  firstWeighings          Weighing[]     @relation("WeighingFirstBy")
+  secondWeighings         Weighing[]     @relation("WeighingSecondBy")
 
   @@map("mst_user")
 }
@@ -180,6 +182,7 @@ model Registration {
   containers   RegistrationContainer[]
   dos          RegistrationDo[]
   photos       RegistrationPhoto[]
+  weighing     Weighing?
 
   @@index([registeredAt])
   @@index([status, registeredAt])
@@ -187,6 +190,37 @@ model Registration {
   @@index([cardNumber, status])
   @@index([plateNumber])
   @@map("awb_registration")
+}
+
+// WB.NET weight transaction (Ref No.) of a registration. 2X: first weight at wb_in, second at wb_out.
+// status: OPEN after the first weight, COMPLETED after the second; net = gross - tare - deduction.
+model Weighing {
+  id                String    @id @default(uuid(7))
+  registrationId    String    @unique @map("registration_id")
+  number            String    @unique @db.NVarChar(20)
+  reportDate        DateTime  @map("report_date") @db.Date
+  status            String    @default("OPEN") @db.NVarChar(20)
+  firstWeightKg     Decimal   @map("first_weight_kg") @db.Decimal(15, 3)
+  firstWeighedAt    DateTime  @map("first_weighed_at")
+  firstWeighedById  String    @map("first_weighed_by")
+  firstIsManual     Boolean   @default(true) @map("first_is_manual")
+  secondWeightKg    Decimal?  @map("second_weight_kg") @db.Decimal(15, 3)
+  secondWeighedAt   DateTime? @map("second_weighed_at")
+  secondWeighedById String?   @map("second_weighed_by")
+  secondIsManual    Boolean?  @map("second_is_manual")
+  grossKg           Decimal?  @map("gross_kg") @db.Decimal(15, 3)
+  tareKg            Decimal?  @map("tare_kg") @db.Decimal(15, 3)
+  deductionKg       Decimal?  @map("deduction_kg") @db.Decimal(15, 3)
+  netKg             Decimal?  @map("net_kg") @db.Decimal(15, 3)
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  registration    Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  firstWeighedBy  User         @relation("WeighingFirstBy", fields: [firstWeighedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  secondWeighedBy User?        @relation("WeighingSecondBy", fields: [secondWeighedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([status, reportDate])
+  @@map("awb_weighing")
 }
 
 model RegistrationDestination {

@@ -15,7 +15,8 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
-    "masters:backfill": "tsx scripts/backfill-wbnet.ts"
+    "masters:backfill": "tsx scripts/backfill-wbnet.ts",
+    "dev:to-wb-out": "tsx scripts/to-wb-out.ts"
   },
   "dependencies": {
     "@awb/contracts": "*",

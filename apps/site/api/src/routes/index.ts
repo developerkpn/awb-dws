@@ -14,7 +14,7 @@ router.use('/journeys', journeyRouter)
 router.use('/auth', sameOrigin, authRouter)
 router.use('/registrations', sameOrigin, registrationRouter)
 router.use('/masters', sameOrigin, masterRouter)
-router.use('/weighbridge', weighbridgeRouter)
+router.use('/weighbridge', sameOrigin, weighbridgeRouter)
 router.use('/tcs', tcsRouter)
 router.use('/sync', syncRouter)
 

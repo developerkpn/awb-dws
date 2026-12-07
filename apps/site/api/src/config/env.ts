@@ -30,6 +30,16 @@ export const environmentSchema = z
     SAP_SERVICE_PASSWORD: z.string().optional(),
     SAP_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(60000),
     SITE_WB_LOCATION: z.string().trim().max(10).optional(),
+    SITE_COMPANY_CODE: z
+      .string()
+      .trim()
+      .regex(/^[A-Z0-9]{1,4}$/)
+      .default('EU'),
+    SITE_LOCATION_CODE: z
+      .string()
+      .trim()
+      .regex(/^[A-Z0-9]{1,4}$/)
+      .default('K1'),
     MASTER_PULL_ENABLED: z.enum(['true', 'false']).default('false'),
     MASTER_PULL_INTERVAL_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
     REGISTRATION_QUEUE_TICKET: queueTicketMode.default('optional'),
