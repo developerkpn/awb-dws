@@ -195,7 +195,7 @@ export default {
 
   updateRegistration(
     registrationId: string,
-    data: Prisma.RegistrationUpdateInput,
+    data: Prisma.RegistrationUpdateInput | Prisma.RegistrationUncheckedUpdateInput,
     db: SiteDbClient = prisma,
   ) {
     return db.registration.update({

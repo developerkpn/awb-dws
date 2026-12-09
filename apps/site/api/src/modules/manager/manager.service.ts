@@ -940,7 +940,7 @@ export default {
           {
             retryCounter: reg.retryCounter + 1,
             status: 'ACTIVE',
-            holdStage: { disconnect: true },
+            holdStageCode: null,
           },
           tx,
         )
@@ -952,7 +952,7 @@ export default {
         reg.id,
         {
           status: 'REJECTED',
-          holdStage: { disconnect: true },
+          holdStageCode: null,
         },
         tx,
       )
@@ -1035,7 +1035,7 @@ export default {
           reg.id,
           {
             status: 'REJECTED',
-            holdStage: { disconnect: true },
+            holdStageCode: null,
             cctvOverrideNotes: cleanNotes,
           },
           tx,
@@ -1302,22 +1302,11 @@ export default {
       await stageRepository.updateRegistration(
         reg.id,
         {
-          flow: {
-            connect: { code: resolvedFlow.code },
-          },
-          stage: {
-            connect: {
-              flowCode_stageCode: {
-                flowCode: resolvedFlow.code,
-                stageCode: nextStage.stageCode,
-              },
-            },
-          },
+          flowCode: resolvedFlow.code,
+          stageCode: nextStage.stageCode,
           status: 'ACTIVE',
-          holdStage: { disconnect: true },
-          revisedBy: {
-            connect: { id: user.id },
-          },
+          holdStageCode: null,
+          revisedById: user.id,
           revisedAt: now,
         },
         tx,

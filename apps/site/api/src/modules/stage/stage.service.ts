@@ -149,7 +149,7 @@ export async function advanceRegistration(
       registration.id,
       {
         status: 'COMPLETED',
-        holdStage: { disconnect: true },
+        holdStageCode: null,
         retryCounter: nextRetry,
       },
       db,
@@ -158,16 +158,9 @@ export async function advanceRegistration(
     await stageRepository.updateRegistration(
       registration.id,
       {
-        stage: {
-          connect: {
-            flowCode_stageCode: {
-              flowCode: nextStage.flowCode,
-              stageCode: nextStage.stageCode,
-            },
-          },
-        },
+        stageCode: nextStage.stageCode,
         status: 'ACTIVE',
-        holdStage: { disconnect: true },
+        holdStageCode: null,
         retryCounter: nextRetry,
       },
       db,
@@ -216,7 +209,7 @@ export async function progressAfterStageApproval(
         registration.id,
         {
           status: 'ACTIVE',
-          holdStage: { disconnect: true },
+          holdStageCode: null,
         },
         db,
       )
@@ -244,17 +237,10 @@ export async function routeRejectedRegistration(
     registration.id,
     {
       stageFlags: JSON.stringify(flags),
-      holdStage: { disconnect: true },
+      holdStageCode: null,
       ...(targetStage
         ? {
-            stage: {
-              connect: {
-                flowCode_stageCode: {
-                  flowCode: targetStage.flowCode,
-                  stageCode: targetStage.stageCode,
-                },
-              },
-            },
+            stageCode: targetStage.stageCode,
           }
         : {}),
       status: targetStage ? 'ACTIVE' : 'REJECTED',
@@ -874,16 +860,9 @@ export default {
               freshReg.id,
               {
                 retryCounter: freshReg.retryCounter + 1,
-                stage: {
-                  connect: {
-                    flowCode_stageCode: {
-                      flowCode: targetStage.flowCode,
-                      stageCode: targetStage.stageCode,
-                    },
-                  },
-                },
+                stageCode: targetStage.stageCode,
                 status: 'ACTIVE',
-                holdStage: { disconnect: true },
+                holdStageCode: null,
               },
               tx,
             )

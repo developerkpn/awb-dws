@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { ValidationError, success } from '@awb/server-core'
+import { success } from '@awb/server-core'
 import {
   doQualityListQuery,
   loadingNoteListQuery,
@@ -7,11 +7,7 @@ import {
   registrationCreateInput,
   registrationListQuery,
 } from '@awb/contracts'
-import { MobileApiError, parseZodForMobile } from '../../lib/mobile-response'
 import { currentOperator, requireAuth } from '../../middlewares/auth'
-import { ensureNotReadOnly } from '../../middlewares/readonly-guard'
-import { requireMobileToken } from '../../middlewares/token-auth'
-import type { MobileAuthenticatedRequest } from '../../types/tcs'
 import service from './registration.service'
 
 const router = Router()
@@ -60,45 +56,5 @@ router.post('/', async (req, res) => {
 
   res.status(201).json(success(await service.create(data, currentOperator(req).id)))
 })
-
-export const mobileRegistrationRouter = Router()
-
-mobileRegistrationRouter.post(
-  '/',
-  requireMobileToken,
-  ensureNotReadOnly,
-  async (req: MobileAuthenticatedRequest, res) => {
-    const data = parseZodForMobile(registrationCreateInput, req.body)
-
-    try {
-      const created = await service.create(data, req.mobileUser!.id)
-
-      res.status(201).json({
-        success: true,
-        message: 'Registration created successfully.',
-        data: created,
-      })
-    } catch (error) {
-      if (error instanceof ValidationError) {
-        const errors: Record<string, string[]> = {}
-        let firstMessage = error.message
-
-        for (const [key, messages] of Object.entries(error.details)) {
-          if (messages && messages.length > 0) {
-            errors[key] = messages
-
-            if (firstMessage === error.message) {
-              firstMessage = messages[0]!
-            }
-          }
-        }
-
-        throw new MobileApiError(firstMessage, error.statusCode, errors)
-      }
-
-      throw error
-    }
-  },
-)
 
 export default router

@@ -9,9 +9,7 @@ import labLeaderRouter from '../modules/lab-leader/lab-leader.routes'
 import managerRouter from '../modules/manager/manager.routes'
 import masterRouter from '../modules/master/master.routes'
 import mobileUpdateRouter from '../modules/mobile-update/mobile-update.routes'
-import registrationRouter, {
-  mobileRegistrationRouter,
-} from '../modules/registration/registration.routes'
+import registrationRouter from '../modules/registration/registration.routes'
 import stageRouter from '../modules/stage/stage.routes'
 import stationRouter from '../modules/station/station.routes'
 import syncRouter from '../modules/sync/sync.routes'
@@ -29,7 +27,6 @@ router.use('/tcs', tcsRouter)
 router.use('/sync', syncRouter)
 
 router.use('/mobile', mobileAuthRouter)
-router.use('/registration', mobileRegistrationRouter)
 router.use('/dashboard', dashboardRouter)
 router.use('/stations', stationRouter)
 router.use('/', stageRouter)

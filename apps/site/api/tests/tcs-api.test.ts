@@ -5,7 +5,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import app from '../src/app'
 import { prisma } from '../src/config/prisma'
 import masterService from '../src/modules/master/master.service'
-import { DRIVER_PHOTO, seedSapMasters } from './helpers'
+import { DRIVER_PHOTO, ORIGIN, seedSapMasters } from './helpers'
 
 async function cleanDatabase(): Promise<void> {
   await prisma.labBeritaAcara.deleteMany()
@@ -475,6 +475,19 @@ function registrationPayload(overrides: {
   }
 }
 
+async function registerAs(username: string, payload: ReturnType<typeof registrationPayload>) {
+  const agent = request.agent(app)
+
+  const login = await agent.post('/api/auth/login').set('Origin', ORIGIN).send({
+    username,
+    password: 'password123',
+  })
+
+  expect(login.status).toBe(200)
+
+  return agent.post('/api/registrations').set('Origin', ORIGIN).send(payload)
+}
+
 describe('Site API TCS Migration & Blacklist', () => {
   beforeEach(async () => {
     await cleanDatabase()
@@ -517,13 +530,13 @@ describe('Site API TCS Migration & Blacklist', () => {
     expect(writeRes.body.success).toBe(false)
   })
 
-  it('requires mobile token on POST /api/registration and blocks blacklisted SIMs from both infractions and mst_driver', async () => {
+  it('requires an operator login on POST /api/registrations and blocks blacklisted SIMs from both infractions and mst_driver', async () => {
     await seedFlowConfigsAndMasters()
-    const gateToken = await loginAs('gate_op')
     const managerToken = await loginAs('manager')
 
     const unauthRes = await request(app)
-      .post('/api/registration')
+      .post('/api/registrations')
+      .set('Origin', ORIGIN)
       .send(
         registrationPayload({
           licenseNumber: 'SIM-998877',
@@ -550,20 +563,16 @@ describe('Site API TCS Migration & Blacklist', () => {
 
     expect(blRes.status).toBe(200)
 
-    const blockedReg = await request(app)
-      .post('/api/registration')
-      .set('Authorization', `Bearer ${gateToken}`)
-      .send(
-        registrationPayload({
-          licenseNumber: 'SIM-998877',
-          cardNumber: 'CARD-01',
-        }),
-      )
+    const blockedReg = await registerAs(
+      'gate_op',
+      registrationPayload({
+        licenseNumber: 'SIM-998877',
+        cardNumber: 'CARD-01',
+      }),
+    )
 
     expect(blockedReg.status).toBe(422)
-    expect(blockedReg.body.success).toBe(false)
-    expect(blockedReg.body.message).toContain('Turun dari kabin saat penimbangan')
-    expect(blockedReg.body.errors).toHaveProperty('licenseNumber')
+    expect(blockedReg.body.details.licenseNumber[0]).toContain('Turun dari kabin saat penimbangan')
 
     // Also block WB.NET master blacklisted drivers (mst_driver.is_blacklisted = true)
     await prisma.driver.updateMany({
@@ -571,29 +580,25 @@ describe('Site API TCS Migration & Blacklist', () => {
       data: { isBlacklisted: true },
     })
 
-    const masterBlockedReg = await request(app)
-      .post('/api/registration')
-      .set('Authorization', `Bearer ${gateToken}`)
-      .send(
-        registrationPayload({
-          licenseNumber: 'SIM-777001',
-          cardNumber: 'CARD-02',
-        }),
-      )
+    const masterBlockedReg = await registerAs(
+      'gate_op',
+      registrationPayload({
+        licenseNumber: 'SIM-777001',
+        cardNumber: 'CARD-02',
+      }),
+    )
 
     expect(masterBlockedReg.status).toBe(422)
-    expect(masterBlockedReg.body.errors).toHaveProperty('licenseNumber')
+    expect(masterBlockedReg.body.details).toHaveProperty('licenseNumber')
 
     // Same driver name with a different un-blacklisted SIM succeeds
-    const sameNameDifferentSim = await request(app)
-      .post('/api/registration')
-      .set('Authorization', `Bearer ${gateToken}`)
-      .send(
-        registrationPayload({
-          licenseNumber: 'SIM-111222',
-          cardNumber: 'CARD-03',
-        }),
-      )
+    const sameNameDifferentSim = await registerAs(
+      'gate_op',
+      registrationPayload({
+        licenseNumber: 'SIM-111222',
+        cardNumber: 'CARD-03',
+      }),
+    )
 
     expect(sameNameDifferentSim.status).toBe(201)
 
@@ -603,37 +608,32 @@ describe('Site API TCS Migration & Blacklist', () => {
 
     expect(unblRes.status).toBe(200)
 
-    const unblockedReg = await request(app)
-      .post('/api/registration')
-      .set('Authorization', `Bearer ${gateToken}`)
-      .send(
-        registrationPayload({
-          licenseNumber: 'SIM-998877',
-          cardNumber: 'CARD-04',
-        }),
-      )
+    const unblockedReg = await registerAs(
+      'gate_op',
+      registrationPayload({
+        licenseNumber: 'SIM-998877',
+        cardNumber: 'CARD-04',
+      }),
+    )
 
     expect(unblockedReg.status).toBe(201)
   })
 
   it('runs DB-driven Purchasing flow with awb_weighing, Lab Hold BA PDF, two-step, and reports', async () => {
     const { tank } = await seedFlowConfigsAndMasters()
-    const gateToken = await loginAs('gate_op')
     const samplerToken = await loginAs('sampler')
     const analystToken = await loginAs('analyst')
     const loaderToken = await loginAs('loader')
     const labLeaderToken = await loginAs('lab_leader')
     const managerToken = await loginAs('manager')
 
-    const regRes = await request(app)
-      .post('/api/registration')
-      .set('Authorization', `Bearer ${gateToken}`)
-      .send(
-        registrationPayload({
-          licenseNumber: 'SIM-777001',
-          cardNumber: 'CARD-BEL-1',
-        }),
-      )
+    const regRes = await registerAs(
+      'gate_op',
+      registrationPayload({
+        licenseNumber: 'SIM-777001',
+        cardNumber: 'CARD-BEL-1',
+      }),
+    )
 
     expect(regRes.status).toBe(201)
     const regId = regRes.body.data.id as string
@@ -842,23 +842,20 @@ describe('Site API TCS Migration & Blacklist', () => {
 
   it('supports parallel_group flows and optional QC skip from DB stage config', async () => {
     await seedFlowConfigsAndMasters()
-    const gateToken = await loginAs('gate_op')
     const loaderToken = await loginAs('loader')
     const samplerToken = await loginAs('sampler')
     const analystToken = await loginAs('analyst')
 
-    const julRegRes = await request(app)
-      .post('/api/registration')
-      .set('Authorization', `Bearer ${gateToken}`)
-      .send(
-        registrationPayload({
-          licenseNumber: 'SIM-PAR-01',
-          cardNumber: 'CARD-JUL-1',
-          transactionCode: 'JUL',
-          doNumber: 'DO-2',
-          qualities: [],
-        }),
-      )
+    const julRegRes = await registerAs(
+      'gate_op',
+      registrationPayload({
+        licenseNumber: 'SIM-PAR-01',
+        cardNumber: 'CARD-JUL-1',
+        transactionCode: 'JUL',
+        doNumber: 'DO-2',
+        qualities: [],
+      }),
+    )
 
     expect(julRegRes.status).toBe(201)
     const julRegId = julRegRes.body.data.id as string
@@ -916,19 +913,17 @@ describe('Site API TCS Migration & Blacklist', () => {
 
     expect(advancedToWbOut?.stageCode).toBe('wb_out')
 
-    const lsmRegRes = await request(app)
-      .post('/api/registration')
-      .set('Authorization', `Bearer ${gateToken}`)
-      .send(
-        registrationPayload({
-          licenseNumber: 'SIM-SKIP-01',
-          plateNumber: 'KB 1234 XY',
-          cardNumber: 'CARD-LSM-1',
-          transactionCode: 'LSM',
-          doNumber: 'DO-LSM-001',
-          qualities: [],
-        }),
-      )
+    const lsmRegRes = await registerAs(
+      'gate_op',
+      registrationPayload({
+        licenseNumber: 'SIM-SKIP-01',
+        plateNumber: 'KB 1234 XY',
+        cardNumber: 'CARD-LSM-1',
+        transactionCode: 'LSM',
+        doNumber: 'DO-LSM-001',
+        qualities: [],
+      }),
+    )
 
     expect(lsmRegRes.status).toBe(201)
     const lsmRegId = lsmRegRes.body.data.id as string
