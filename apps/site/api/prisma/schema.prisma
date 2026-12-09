@@ -63,3 +63,595 @@ model SyncState {
 
   @@map("sys_sync_state")
 }
+
+model User {
+  id           String    @id @default(uuid(7)) @map("id")
+  username     String    @unique @map("username")
+  name         String    @map("name")
+  passwordHash String    @map("password_hash")
+  isActive     Boolean   @default(true) @map("is_active")
+  lastLoginAt  DateTime? @map("last_login_at")
+  createdBy    String?   @map("created_by")
+  updatedBy    String?   @map("updated_by")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  userRoles        UserRole[]
+  authTokens       AuthToken[]
+  fcmTokens        FcmToken[]
+  labHoldDecisions LabHoldDecision[]
+
+  @@map("mst_user")
+}
+
+model Role {
+  id          String   @id @default(uuid(7)) @map("id")
+  code        String   @unique @map("code")
+  label       String   @map("label")
+  description String?  @map("description")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  userRoles UserRole[]
+
+  @@map("mst_role")
+}
+
+model UserRole {
+  id        String   @id @default(uuid(7)) @map("id")
+  userId    String   @map("user_id")
+  roleId    String   @map("role_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([userId, roleId])
+  @@index([userId])
+  @@index([roleId])
+  @@map("mst_user_role")
+}
+
+model AuthToken {
+  id         String    @id @default(uuid(7)) @map("id")
+  userId     String    @map("user_id")
+  tokenHash  String    @unique @map("token_hash")
+  lastUsedAt DateTime? @map("last_used_at")
+  expiresAt  DateTime? @map("expires_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([userId])
+  @@map("mst_auth_token")
+}
+
+model FcmToken {
+  id          String   @id @default(uuid(7)) @map("id")
+  userId      String   @map("user_id")
+  deviceToken String   @unique @map("device_token")
+  platform    String   @default("android") @map("platform")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([userId])
+  @@map("mst_fcm_token")
+}
+
+model Commodity {
+  id          String   @id @default(uuid(7)) @map("id")
+  code        String   @unique @map("code")
+  name        String   @map("name")
+  description String?  @map("description")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  flows         Flow[]
+  registrations Registration[]
+
+  @@map("mst_commodity")
+}
+
+model Flow {
+  id              String   @id @default(uuid(7)) @map("id")
+  commodityId     String   @map("commodity_id")
+  transactionType String   @map("transaction_type")
+  name            String   @map("name")
+  description     String?  @map("description")
+  isCyclic        Boolean  @default(false) @map("is_cyclic")
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  commodity     Commodity      @relation(fields: [commodityId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  stages        FlowStage[]
+  registrations Registration[]
+
+  @@unique([commodityId, transactionType])
+  @@index([transactionType, isActive])
+  @@map("mst_flow")
+}
+
+model FlowStage {
+  id             String   @id @default(uuid(7)) @map("id")
+  flowId         String   @map("flow_id")
+  stepOrder      Int      @map("step_order")
+  parallelGroup  String?  @map("parallel_group")
+  stageCode      String   @map("stage_code")
+  stageType      String   @map("stage_type")
+  name           String   @map("name")
+  requiresTapIn  Boolean  @default(false) @map("requires_tap_in")
+  requiresTapOut Boolean  @default(false) @map("requires_tap_out")
+  requiresCctv   Boolean  @default(false) @map("requires_cctv")
+  canHold        Boolean  @default(false) @map("can_hold")
+  canReject      Boolean  @default(false) @map("can_reject")
+  maxRetries     Int      @default(0) @map("max_retries")
+  isOptional     Boolean  @default(false) @map("is_optional")
+  isCycleStart   Boolean  @default(false) @map("is_cycle_start")
+  isCycleEnd     Boolean  @default(false) @map("is_cycle_end")
+  config         String?  @map("config") @db.NVarChar(Max)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  flow               Flow              @relation(fields: [flowId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  submissions        StageSubmission[]
+  photos             StagePhoto[]
+  tapRecords         TapRecord[]
+  managerChecks      ManagerCheck[]
+  cctvLogs           CctvLog[]
+  labHoldDecisions   LabHoldDecision[]
+  heldRegistrations  Registration[]    @relation("RegistrationHoldStage")
+  randomRegistrations Registration[]   @relation("RegistrationRandomStage")
+
+  @@index([flowId, stepOrder])
+  @@index([stageCode])
+  @@map("mst_flow_stage")
+}
+
+model Tank {
+  id            String   @id @default(uuid(7)) @map("id")
+  tankNo        String   @unique @map("tank_no")
+  commodityCode String?  @map("commodity_code")
+  capacity      Float?   @map("capacity")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  holes Hole[]
+
+  @@map("mst_tank")
+}
+
+model Hole {
+  id        String   @id @default(uuid(7)) @map("id")
+  tankId    String   @map("tank_id")
+  holeNo    String   @map("hole_no")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  tank Tank @relation(fields: [tankId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([tankId, holeNo])
+  @@map("mst_hole")
+}
+
+model Controller {
+  id             Int      @id @default(autoincrement()) @map("id")
+  controllerIp   String   @map("controller_ip")
+  controllerPort Int      @default(5000) @map("controller_port")
+  usage          String?  @map("usage")
+  wbSide         String?  @map("wb_side")
+  pcIp           String?  @map("pc_ip")
+  cctvStreamPort Int?     @map("cctv_stream_port")
+  cctvStreamUrl  String?  @map("cctv_stream_url")
+  isWbController Boolean  @default(false) @map("is_wb_controller")
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  cctvLogs CctvLog[]
+
+  @@index([usage, wbSide])
+  @@map("mst_controller")
+}
+
+model RfidCard {
+  id           String   @id @default(uuid(7)) @map("id")
+  cardNo       String   @unique @map("card_no")
+  status       String   @default("available") @map("status")
+  isBypassCard Boolean  @default(false) @map("is_bypass_card")
+  updatedBy    String?  @map("updated_by")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@map("mst_rfid_card")
+}
+
+model Registration {
+  id                     String    @id @default(uuid(7)) @map("id")
+  commodityId            String    @map("commodity_id")
+  flowId                 String    @map("flow_id")
+  transactionType        String    @map("transaction_type")
+  transactionCode        String?   @map("transaction_code")
+  wbTicketNo             String?   @map("wb_ticket_no")
+  plateNumber            String    @map("plate_number")
+  licenseNumber          String    @map("license_number")
+  doWbNumber             String?   @map("do_wb_number")
+  driverName             String    @map("driver_name")
+  driverPhoto            String?   @map("driver_photo")
+  cardNo                 String?   @map("card_no")
+  commodityCode          String    @map("commodity_code")
+  commodityName          String    @map("commodity_name")
+  transporterCode        String?   @map("transporter_code")
+  transporterName        String?   @map("transporter_name")
+  vendorCode             String?   @map("vendor_code")
+  vendorName             String?   @map("vendor_name")
+  originEstate           String?   @map("origin_estate")
+  currentStageIndex      Int       @default(1) @map("current_stage_index")
+  cycleCount             Int       @default(1) @map("cycle_count")
+  retryCounter           Int       @default(0) @map("retry_counter")
+  registStatus           String    @default("active") @map("regist_status")
+  holdStageId            String?   @map("hold_stage_id")
+  stageFlags             String?   @map("stage_flags") @db.NVarChar(Max)
+  randomCheckStageId     String?   @map("random_check_stage_id")
+  randomCheckDecidedAt   DateTime? @map("random_check_decided_at")
+  cctvValidation         Boolean?  @map("cctv_validation")
+  cctvValidationOut      Boolean?  @map("cctv_validation_out")
+  cctvOverrideApproved   Boolean   @default(false) @map("cctv_override_approved")
+  cctvOverrideApprovedAt DateTime? @map("cctv_override_approved_at")
+  cctvOverrideApprovedBy String?   @map("cctv_override_approved_by")
+  cctvOverrideNotes      String?   @map("cctv_override_notes")
+  cctvFailureSeverity    String?   @map("cctv_failure_severity")
+  createdBy              String?   @map("created_by")
+  updatedBy              String?   @map("updated_by")
+  createdAt              DateTime  @default(now()) @map("created_at")
+  updatedAt              DateTime  @updatedAt @map("updated_at")
+
+  commodity            Commodity             @relation(fields: [commodityId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  flow                 Flow                  @relation(fields: [flowId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  holdStage            FlowStage?            @relation("RegistrationHoldStage", fields: [holdStageId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  randomCheckStage     FlowStage?            @relation("RegistrationRandomStage", fields: [randomCheckStageId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  weighingTransaction  WeighingTransaction?
+  submissions          StageSubmission[]
+  photos               StagePhoto[]
+  tapRecords           TapRecord[]
+  infractions          DriverInfraction[]
+  labHoldDecisions     LabHoldDecision[]
+  labBeritaAcaras      LabBeritaAcara[]
+  managerChecks        ManagerCheck[]
+  cctvLogs             CctvLog[]
+  readoptRequests      ReadoptRequest[]
+  cancelRequests       CancelRequest[]
+
+  @@index([wbTicketNo])
+  @@index([cardNo, registStatus])
+  @@index([registStatus, createdAt])
+  @@index([flowId, currentStageIndex, registStatus])
+  @@map("awb_registration")
+}
+
+model WeighingTransaction {
+  id                  String    @id @default(uuid(7)) @map("id")
+  registrationId      String    @unique @map("registration_id")
+  gatePassNumber      String    @unique @map("gate_pass_number")
+  doNumbers           String?   @map("do_numbers")
+  deliveryNote        String?   @map("delivery_note")
+  contractNo          String?   @map("contract_no")
+  weightIn            Float?    @map("weight_in")
+  weightOut           Float?    @map("weight_out")
+  netWeight           Float?    @map("net_weight")
+  grossEstate         Float?    @map("gross_estate")
+  tareEstate          Float?    @map("tare_estate")
+  netEstate           Float?    @map("net_estate")
+  tonaseKebun         Float?    @map("tonase_kebun")
+  weightInAt          DateTime? @map("weight_in_at")
+  weightOutAt         DateTime? @map("weight_out_at")
+  brutoAt             DateTime? @map("bruto_at")
+  taraAt              DateTime? @map("tara_at")
+  vendorFfa           Float?    @map("vendor_ffa")
+  vendorMoisture      Float?    @map("vendor_moisture")
+  vendorDobi          Float?    @map("vendor_dobi")
+  vendorIv            Float?    @map("vendor_iv")
+  supplierQualityJson String?   @map("supplier_quality_json") @db.NVarChar(Max)
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+
+  registration Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("awb_weighing_transaction")
+}
+
+model StageSubmission {
+  id             String   @id @default(uuid(7)) @map("id")
+  registrationId String   @map("registration_id")
+  stageId        String   @map("stage_id")
+  status         String   @map("status")
+  submittedData  String?  @map("submitted_data") @db.NVarChar(Max)
+  remarks        String?  @map("remarks")
+  submittedBy    String?  @map("submitted_by")
+  submittedAt    DateTime @default(now()) @map("submitted_at")
+  cycleCount     Int      @default(1) @map("cycle_count")
+  retryCounter   Int      @default(0) @map("retry_counter")
+  specStatus     String?  @map("spec_status")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  registration Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  stage        FlowStage    @relation(fields: [stageId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([registrationId, stageId, cycleCount, retryCounter])
+  @@index([stageId, status, submittedAt])
+  @@map("awb_stage_submission")
+}
+
+model StagePhoto {
+  id             String   @id @default(uuid(7)) @map("id")
+  registrationId String   @map("registration_id")
+  stageId        String   @map("stage_id")
+  photoData      String   @map("photo_data") @db.NVarChar(Max)
+  photoSequence  Int      @default(1) @map("photo_sequence")
+  cycleCount     Int      @default(1) @map("cycle_count")
+  retryCounter   Int      @default(0) @map("retry_counter")
+  takenAt        DateTime @default(now()) @map("taken_at")
+  takenBy        String?  @map("taken_by")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  registration Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  stage        FlowStage    @relation(fields: [stageId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([registrationId, stageId, cycleCount, retryCounter])
+  @@map("awb_stage_photo")
+}
+
+model TapRecord {
+  id             String   @id @default(uuid(7)) @map("id")
+  registrationId String   @map("registration_id")
+  stageId        String   @map("stage_id")
+  cardNo         String?  @map("card_no")
+  tapType        String   @map("tap_type")
+  tappedBy       String?  @map("tapped_by")
+  tapSource      String?  @map("tap_source")
+  notes          String?  @map("notes")
+  tappedAt       DateTime @default(now()) @map("tapped_at")
+  cycleCount     Int      @default(1) @map("cycle_count")
+  retryCounter   Int      @default(0) @map("retry_counter")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  registration Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  stage        FlowStage    @relation(fields: [stageId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([registrationId, stageId, cycleCount])
+  @@map("awb_tap_record")
+}
+
+model DriverInfraction {
+  id             Int       @id @default(autoincrement()) @map("id")
+  registrationId String?   @map("registration_id")
+  licenseNumber  String    @map("license_number")
+  driverName     String    @map("driver_name")
+  plateNumber    String    @map("plate_number")
+  gateType       String    @map("gate_type")
+  status         String    @default("flagged") @map("status")
+  flaggedAt      DateTime  @default(now()) @map("flagged_at")
+  blacklistedAt  DateTime? @map("blacklisted_at")
+  blacklistedBy  String?   @map("blacklisted_by")
+  remarks        String?   @map("remarks")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  registration Registration? @relation(fields: [registrationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([licenseNumber, status])
+  @@index([status, createdAt])
+  @@map("awb_driver_infraction")
+}
+
+model LabHoldDecision {
+  id                   String    @id @default(uuid(7)) @map("id")
+  registrationId       String    @map("registration_id")
+  stageId              String    @map("stage_id")
+  cycleCount           Int       @default(1) @map("cycle_count")
+  retryCounter         Int       @default(0) @map("retry_counter")
+  holdSubmissionId     String?   @map("hold_submission_id")
+  decisionSubmissionId String?   @map("decision_submission_id")
+  decision             String    @map("decision")
+  specStatus           String?   @map("spec_status")
+  randomCheck          Boolean   @default(false) @map("random_check")
+  decidedBy            String    @map("decided_by")
+  decidedByUserId      String?   @map("decided_by_user_id")
+  decidedRole          String?   @map("decided_role")
+  decidedVia           String    @map("decided_via")
+  decidedAt            DateTime  @default(now()) @map("decided_at")
+  note                 String?   @map("note")
+  baNumber             String?   @map("ba_number")
+  heldBy               String?   @map("held_by")
+  heldAt               DateTime? @map("held_at")
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
+
+  registration  Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  stage         FlowStage    @relation(fields: [stageId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  decidedByUser User?        @relation(fields: [decidedByUserId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([registrationId, stageId, cycleCount])
+  @@index([decidedAt])
+  @@map("awb_lab_hold_decision")
+}
+
+model LabBeritaAcara {
+  id               String   @id @default(uuid(7)) @map("id")
+  baNumber         String   @unique @map("ba_number")
+  baYear           Int      @map("ba_year")
+  sequenceNo       Int      @map("sequence_no")
+  formNo           String   @default("F/QC-006") @map("form_no")
+  registrationId   String   @map("registration_id")
+  stageId          String   @map("stage_id")
+  cycleCount       Int      @default(1) @map("cycle_count")
+  retryCounter     Int      @default(0) @map("retry_counter")
+  holdSubmissionId String   @unique @map("hold_submission_id")
+  decisionId       String?  @map("decision_id")
+  commodityCode    String   @map("commodity_code")
+  commodityName    String   @map("commodity_name")
+  heldBy           String   @map("held_by")
+  heldByName       String   @map("held_by_name")
+  heldAt           DateTime @map("held_at")
+  holdRemarks      String?  @map("hold_remarks")
+  snapshot         String?  @map("snapshot") @db.NVarChar(Max)
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  registration Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([baYear, sequenceNo])
+  @@index([registrationId])
+  @@map("awb_lab_berita_acara")
+}
+
+model ManagerCheck {
+  id             String    @id @default(uuid(7)) @map("id")
+  registrationId String    @map("registration_id")
+  stageId        String    @map("stage_id")
+  cycleCount     Int       @default(1) @map("cycle_count")
+  retryCounter   Int       @default(0) @map("retry_counter")
+  isRandom       Boolean   @default(true) @map("is_random")
+  checkStatus    String    @default("PENDING") @map("check_status")
+  checkedAt      DateTime? @map("checked_at")
+  checkedBy      String?   @map("checked_by")
+  notes          String?   @map("notes")
+  photos         String?   @map("photos") @db.NVarChar(Max)
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  registration Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  stage        FlowStage    @relation(fields: [stageId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([registrationId, stageId, checkStatus])
+  @@map("awb_manager_check")
+}
+
+model CctvLog {
+  id               String    @id @default(uuid(7)) @map("id")
+  registrationId   String?   @map("registration_id")
+  stageId          String?   @map("stage_id")
+  controllerId     Int?      @map("controller_id")
+  cycleCount       Int       @default(1) @map("cycle_count")
+  retryCounter     Int       @default(0) @map("retry_counter")
+  gateType         String    @map("gate_type")
+  wbSide           String?   @map("wb_side")
+  streamPort       Int?      @map("stream_port")
+  sessionStatus    String    @default("running") @map("session_status")
+  sessionStartedAt DateTime? @map("session_started_at")
+  sessionStoppedAt DateTime? @map("session_stopped_at")
+  isValid          Boolean?  @map("is_valid")
+  severity         String?   @map("severity")
+  personCount      Int?      @map("person_count")
+  errorMessage     String?   @map("error_message")
+  detectionLog     String?   @map("detection_log") @db.NVarChar(Max)
+  photos           String?   @map("photos") @db.NVarChar(Max)
+  overrideDecision String?   @map("override_decision")
+  overrideBy       String?   @map("override_by")
+  overrideAt       DateTime? @map("override_at")
+  overrideNotes    String?   @map("override_notes")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  registration Registration? @relation(fields: [registrationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  stage        FlowStage?    @relation(fields: [stageId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  controller   Controller?   @relation(fields: [controllerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([registrationId, gateType, cycleCount])
+  @@index([sessionStatus, streamPort])
+  @@map("awb_cctv_log")
+}
+
+model ReadoptRequest {
+  id                String    @id @default(uuid(7)) @map("id")
+  registrationId    String    @map("registration_id")
+  wbTicketNo        String?   @map("wb_ticket_no")
+  fromFlowId        String?   @map("from_flow_id")
+  toFlowId          String?   @map("to_flow_id")
+  fromStageIndex    Int?      @map("from_stage_index")
+  toStageIndex      Int?      @map("to_stage_index")
+  fromCommodityCode String?   @map("from_commodity_code")
+  toCommodityCode   String?   @map("to_commodity_code")
+  requiresApproval  Boolean   @default(true) @map("requires_approval")
+  stageAction       String?   @map("stage_action")
+  status            String    @default("PENDING") @map("status")
+  reason            String?   @map("reason")
+  changes           String?   @map("changes") @db.NVarChar(Max)
+  requestedBy       String?   @map("requested_by")
+  requestedAt       DateTime  @default(now()) @map("requested_at")
+  decidedBy         String?   @map("decided_by")
+  decidedAt         DateTime? @map("decided_at")
+  decisionNote      String?   @map("decision_note")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  registration Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([status, requestedAt])
+  @@index([registrationId, status])
+  @@map("awb_readopt_request")
+}
+
+model CancelRequest {
+  id            String    @id @default(uuid(7)) @map("id")
+  registrationId String   @map("registration_id")
+  wbTicketNo    String?   @map("wb_ticket_no")
+  cardNo        String?   @map("card_no")
+  fromStatus    String?   @map("from_status")
+  fromStageCode String?   @map("from_stage_code")
+  status        String    @default("PENDING") @map("status")
+  reason        String    @map("reason")
+  requestedBy   String?   @map("requested_by")
+  requestedAt   DateTime  @default(now()) @map("requested_at")
+  decidedBy     String?   @map("decided_by")
+  decidedAt     DateTime? @map("decided_at")
+  decisionNote  String?   @map("decision_note")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  registration Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([status, requestedAt])
+  @@index([registrationId, status])
+  @@map("awb_cancel_request")
+}
+
+model BypassCardTap {
+  id           String   @id @default(uuid(7)) @map("id")
+  cardNo       String   @map("card_no")
+  wbUsage      String   @map("wb_usage")
+  wbSide       String?  @map("wb_side")
+  controllerIp String?  @map("controller_ip")
+  result       String   @map("result")
+  tappedAt     DateTime @default(now()) @map("tapped_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@index([cardNo, tappedAt])
+  @@map("awb_bypass_card_tap")
+}
+
+model ControllerEvent {
+  id             String   @id @default(uuid(7)) @map("id")
+  controllerIp   String   @map("controller_ip")
+  controllerPort Int      @map("controller_port")
+  eventType      String   @map("event_type")
+  detail         String?  @map("detail")
+  occurredAt     DateTime @default(now()) @map("occurred_at")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@index([controllerIp, controllerPort, occurredAt])
+  @@map("awb_controller_event")
+}
