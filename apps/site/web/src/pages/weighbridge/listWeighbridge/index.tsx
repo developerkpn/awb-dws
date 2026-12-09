@@ -88,9 +88,11 @@ export default function ListWeighbridge() {
   const location = useLocation()
   const [params, setParams] = useSearchParams()
   const [searchText, setSearchText] = useState('')
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
   const search = useDebounce(searchText.trim(), 300)
   const step = parseStep(params.get('step'))
-  const query = useWeighingQueue(step, search)
+  const query = useWeighingQueue(step, search, from, to)
   const saved = (location.state as { saved?: string } | null)?.saved
 
   const setStep = (value: WeighingStep) => {
@@ -132,14 +134,52 @@ export default function ListWeighbridge() {
         ))}
       </div>
 
-      <Input
-        aria-label="Search trucks"
-        placeholder="Search registration, plate, card, driver…"
-        leadingIcon={<Search className="size-4" />}
-        value={searchText}
-        onChange={(event) => setSearchText(event.target.value)}
-        className="sm:w-80"
-      />
+      <div className="flex flex-wrap items-center gap-3">
+        <Input
+          aria-label="Search trucks"
+          placeholder="Search registration, plate, card, driver…"
+          leadingIcon={<Search className="size-4" />}
+          value={searchText}
+          onChange={(event) => setSearchText(event.target.value)}
+          className="sm:w-80"
+        />
+        <div className="flex shrink-0 items-center gap-2 text-sm whitespace-nowrap text-stone-600">
+          <label className="flex items-center gap-2">
+            Registered from
+            <Input
+              type="date"
+              aria-label="Registered from"
+              value={from}
+              max={to || undefined}
+              onChange={(event) => setFrom(event.target.value)}
+              className="w-40"
+            />
+          </label>
+          <label className="flex items-center gap-2">
+            to
+            <Input
+              type="date"
+              aria-label="Registered to"
+              value={to}
+              min={from || undefined}
+              onChange={(event) => setTo(event.target.value)}
+              className="w-40"
+            />
+          </label>
+        </div>
+        {(from || to) && (
+          <button
+            type="button"
+            onClick={() => {
+              setFrom('')
+              setTo('')
+            }}
+            className="text-sm text-stone-500 underline hover:text-stone-900"
+          >
+            Clear dates
+          </button>
+        )}
+      </div>
 
       {query.isError ? (
         <ErrorState

@@ -528,6 +528,7 @@ export default {
         unit: row.unit,
         tolerancePercent: dec(row.tolerancePercent),
         sapMaterialCode: row.sapMaterialCode,
+        ...(row.checkTare === undefined ? {} : { checkTare: row.checkTare }),
       }),
       existing: (keys) =>
         prisma.commodity.findMany({

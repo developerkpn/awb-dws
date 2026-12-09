@@ -1,6 +1,13 @@
 import { Router } from 'express'
 import { success } from '@awb/server-core'
-import { weighingFirstInput, weighingQueueQuery, weighingSecondInput } from '@awb/contracts'
+import {
+  weighingCancelInput,
+  weighingCorrectionInput,
+  weighingFirstInput,
+  weighingQueueQuery,
+  weighingSecondInput,
+  weighingTicketPrintInput,
+} from '@awb/contracts'
 import { currentOperator, requireAuth } from '../../middlewares/auth'
 import service from './weighbridge.service'
 
@@ -26,6 +33,32 @@ router.post('/:registrationId/second', async (req, res) => {
   const data = weighingSecondInput.parse(req.body)
 
   res.json(success(await service.second(req.params.registrationId, data, currentOperator(req).id)))
+})
+
+router.get('/:registrationId/ticket', async (req, res) => {
+  res.json(success(await service.ticket(req.params.registrationId, currentOperator(req).id)))
+})
+
+router.post('/:registrationId/ticket/print', async (req, res) => {
+  const { reason } = weighingTicketPrintInput.parse(req.body ?? {})
+
+  res.json(
+    success(await service.printTicket(req.params.registrationId, reason, currentOperator(req).id)),
+  )
+})
+
+router.post('/:registrationId/cancel', async (req, res) => {
+  const { reason } = weighingCancelInput.parse(req.body)
+
+  res.json(
+    success(await service.cancel(req.params.registrationId, reason, currentOperator(req).id)),
+  )
+})
+
+router.put('/:registrationId/correction', async (req, res) => {
+  const data = weighingCorrectionInput.parse(req.body)
+
+  res.json(success(await service.correct(req.params.registrationId, data, currentOperator(req).id)))
 })
 
 export default router

@@ -6,14 +6,21 @@ export const weighingSteps = ['FIRST', 'SECOND'] as const
 export const weighingStep = z.enum(weighingSteps)
 export type WeighingStep = z.infer<typeof weighingStep>
 
-export const weighingStatuses = ['OPEN', 'COMPLETED'] as const
+export const weighingStatuses = ['OPEN', 'COMPLETED', 'CANCELLED'] as const
 export type WeighingStatus = (typeof weighingStatuses)[number]
 
-/** Trucks waiting at the weighbridge; no step means both. */
-export const weighingQueueQuery = z.object({
-  step: weighingStep.optional(),
-  search: z.string().trim().max(100).optional(),
-})
+/** Trucks waiting at the weighbridge; no step means both. from/to filter the registration day. */
+export const weighingQueueQuery = z
+  .object({
+    step: weighingStep.optional(),
+    search: z.string().trim().max(100).optional(),
+    from: z.iso.date().optional(),
+    to: z.iso.date().optional(),
+  })
+  .refine((query) => !query.from || !query.to || query.from <= query.to, {
+    message: 'The start date is after the end date',
+    path: ['to'],
+  })
 export type WeighingQueueQuery = z.input<typeof weighingQueueQuery>
 
 export interface WeighingQueueItem {
@@ -88,6 +95,9 @@ export interface WeighingRecord {
   tareKg: string | null
   deductionKg: string | null
   netKg: string | null
+  firstWeighbridge: string
+  secondWeighbridge: string | null
+  isOverTare: boolean
 }
 
 /** Everything the WB.NET weight-transaction form shows for one registration. */
@@ -123,8 +133,28 @@ export interface WeighingForm {
     name: string | null
   }[]
   weighing: WeighingRecord | null
+  /** The report day of now: weighings before the plant's day start belong to the day before. */
+  defaultReportDate: string
+  /** Weighbridges of the plant; the operator picks the one the truck stands on. */
+  weighbridges: string[]
+  tareHistory: WeighingTareHistory
   dos: WeighingDoLine[]
   qualities: WeighingQualityLine[]
+}
+
+/** The last completed tares of the same plate, newest first, to check the tare against. */
+export interface WeighingTareHistory {
+  records: {
+    weighingNumber: string
+    weighedAt: string
+    tareKg: string
+  }[]
+  averageKg: string | null
+  /** The truck's min/max tare when its commodity checks it; a tare outside is marked over tare. */
+  range: {
+    minKg: string | null
+    maxKg: string | null
+  } | null
 }
 
 const text = (max: number) => z.string().trim().max(max).default('')
@@ -153,8 +183,11 @@ const headerInput = {
   additionalInfo: text(250),
 }
 
+const weighbridge = z.string().trim().toUpperCase().min(1, 'Pick the weighbridge').max(20)
+
 export const weighingFirstInput = z.object({
   ...headerInput,
+  weighbridge,
   weightKg,
 })
 export type WeighingFirstInput = z.input<typeof weighingFirstInput>
@@ -168,6 +201,7 @@ export const weighingQualityInput = z.object({
 
 export const weighingSecondInput = z.object({
   ...headerInput,
+  weighbridge,
   weightKg,
   qualities: z.array(weighingQualityInput).max(30).default([]),
 })
@@ -180,5 +214,75 @@ export interface WeighingSaved {
   weighingNumber: string
   step: WeighingStep
   netKg: string | null
+  isOverTare: boolean
   stageCode: string
+}
+
+const reason = (message: string) => z.string().trim().min(3, message).max(500)
+
+/** Cancels a truck after its first weight; it leaves without the second weight. */
+export const weighingCancelInput = z.object({
+  reason: reason('Enter why the weighing is cancelled'),
+})
+export type WeighingCancelInput = z.input<typeof weighingCancelInput>
+
+export interface WeighingCancelled {
+  registrationId: string
+  registrationNumber: string
+  weighingNumber: string
+}
+
+/** Header fields that can be corrected after the second weight; the weights cannot. */
+export const weighingCorrectionInput = z.object({
+  reportDate: headerInput.reportDate,
+  deliveryNote: headerInput.deliveryNote,
+  ticketRemark: headerInput.ticketRemark,
+  reportRemark: headerInput.reportRemark,
+  sealNumber: headerInput.sealNumber,
+  additionalInfo: headerInput.additionalInfo,
+  reason: reason('Enter why the data is corrected'),
+})
+export type WeighingCorrectionInput = z.input<typeof weighingCorrectionInput>
+export type WeighingCorrectionData = z.output<typeof weighingCorrectionInput>
+export type WeighingCorrectionField = Exclude<keyof WeighingCorrectionData, 'reason'>
+
+export interface WeighingCorrection {
+  correctedAt: string
+  correctedBy: string
+  reason: string
+  changes: {
+    field: WeighingCorrectionField
+    before: string | null
+    after: string | null
+  }[]
+}
+
+/** Reasons to print a ticket again, as in WB.NET; every copy after the first needs one. */
+export const ticketReprintReasons = [
+  'WB.NET ERROR',
+  'PRINTER ERROR/KERTAS RUSAK',
+  'SPLIT DO',
+  'SALAH TEKAN TOMBOL SAVE ATAU SAVE PRINT',
+  'REVISI DATA TIMBANGAN (DO, TRANSPORTER, NO POL, DRIVER, QUALITY, RELASI)',
+  'VIEW TIKET',
+  'TIKET TIMBANGAN HILANG',
+] as const
+export type TicketReprintReason = (typeof ticketReprintReasons)[number]
+
+export const weighingTicketPrintInput = z.object({
+  reason: z.enum(ticketReprintReasons).optional(),
+})
+export type WeighingTicketPrintInput = z.input<typeof weighingTicketPrintInput>
+
+/** The weighing ticket as text for the 76 mm weighbridge printer; copyNumber is the copy the next print gets. */
+export interface WeighingTicket {
+  registrationId: string
+  registrationNumber: string
+  weighingNumber: string
+  plateNumber: string
+  copyNumber: number
+  printed: boolean
+  text: string
+  details: Omit<WeighingCorrectionData, 'reason'>
+  corrections: WeighingCorrection[]
 }

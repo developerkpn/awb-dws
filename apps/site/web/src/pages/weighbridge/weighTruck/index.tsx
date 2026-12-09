@@ -14,7 +14,7 @@ import ErrorState from '@/components/ErrorState'
 import { serverFieldErrors } from '@/hooks/registration'
 import { useSaveWeight, useWeighingForm } from '@/hooks/weighbridge'
 import { Button } from '@/ui/Button'
-import { Field, FormError, Input } from '@/ui/Field'
+import { Field, FormError, Input, Select } from '@/ui/Field'
 import {
   AlertTriangle,
   ArrowLeft,
@@ -27,8 +27,10 @@ import {
   Truck,
 } from '@/ui/icons'
 import { getErrorMessage } from '@/utils/errorHandler'
-import { formatKg, todayLocal } from '@/utils/weighbridge'
+import { formatKg, rememberedWeighbridge, rememberWeighbridge } from '@/utils/weighbridge'
 import type { WeighForm, WeighTab } from '@/types/weighbridge'
+import { CancelWeighingButton } from './_components/CancelWeighingButton'
+import { TareHistoryCard } from './_components/TareHistoryCard'
 
 const TABS: [WeighTab, string][] = [
   ['dos', 'Contract / DO'],
@@ -278,13 +280,13 @@ function WeighPanel({
   form,
   isSaving,
   onSave,
-  onCancel,
+  onBack,
 }: {
   data: WeighingForm
   form: WeighForm
   isSaving: boolean
   onSave: () => void
-  onCancel: () => void
+  onBack: () => void
 }) {
   const typed = useWatch({
     control: form.control,
@@ -315,9 +317,21 @@ function WeighPanel({
       </div>
 
       <div className="space-y-4 p-5">
-        <Field label="Report Date" required error={errors.reportDate?.message}>
-          <Input type="date" {...form.register('reportDate')} />
-        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Report Date" required error={errors.reportDate?.message}>
+            <Input type="date" {...form.register('reportDate')} />
+          </Field>
+          <Field label="Weighbridge" required error={errors.weighbridge?.message}>
+            <Select {...form.register('weighbridge')}>
+              <option value="">Pick…</option>
+              {data.weighbridges.map((code) => (
+                <option key={code} value={code}>
+                  {code}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </div>
 
         <div className="rounded-xl bg-[#0f172a] p-4 text-white">
           <div className="flex items-center justify-between text-xs text-slate-300">
@@ -429,9 +443,10 @@ function WeighPanel({
           >
             Save {isFirst ? '1st' : '2nd'} weight
           </Button>
-          <Button type="button" variant="ghost" fullWidth onClick={onCancel}>
-            Cancel
+          <Button type="button" variant="ghost" fullWidth onClick={onBack}>
+            Back
           </Button>
+          {weighing?.status === 'OPEN' && <CancelWeighingButton data={data} />}
         </div>
       </div>
     </section>
@@ -645,7 +660,8 @@ function WeighTruckForm({ data }: { data: WeighingForm }) {
       data.step === 'FIRST' ? weighingFirstInput : weighingSecondInput,
     ) as never,
     defaultValues: {
-      reportDate: data.weighing?.reportDate ?? todayLocal(),
+      reportDate: data.defaultReportDate,
+      weighbridge: rememberedWeighbridge(data.weighbridges),
       weightKg: '',
       deliveryNote: data.deliveryNote ?? '',
       isDifferentEstate: data.isDifferentEstate,
@@ -666,12 +682,14 @@ function WeighTruckForm({ data }: { data: WeighingForm }) {
     try {
       const saved = await save.mutateAsync(values)
 
+      rememberWeighbridge(values.weighbridge)
+
       navigate(`/weighbridge?step=${data.step}`, {
         state: {
           saved:
             data.step === 'FIRST'
               ? `${data.plateNumber}: 1st weight saved on ${saved.weighingNumber}.`
-              : `${data.plateNumber}: 2nd weight saved on ${saved.weighingNumber}, net ${formatKg(saved.netKg)} kg.`,
+              : `${data.plateNumber}: 2nd weight saved on ${saved.weighingNumber}, net ${formatKg(saved.netKg)} kg.${saved.isOverTare ? ' Marked over tare.' : ''}`,
         },
       })
     } catch (error) {
@@ -713,16 +731,17 @@ function WeighTruckForm({ data }: { data: WeighingForm }) {
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="space-y-5">
           <TruckCard data={data} />
+          <TareHistoryCard data={data} form={form} />
           <DetailsCard form={form} />
           <OtherPartyCard data={data} />
         </div>
-        <div className="xl:sticky xl:top-4">
+        <div>
           <WeighPanel
             data={data}
             form={form}
             isSaving={save.isPending}
             onSave={() => void form.handleSubmit(onValid)()}
-            onCancel={back}
+            onBack={back}
           />
         </div>
       </div>

@@ -1,7 +1,13 @@
-import type { WeighingFirstData, weighingQueueQuery } from '@awb/contracts'
+import type {
+  WeighingCorrection,
+  WeighingCorrectionData,
+  WeighingFirstData,
+  weighingQueueQuery,
+} from '@awb/contracts'
 import type { z } from 'zod'
 import type { Prisma } from '../generated/prisma/client'
 import type {
+  TICKET_INCLUDE,
   WEIGHING_FORM_INCLUDE,
   WEIGHING_QUEUE_INCLUDE,
 } from '../modules/weighbridge/weighbridge.repository'
@@ -15,6 +21,10 @@ export type QueuedRegistration = Prisma.RegistrationGetPayload<{
   include: typeof WEIGHING_QUEUE_INCLUDE
 }>
 
+export type TicketRow = Prisma.RegistrationGetPayload<{
+  include: typeof TICKET_INCLUDE
+}>
+
 export type WeighingFormRow = Prisma.RegistrationGetPayload<{
   include: typeof WEIGHING_FORM_INCLUDE
 }>
@@ -23,8 +33,9 @@ export interface FirstWeightSave {
   registrationId: string
   numberPrefix: string
   nextStage: string
-  header: Omit<WeighingFirstData, 'weightKg' | 'reportDate'>
+  header: Omit<WeighingFirstData, 'weightKg' | 'reportDate' | 'weighbridge'>
   reportDate: Date
+  weighbridge: string
   weightKg: Prisma.Decimal
   weighedAt: Date
   operatorId: string
@@ -39,4 +50,87 @@ export interface SecondWeightSave extends Omit<FirstWeightSave, 'numberPrefix'> 
   tareKg: Prisma.Decimal
   deductionKg: Prisma.Decimal
   netKg: Prisma.Decimal
+  isOverTare: boolean
 }
+
+export interface WeighingCancelSave {
+  registrationId: string
+  operatorId: string
+  reason: string
+  cancelledAt: Date
+}
+
+export interface WeighingCorrectionSave {
+  registrationId: string
+  weighingId: string
+  operatorId: string
+  reason: string
+  header: Omit<WeighingCorrectionData, 'reason' | 'reportDate'>
+  reportDate: Date
+  changes: WeighingCorrection['changes']
+}
+
+/** Everything the weighing ticket prints. */
+export interface TicketData {
+  company: {
+    name: string
+    address: string[]
+    isBondedZone: boolean
+    code: string
+    location: string
+  }
+  reference: string
+  reportDate: Date
+  doNumber: string | null
+  contractNumber: string | null
+  piNumber: string | null
+  relationName: string | null
+  relationAddress: string | null
+  deliveryNote: string | null
+  commodity: string | null
+  transactionCode: string | null
+  transactionName: string | null
+  ticketRemark: string | null
+  additionalInfo: string | null
+  otherPartyNetKg: string | null
+  otherPartyDate: Date | null
+  poNumber: string | null
+  stoNumber: string | null
+  weights: {
+    firstWeighedAt: Date
+    secondWeighedAt: Date | null
+    grossKg: string | null
+    tareKg: string | null
+    receivedKg: string
+    deductionKg: string | null
+    deductionPercent: string
+    netKg: string | null
+    differenceKg: string
+  }
+  transport: {
+    plateNumber: string
+    tankerNumber: string | null
+    driverName: string | null
+    licenseNumber: string | null
+    transporterCode: string | null
+    transporterName: string | null
+    sealNumber: string | null
+  }
+  containers: {
+    containerNumber: string
+    sealNumber: string | null
+  }[]
+  qualities: {
+    code: string
+    name: string | null
+    estateValue: string | null
+    factoryValue: string | null
+  }[]
+  copyNumber: number
+  preparedBy: string | null
+  printedBy: string
+  printedAt: Date
+}
+
+/** Where padding goes when a ticket column is filled to its width. */
+export type TicketPadSide = 'left' | 'right' | 'both'

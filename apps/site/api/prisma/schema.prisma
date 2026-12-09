@@ -89,12 +89,14 @@ model User {
   updatedAt    DateTime @updatedAt @map("updated_at")
 
   sessions                AuthSession[]
-  createdRegistrations    Registration[] @relation("RegistrationCreatedBy")
-  revisedRegistrations    Registration[] @relation("RegistrationRevisedBy")
-  cancelledRegistrations  Registration[] @relation("RegistrationCancelledBy")
-  checkedOutRegistrations Registration[] @relation("RegistrationCheckedOutBy")
-  firstWeighings          Weighing[]     @relation("WeighingFirstBy")
-  secondWeighings         Weighing[]     @relation("WeighingSecondBy")
+  createdRegistrations    Registration[]        @relation("RegistrationCreatedBy")
+  revisedRegistrations    Registration[]        @relation("RegistrationRevisedBy")
+  cancelledRegistrations  Registration[]        @relation("RegistrationCancelledBy")
+  checkedOutRegistrations Registration[]        @relation("RegistrationCheckedOutBy")
+  firstWeighings          Weighing[]            @relation("WeighingFirstBy")
+  secondWeighings         Weighing[]            @relation("WeighingSecondBy")
+  printedWeighingTickets  WeighingTicketPrint[] @relation("WeighingTicketPrintedBy")
+  weighingCorrections     WeighingCorrection[]  @relation("WeighingCorrectedBy")
 
   @@map("mst_user")
 }
@@ -193,7 +195,8 @@ model Registration {
 }
 
 // WB.NET weight transaction (Ref No.) of a registration. 2X: first weight at wb_in, second at wb_out.
-// status: OPEN after the first weight, COMPLETED after the second; net = gross - tare - deduction.
+// status: OPEN after the first weight, COMPLETED after the second, CANCELLED when the truck leaves without it.
+// net = gross - tare - deduction.
 model Weighing {
   id                String    @id @default(uuid(7))
   registrationId    String    @unique @map("registration_id")
@@ -204,23 +207,62 @@ model Weighing {
   firstWeighedAt    DateTime  @map("first_weighed_at")
   firstWeighedById  String    @map("first_weighed_by")
   firstIsManual     Boolean   @default(true) @map("first_is_manual")
+  firstWeighbridge  String    @default("") @map("first_weighbridge") @db.NVarChar(20)
   secondWeightKg    Decimal?  @map("second_weight_kg") @db.Decimal(15, 3)
   secondWeighedAt   DateTime? @map("second_weighed_at")
   secondWeighedById String?   @map("second_weighed_by")
   secondIsManual    Boolean?  @map("second_is_manual")
+  secondWeighbridge String?   @map("second_weighbridge") @db.NVarChar(20)
   grossKg           Decimal?  @map("gross_kg") @db.Decimal(15, 3)
   tareKg            Decimal?  @map("tare_kg") @db.Decimal(15, 3)
   deductionKg       Decimal?  @map("deduction_kg") @db.Decimal(15, 3)
   netKg             Decimal?  @map("net_kg") @db.Decimal(15, 3)
+  // Tare outside the truck's min/max tare on a commodity that checks it (WB.NET OVER_TARE); saved, not blocked.
+  isOverTare        Boolean   @default(false) @map("is_over_tare")
+  ticketPrintCount  Int       @default(0) @map("ticket_print_count")
   createdAt         DateTime  @default(now()) @map("created_at")
   updatedAt         DateTime  @updatedAt @map("updated_at")
 
-  registration    Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
-  firstWeighedBy  User         @relation("WeighingFirstBy", fields: [firstWeighedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  secondWeighedBy User?        @relation("WeighingSecondBy", fields: [secondWeighedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  registration    Registration          @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  firstWeighedBy  User                  @relation("WeighingFirstBy", fields: [firstWeighedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  secondWeighedBy User?                 @relation("WeighingSecondBy", fields: [secondWeighedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  ticketPrints    WeighingTicketPrint[]
+  corrections     WeighingCorrection[]
 
   @@index([status, reportDate])
   @@map("awb_weighing")
+}
+
+/// One printed copy of the weighing ticket; copies are numbered 1, 2, ... per weighing.
+model WeighingTicketPrint {
+  id          String   @id @default(uuid(7))
+  weighingId  String   @map("weighing_id")
+  copyNumber  Int      @map("copy_number")
+  printedById String   @map("printed_by")
+  printedAt   DateTime @default(now()) @map("printed_at")
+  reason      String?  @db.NVarChar(150)
+
+  weighing  Weighing @relation(fields: [weighingId], references: [id], onDelete: Cascade)
+  printedBy User     @relation("WeighingTicketPrintedBy", fields: [printedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([weighingId, copyNumber])
+  @@map("awb_weighing_ticket_print")
+}
+
+/// A correction of the header after the second weight; changes holds [{ field, before, after }] as JSON.
+model WeighingCorrection {
+  id            String   @id @default(uuid(7))
+  weighingId    String   @map("weighing_id")
+  reason        String   @db.NVarChar(500)
+  changes       String   @db.NVarChar(Max)
+  correctedById String   @map("corrected_by")
+  correctedAt   DateTime @default(now()) @map("corrected_at")
+
+  weighing    Weighing @relation(fields: [weighingId], references: [id], onDelete: Cascade)
+  correctedBy User     @relation("WeighingCorrectedBy", fields: [correctedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([weighingId, correctedAt])
+  @@map("awb_weighing_correction")
 }
 
 model RegistrationDestination {
@@ -481,6 +523,8 @@ model Commodity {
   unit             String?   @db.NVarChar(20)
   tolerancePercent Decimal?  @map("tolerance_percent") @db.Decimal(9, 3)
   sapMaterialCode  String?   @map("sap_material_code") @db.NVarChar(20)
+  // The second weight checks the truck's tare against its min/max tare (WB.NET check_tare).
+  checkTare        Boolean   @default(false) @map("check_tare")
   source           String    @default("SAP") @db.NVarChar(10)
   pulledAt         DateTime? @map("pulled_at")
   isActive         Boolean   @default(true) @map("is_active")

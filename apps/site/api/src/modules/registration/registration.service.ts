@@ -14,6 +14,7 @@ import {
   type RegistrationStatus,
   type WeighingType,
 } from '@awb/contracts'
+import type { RegistrationCheckedOut } from '@awb/contracts'
 import type { SapRow } from '../../types/master'
 import type {
   DecodedPhoto,
@@ -323,6 +324,27 @@ export default {
       items: items.map(present),
       total,
       counts,
+    }
+  },
+  /** Registration out: the trip is completed and the RFID card is free for the next truck. */
+  async checkOut(id: string, operatorId: string): Promise<RegistrationCheckedOut> {
+    const row = await repository.checkOutSource(id)
+
+    if (!row) throw new NotFoundError('Registration not found')
+
+    if (row.status !== 'ACTIVE' || row.stageCode !== 'regist_out')
+      throw new CustomError(
+        `${row.number} is not waiting for registration out (stage ${row.stageCode}, ${row.status.toLowerCase()})`,
+        409,
+      )
+
+    if (!(await repository.checkOut(row.id, operatorId)))
+      throw new CustomError(`${row.number} was checked out by someone else; reload it`, 409)
+
+    return {
+      id: row.id,
+      number: row.number,
+      weighingNumber: row.weighing?.number ?? null,
     }
   },
   async cardStatus(cardNumber: string): Promise<RegistrationCardStatus> {

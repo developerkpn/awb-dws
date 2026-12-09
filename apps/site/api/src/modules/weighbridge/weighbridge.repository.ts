@@ -1,7 +1,13 @@
 import type { FlowStageCode } from '@awb/contracts'
 import { prisma } from '../../config/prisma'
 import { Prisma } from '../../generated/prisma/client'
-import type { FirstWeightSave, SecondWeightSave, WeighingQueueFilter } from '../../types/weighing'
+import type {
+  FirstWeightSave,
+  SecondWeightSave,
+  WeighingCancelSave,
+  WeighingCorrectionSave,
+  WeighingQueueFilter,
+} from '../../types/weighing'
 
 const blank = (value: string) => value || null
 
@@ -57,8 +63,44 @@ export const WEIGHING_FORM_INCLUDE = {
   },
 } as const
 
+export const TICKET_INCLUDE = {
+  dos: {
+    include: {
+      qualities: {
+        orderBy: { lineNumber: 'asc' },
+      },
+    },
+    orderBy: { lineNumber: 'asc' },
+  },
+  containers: {
+    orderBy: { lineNumber: 'asc' },
+  },
+  weighing: {
+    include: {
+      firstWeighedBy: operatorName,
+      secondWeighedBy: operatorName,
+      corrections: {
+        include: { correctedBy: operatorName },
+        orderBy: { correctedAt: 'desc' },
+      },
+    },
+  },
+} as const
+
 /** The truck is still at the stage the operator saw, so two consoles cannot weigh it twice. */
 export class StageMovedError extends Error {}
+
+/** A copy after the first was printed without saying why. */
+export class ReprintReasonError extends Error {}
+
+/** Start of a local calendar day; date is YYYY-MM-DD. */
+const localDay = (date: string, addDays = 0) => {
+  const day = new Date(`${date}T00:00:00`)
+
+  day.setDate(day.getDate() + addDays)
+
+  return day
+}
 
 function headerData(data: FirstWeightSave['header']) {
   return {
@@ -108,6 +150,22 @@ export default {
       where: {
         status: 'ACTIVE',
         stageCode: { in: stages },
+        ...(filter.from || filter.to
+          ? {
+              registeredAt: {
+                ...(filter.from
+                  ? {
+                      gte: localDay(filter.from),
+                    }
+                  : {}),
+                ...(filter.to
+                  ? {
+                      lt: localDay(filter.to, 1),
+                    }
+                  : {}),
+              },
+            }
+          : {}),
         ...(search
           ? {
               OR: [
@@ -130,6 +188,169 @@ export default {
       include: WEIGHING_QUEUE_INCLUDE,
       orderBy: [{ registeredAt: 'asc' }, { id: 'asc' }],
       take: 200,
+    })
+  },
+  ticketSource(registrationId: string) {
+    return prisma.registration.findUnique({
+      where: { id: registrationId },
+      include: TICKET_INCLUDE,
+    })
+  },
+  relation(code: string) {
+    return prisma.relation.findFirst({
+      where: {
+        code,
+        source: 'SAP',
+      },
+      select: {
+        name: true,
+        city: true,
+      },
+      orderBy: { updatedAt: 'desc' },
+    })
+  },
+  operatorName(id: string) {
+    return prisma.user.findUnique({
+      where: { id },
+      select: { name: true },
+    })
+  },
+  /** Counts the copy on the weighing row first, so two prints at once never share a copy number. */
+  recordTicketPrint(weighingId: string, operatorId: string, reason: string | undefined) {
+    return prisma.$transaction(async (tx) => {
+      const { ticketPrintCount } = await tx.weighing.update({
+        where: { id: weighingId },
+        data: {
+          ticketPrintCount: { increment: 1 },
+        },
+        select: { ticketPrintCount: true },
+      })
+
+      if (ticketPrintCount > 1 && !reason) throw new ReprintReasonError()
+
+      await tx.weighingTicketPrint.create({
+        data: {
+          weighingId,
+          copyNumber: ticketPrintCount,
+          printedById: operatorId,
+          reason: reason ?? null,
+        },
+      })
+
+      return ticketPrintCount
+    })
+  },
+  /** The truck's min/max tare, when the commodity checks the tare; null when it does not. */
+  async tareRange(plateNumber: string, commodityCode: string | null) {
+    if (!commodityCode) return null
+
+    const commodity = await prisma.commodity.findFirst({
+      where: {
+        code: commodityCode,
+        source: 'SAP',
+        checkTare: true,
+      },
+      select: { id: true },
+    })
+
+    if (!commodity) return null
+
+    const vehicle = await prisma.vehicle.findFirst({
+      where: {
+        plateNumber,
+        isActive: true,
+      },
+      select: {
+        tareMinKg: true,
+        tareMaxKg: true,
+      },
+      orderBy: [{ source: 'desc' }, { updatedAt: 'desc' }],
+    })
+
+    const minKg = vehicle?.tareMinKg?.isZero() ? null : (vehicle?.tareMinKg ?? null)
+    const maxKg = vehicle?.tareMaxKg?.isZero() ? null : (vehicle?.tareMaxKg ?? null)
+
+    return minKg || maxKg
+      ? {
+          minKg,
+          maxKg,
+        }
+      : null
+  },
+  /** The last completed tares of a plate, newest first, leaving out this registration. */
+  tareHistory(plateNumber: string, exceptRegistrationId: string, take: number) {
+    return prisma.weighing.findMany({
+      where: {
+        status: 'COMPLETED',
+        registrationId: { not: exceptRegistrationId },
+        registration: {
+          plateNumber,
+          status: { not: 'CANCELLED' },
+        },
+      },
+      select: {
+        number: true,
+        secondWeighedAt: true,
+        tareKg: true,
+      },
+      orderBy: { secondWeighedAt: 'desc' },
+      take,
+    })
+  },
+  /** The truck leaves after its first weight: the registration and the open weighing are cancelled together. */
+  cancel(save: WeighingCancelSave) {
+    return prisma.$transaction(async (tx) => {
+      const cancelled = await tx.registration.updateMany({
+        where: {
+          id: save.registrationId,
+          status: 'ACTIVE',
+          weighing: {
+            is: { status: 'OPEN' },
+          },
+        },
+        data: {
+          status: 'CANCELLED',
+          cancelledAt: save.cancelledAt,
+          cancelledById: save.operatorId,
+          cancelReason: save.reason,
+        },
+      })
+
+      if (cancelled.count !== 1) throw new StageMovedError()
+
+      return tx.weighing.update({
+        where: { registrationId: save.registrationId },
+        data: { status: 'CANCELLED' },
+        select: { number: true },
+      })
+    })
+  },
+  correct(save: WeighingCorrectionSave) {
+    return prisma.$transaction(async (tx) => {
+      await tx.registration.update({
+        where: { id: save.registrationId },
+        data: {
+          deliveryNote: blank(save.header.deliveryNote),
+          ticketRemark: blank(save.header.ticketRemark),
+          reportRemark: blank(save.header.reportRemark),
+          sealNumber: blank(save.header.sealNumber),
+          additionalInfo: blank(save.header.additionalInfo),
+        },
+      })
+
+      await tx.weighing.update({
+        where: { id: save.weighingId },
+        data: { reportDate: save.reportDate },
+      })
+
+      await tx.weighingCorrection.create({
+        data: {
+          weighingId: save.weighingId,
+          reason: save.reason,
+          changes: JSON.stringify(save.changes),
+          correctedById: save.operatorId,
+        },
+      })
     })
   },
   form(registrationId: string) {
@@ -231,6 +452,7 @@ export default {
           firstWeighedAt: save.weighedAt,
           firstWeighedById: save.operatorId,
           firstIsManual: true,
+          firstWeighbridge: save.weighbridge,
         },
         select: { number: true },
       })
@@ -261,10 +483,12 @@ export default {
           secondWeighedAt: save.weighedAt,
           secondWeighedById: save.operatorId,
           secondIsManual: true,
+          secondWeighbridge: save.weighbridge,
           grossKg: save.grossKg,
           tareKg: save.tareKg,
           deductionKg: save.deductionKg,
           netKg: save.netKg,
+          isOverTare: save.isOverTare,
         },
         select: { number: true },
       })

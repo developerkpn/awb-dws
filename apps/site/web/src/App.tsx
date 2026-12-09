@@ -12,6 +12,7 @@ const OverviewMaster = lazy(() => import('@/pages/master/overviewMaster'))
 const ListMaster = lazy(() => import('@/pages/master/listMaster'))
 const Weighbridge = lazy(() => import('@/pages/weighbridge/listWeighbridge'))
 const WeighTruck = lazy(() => import('@/pages/weighbridge/weighTruck'))
+const WeighTicket = lazy(() => import('@/pages/weighbridge/weighTicket'))
 const Tcs = lazy(() => import('@/pages/tcs/listTcs'))
 const Dashboard = lazy(() => import('@/pages/dashboard'))
 const Admin = lazy(() => import('@/pages/admin'))
@@ -34,6 +35,7 @@ export default function App() {
             <Route path="/masters/:kind" element={<ListMaster />} />
             <Route path="/weighbridge" element={<Weighbridge />} />
             <Route path="/weighbridge/:registrationId" element={<WeighTruck />} />
+            <Route path="/weighbridge/:registrationId/ticket" element={<WeighTicket />} />
             <Route path="/tcs" element={<Tcs />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/admin" element={<Admin />} />
