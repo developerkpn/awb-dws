@@ -19,7 +19,7 @@ export const environmentSchema = z
     SYNC_POLL_INTERVAL_MS: z.coerce.number().int().min(1000).default(60000),
     SYNC_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(10000),
     SYNC_ENABLED: z.enum(['true', 'false']).default('false'),
-    CONTROLLERS: z.string().default('[]'),
+    CONTROLLERS_ENABLED: z.enum(['true', 'false']).default('false'),
     APP_ORIGIN: z.url().default('http://localhost:5174'),
     BCRYPT_ROUNDS: z.coerce.number().int().min(4).max(14).default(12),
     SESSION_HOURS: z.coerce.number().int().min(1).max(24).default(12),

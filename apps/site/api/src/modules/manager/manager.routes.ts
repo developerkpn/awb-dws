@@ -1,4 +1,4 @@
-import { Router } from 'express'
+import { Router, type Request } from 'express'
 import { parseZodForMobile } from '../../lib/mobile-response'
 import { ensureNotReadOnly } from '../../middlewares/readonly-guard'
 import { requireMobileToken } from '../../middlewares/token-auth'
@@ -11,6 +11,7 @@ import {
   managerDateWindowQuerySchema,
   managerFcmTokenBodySchema,
   managerIdParamSchema,
+  managerPhotoImageQuerySchema,
   managerPhotoParamSchema,
   managerRegistrationsQuerySchema,
   managerRequestParamSchema,
@@ -22,6 +23,9 @@ import managerService from './manager.service'
 import type { MobileAuthenticatedRequest } from '../../types/tcs'
 
 const router = Router()
+
+/** Scheme and host the app called, so photo URLs work from the phone. */
+const baseUrlOf = (req: Request) => `${req.protocol}://${req.get('host')}`
 
 router.get('/overview', requireMobileToken, async (req: MobileAuthenticatedRequest, res) => {
   const query = parseZodForMobile(managerDateWindowQuerySchema, req.query)
@@ -50,7 +54,7 @@ router.get(
   requireMobileToken,
   async (req: MobileAuthenticatedRequest, res) => {
     const { id } = parseZodForMobile(managerIdParamSchema, req.params)
-    const data = await managerService.show(req.mobileUser!, id)
+    const data = await managerService.show(req.mobileUser!, id, baseUrlOf(req))
 
     res.json({
       success: true,
@@ -62,13 +66,23 @@ router.get(
 
 router.get('/photos/:photoId', requireMobileToken, async (req: MobileAuthenticatedRequest, res) => {
   const { photoId } = parseZodForMobile(managerPhotoParamSchema, req.params)
-  const data = await managerService.photo(req.mobileUser!, photoId)
+  const data = await managerService.photo(req.mobileUser!, photoId, baseUrlOf(req))
 
   res.json({
     success: true,
     message: 'Photo retrieved',
     data,
   })
+})
+
+router.get('/photos/:photoId/image', async (req, res) => {
+  const { photoId } = parseZodForMobile(managerPhotoParamSchema, req.params)
+  const { exp, sig } = parseZodForMobile(managerPhotoImageQuerySchema, req.query)
+  const image = await managerService.photoImage(photoId, exp, sig)
+
+  res.setHeader('Content-Type', image.contentType)
+  res.setHeader('Cache-Control', 'private, max-age=3600')
+  res.send(image.bytes)
 })
 
 router.post(

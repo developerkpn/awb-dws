@@ -16,6 +16,7 @@
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
     "masters:backfill": "tsx scripts/backfill-wbnet.ts",
+    "tcs:backfill": "tsx scripts/backfill-vcf.ts",
     "dev:to-wb-out": "tsx scripts/to-wb-out.ts"
   },
   "dependencies": {

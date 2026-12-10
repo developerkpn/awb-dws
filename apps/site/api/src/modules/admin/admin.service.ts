@@ -33,7 +33,7 @@ export default {
           (e) => e.controllerIp === c.controllerIp && e.controllerPort === c.controllerPort,
         )
 
-        const runtimeEntry = Object.values(runtimeStatuses).find((status) => status === 'connected')
+        const runtimeEntry = runtimeStatuses[c.id] === 'connected'
 
         return {
           controller_id: c.id,

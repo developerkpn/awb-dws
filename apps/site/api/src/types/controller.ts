@@ -1,19 +1,68 @@
 import type { z } from 'zod'
-import type { controllerSchema } from '../config/controllers'
+import type { gateConfigSchema } from '../config/controllers'
 
-export type ControllerConfig = z.infer<typeof controllerSchema>
+export type GateConfig = z.infer<typeof gateConfigSchema>
 
-export type ControllerEvent =
-  | { type: 'rfid.tap'; controllerId: string; cardUid: string; at: Date }
-  | {
-      type: 'sensor.state'
-      controllerId: string
-      sensor: string
-      state: 'on' | 'off' | 'unknown'
-      at: Date
-    }
-  | { type: 'raw'; controllerId: string; data: Buffer; at: Date }
+/** One active row of mst_controller. Several rows may share a host:port (one board serving both WB sides). */
+export type ControllerConfig = {
+  id: number
+  host: string
+  port: number
+  usage: string | null
+  wbSide: string | null
+  isWbController: boolean
+  sensorCount: number
+  gate: GateConfig
+}
+
+/** The mst_controller rows of one board (same host:port); never empty. */
+export type ControllerBoard = [ControllerConfig, ...ControllerConfig[]]
+
+export type ControllerMessage =
+  | { type: 'tap'; reader: number; cardNumber: string }
+  | { type: 'pong' }
+  | { type: 'relay'; output: number; on: boolean }
+  | { type: 'inputs'; inputs: Record<number, boolean> }
+  | { type: 'unknown'; text: string }
+
+export type BarrierState =
+  'CLOSED_IDLE' | 'OPEN_WAITING_VEHICLE' | 'VEHICLE_PRESENT' | 'ALL_CLEAR_HOLD' | 'CLOSING'
+
+export type BarrierAction =
+  | { send: string }
+  | { log: string; level: 'info' | 'warning' }
+  | { alert: 'barrier_blocked'; openSeconds: number; inputs: Record<number, boolean> }
 
 export type ControllerStatus = 'connecting' | 'connected' | 'disconnected'
 
-export type ControllerConnectionEvents = { data: [Buffer]; status: [ControllerStatus] }
+export type ControllerConnectionEvents = {
+  message: [ControllerMessage]
+  status: [ControllerStatus]
+}
+
+export type TapSource = 'controller' | 'gate_api'
+
+export type GateTapResult = {
+  outcome: 'opened' | 'recorded' | 'rejected' | 'bypass' | 'ignored'
+  message: string
+  /** Row the tap was resolved to (the matching side when one board serves both). */
+  controller: ControllerConfig
+  /** Result of the barrier open the tap asked for; null when nothing was sent. */
+  command: GateCommandResult | null
+  registrationId?: string
+  stageCode?: string
+}
+
+export type GateTapInput = {
+  controllers: ControllerBoard
+  cardNumber: string
+  source: TapSource
+  open: () => GateCommandResult
+}
+
+export type GateHandlers = {
+  onTap: (input: GateTapInput) => Promise<GateTapResult>
+  onEvent: (input: { controller: ControllerConfig; eventType: string; detail?: string }) => void
+}
+
+export type GateCommandResult = 'sent' | 'not_connected' | 'not_found' | 'not_applicable'

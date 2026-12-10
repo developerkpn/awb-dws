@@ -4,6 +4,7 @@ import adminRouter from '../modules/admin/admin.routes'
 import authRouter, { mobileAuthRouter } from '../modules/auth/auth.routes'
 import dashboardRouter from '../modules/dashboard/dashboard.routes'
 import driverBlacklistRouter from '../modules/driver-blacklist/driver-blacklist.routes'
+import gateRouter from '../modules/gate/gate.routes'
 import journeyRouter from '../modules/journey/journey.routes'
 import labLeaderRouter from '../modules/lab-leader/lab-leader.routes'
 import managerRouter from '../modules/manager/manager.routes'
@@ -25,6 +26,7 @@ router.use('/masters', sameOrigin, masterRouter)
 router.use('/weighbridge', sameOrigin, weighbridgeRouter)
 router.use('/tcs', tcsRouter)
 router.use('/sync', syncRouter)
+router.use('/gate', gateRouter)
 
 router.use('/mobile', mobileAuthRouter)
 router.use('/dashboard', dashboardRouter)

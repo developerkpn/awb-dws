@@ -38,6 +38,11 @@ export const managerPhotoParamSchema = z.object({
   photoId: z.uuid(),
 })
 
+export const managerPhotoImageQuerySchema = z.object({
+  exp: z.coerce.number().int(),
+  sig: z.string().min(1).max(100),
+})
+
 export const managerCheckParamSchema = z.object({
   checkId: z.uuid(),
 })

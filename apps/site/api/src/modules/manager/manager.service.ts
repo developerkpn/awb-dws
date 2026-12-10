@@ -14,6 +14,7 @@ import {
   toTcsStatus,
 } from '../../lib/flow-helpers'
 import { allowedStagesForManager, assertManagerUser } from '../../lib/manager-scope'
+import { isValidPhotoSignature, signedPhotoUrl } from '../../lib/photo-url'
 import {
   millReportRangeUtc,
   MobileApiError,
@@ -426,7 +427,7 @@ export default {
     }
   },
 
-  async show(user: MobileAuthUser, id: string) {
+  async show(user: MobileAuthUser, id: string, baseUrl: string) {
     assertManagerUser(user)
     const reg = await managerRepository.findRegistrationDetail(id)
 
@@ -587,7 +588,7 @@ export default {
         )
         .map((p) => ({
           photo_id: p.id,
-          photo_url: `/api/manager/photos/${p.id}`,
+          photo_url: signedPhotoUrl(baseUrl, p.id),
           photo_sequence: p.photoSequence,
           taken_at: p.takenAt.toISOString(),
           taken_by: p.takenBy,
@@ -837,7 +838,7 @@ export default {
     }
   },
 
-  async photo(user: MobileAuthUser, photoId: string) {
+  async photo(user: MobileAuthUser, photoId: string, baseUrl: string) {
     assertManagerUser(user)
     const photo = await managerRepository.findPhotoById(photoId)
 
@@ -850,10 +851,30 @@ export default {
 
     return {
       photo_id: photo.id,
-      photo_url: `/api/manager/photos/${photo.id}`,
+      photo_url: signedPhotoUrl(baseUrl, photo.id),
       photo_data: stripped,
       taken_at: photo.takenAt.toISOString(),
       taken_by: photo.takenBy,
+    }
+  },
+
+  /** The image behind a signed photo_url; the signature stands in for the Bearer token. */
+  async photoImage(photoId: string, expires: number, sig: string) {
+    if (!isValidPhotoSignature(photoId, expires, sig)) {
+      throw new MobileApiError('Invalid or expired photo link', 403)
+    }
+
+    const photo = await managerRepository.findPhotoById(photoId)
+
+    if (!photo) {
+      throw new MobileApiError('Photo not found', 404)
+    }
+
+    const match = /^data:(image\/[\w.+-]+);base64,/.exec(photo.photoData)
+
+    return {
+      contentType: match?.[1] ?? 'image/jpeg',
+      bytes: Buffer.from(photo.photoData.slice(match?.[0].length ?? 0), 'base64'),
     }
   },
 
