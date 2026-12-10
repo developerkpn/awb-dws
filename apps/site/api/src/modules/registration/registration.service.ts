@@ -14,6 +14,7 @@ import {
   type RegistrationStatus,
   type WeighingType,
 } from '@awb/contracts'
+import type { RegistrationCheckedOut } from '@awb/contracts'
 import type { SapRow } from '../../types/master'
 import type {
   DecodedPhoto,
@@ -26,6 +27,7 @@ import type {
 import { CustomError, NotFoundError, ValidationError } from '@awb/server-core'
 import { env } from '../../config/env'
 import { odataLiteral, sapCollection, sapUrl } from '../../lib/sap'
+import driverBlacklistService from '../driver-blacklist/driver-blacklist.service'
 import { plate } from '../master/master.mappers'
 import masterService from '../master/master.service'
 import repository from './registration.repository'
@@ -110,7 +112,7 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
   const doNumbers = data.dos.map((line) => line.doNumber)
   const firstDo = doNumbers[0]
 
-  const [masters, qualityLists, cardHolder] = await Promise.all([
+  const [masters, qualityLists, cardHolder, blacklisted] = await Promise.all([
     masterService.forRegistration({
       plateNumber,
       licenseNumber: data.licenseNumber || null,
@@ -121,10 +123,33 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
     }),
     masterService.qualityLists(firstDo ? [firstDo] : []),
     repository.holderOfCard(data.cardNumber),
+    data.licenseNumber
+      ? driverBlacklistService.findActiveBlacklistByLicense(data.licenseNumber)
+      : Promise.resolve(null),
   ])
 
   const errors: Record<string, string[]> = {}
   const fail = (field: string, message: string) => (errors[field] ??= []).push(message)
+
+  const blacklistMatch =
+    blacklisted ??
+    (masters.driver?.isBlacklisted
+      ? {
+          licenseNumber: masters.driver.licenseNumber,
+          driverName: masters.driver.name,
+          remarks: 'Supir berstatus blacklist di data master WB.NET.',
+        }
+      : null)
+
+  if (blacklistMatch) {
+    const baseMsg = `Driver dengan SIM ${blacklistMatch.licenseNumber} (${blacklistMatch.driverName}) berada dalam daftar blacklist.`
+
+    const message = blacklistMatch.remarks
+      ? `${baseMsg} Alasan: ${blacklistMatch.remarks}`
+      : baseMsg
+
+    fail('licenseNumber', message)
+  }
 
   if (!masters.vehicle) fail('plateNumber', 'Truck plate is not in the SAP truck master')
 
@@ -323,6 +348,27 @@ export default {
       items: items.map(present),
       total,
       counts,
+    }
+  },
+  /** Registration out: the trip is completed and the RFID card is free for the next truck. */
+  async checkOut(id: string, operatorId: string): Promise<RegistrationCheckedOut> {
+    const row = await repository.checkOutSource(id)
+
+    if (!row) throw new NotFoundError('Registration not found')
+
+    if (row.status !== 'ACTIVE' || row.stageCode !== 'regist_out')
+      throw new CustomError(
+        `${row.number} is not waiting for registration out (stage ${row.stageCode}, ${row.status.toLowerCase()})`,
+        409,
+      )
+
+    if (!(await repository.checkOut(row.id, operatorId)))
+      throw new CustomError(`${row.number} was checked out by someone else; reload it`, 409)
+
+    return {
+      id: row.id,
+      number: row.number,
+      weighingNumber: row.weighing?.number ?? null,
     }
   },
   async cardStatus(cardNumber: string): Promise<RegistrationCardStatus> {

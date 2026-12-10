@@ -1,15 +1,27 @@
 import cors from 'cors'
 import express from 'express'
+import type { ErrorRequestHandler } from 'express'
 import { errorHandler, success } from '@awb/server-core'
 import { env } from './config/env'
 import { controllerStatuses } from './devices'
+import { MobileApiError, sendMobileError } from './lib/mobile-response'
 import apiRoutes from './routes'
+
+const mobileErrorHandler: ErrorRequestHandler = (err, _req, res, next) => {
+  if (err instanceof MobileApiError) {
+    sendMobileError(res, err.statusCode, err.message, err.errors, err.extra)
+
+    return
+  }
+
+  next(err)
+}
 
 const app = express()
 
 app.use(cors())
-// Registrations carry the driver photo, so the body may be larger than the default 100 kB.
-app.use(express.json({ limit: '2mb' }))
+// Registrations carry the driver photo and stage submissions carry inspection/sampling photos.
+app.use(express.json({ limit: '25mb' }))
 
 app.get('/health', (_req, res) => {
   res.json(
@@ -22,6 +34,7 @@ app.get('/health', (_req, res) => {
 })
 
 app.use('/api', apiRoutes)
+app.use(mobileErrorHandler)
 app.use(errorHandler)
 
 export default app

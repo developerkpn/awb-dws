@@ -1,15 +1,78 @@
 import { z } from 'zod'
-import { env } from './env'
+import { prisma } from './prisma'
 import type { ControllerConfig } from '../types/controller'
 
-/** Weighbridge controllers this plant connects to (2 per weighbridge), from CONTROLLERS (JSON). */
-export const controllerSchema = z.object({
-  id: z.string().min(1),
-  weighbridgeId: z.string().min(1),
-  host: z.string().min(1),
-  port: z.int().positive(),
-})
+const whole = (fallback: number, min = 1) => z.coerce.number().int().min(min).catch(fallback)
 
-export const controllers: ControllerConfig[] = z
-  .array(controllerSchema)
-  .parse(JSON.parse(env.CONTROLLERS))
+/** `gate_config` of mst_controller (snake_case JSON); missing or invalid keys fall back to the defaults. */
+export const gateConfigSchema = z
+  .object({
+    terminator: z.string().catch('\r\n'),
+    open_cmd: z.string().min(1).catch('OPEN1'),
+    close_cmd: z.string().min(1).catch('OPEN2'),
+    traffic_output: z.coerce.number().int().min(1).max(9).nullable().catch(3),
+    traffic_mode: z.enum(['latch', 'toggle']).catch('latch'),
+    traffic_toggle_cmd: z.string().min(1).catch('OPEN3'),
+    info_cmd: z.string().catch('INFO'),
+    tracked_inputs: z.array(z.coerce.number().int().min(1).max(9)).nullable().catch(null),
+    input_count: whole(3),
+    position_input: z.coerce.number().int().min(1).max(9).nullable().catch(null),
+    reopen_on_obstacle: z.boolean().catch(true),
+    close_travel_seconds: whole(5),
+    all_clear_hold_seconds: whole(2, 0),
+    info_poll_seconds: whole(2),
+    max_open_seconds: whole(120),
+    alert_repeat_seconds: whole(60),
+    reader: z.coerce.number().int().min(1).max(9).nullable().catch(null),
+  })
+  .transform((c) => ({
+    terminator: c.terminator,
+    openCmd: c.open_cmd,
+    closeCmd: c.close_cmd,
+    trafficOutput: c.traffic_output,
+    trafficMode: c.traffic_mode,
+    trafficToggleCmd: c.traffic_toggle_cmd,
+    infoCmd: c.info_cmd,
+    trackedInputs: c.tracked_inputs?.length
+      ? [...new Set(c.tracked_inputs)]
+      : Array.from({ length: c.input_count }, (_, i) => i + 1),
+    positionInput: c.position_input,
+    reopenOnObstacle: c.reopen_on_obstacle,
+    closeTravelSeconds: c.close_travel_seconds,
+    allClearHoldSeconds: c.all_clear_hold_seconds,
+    infoPollSeconds: c.info_poll_seconds,
+    maxOpenSeconds: c.max_open_seconds,
+    alertRepeatSeconds: c.alert_repeat_seconds,
+    reader: c.reader,
+  }))
+
+export function parseGateConfig(raw: string | null): ControllerConfig['gate'] {
+  let value: unknown
+
+  try {
+    value = raw ? JSON.parse(raw) : {}
+  } catch {
+    value = {}
+  }
+
+  return gateConfigSchema.parse(value && typeof value === 'object' ? value : {})
+}
+
+/** Active rows of mst_controller, the plant's controllers (2 per weighbridge plus station readers). */
+export async function loadControllers(): Promise<ControllerConfig[]> {
+  const rows = await prisma.controller.findMany({
+    where: { isActive: true },
+    orderBy: { id: 'asc' },
+  })
+
+  return rows.map((row) => ({
+    id: row.id,
+    host: row.controllerIp.trim(),
+    port: row.controllerPort,
+    usage: row.usage?.trim().toUpperCase() || null,
+    wbSide: row.wbSide?.trim().toLowerCase() || null,
+    isWbController: row.isWbController,
+    sensorCount: row.sensorCount,
+    gate: parseGateConfig(row.gateConfig),
+  }))
+}

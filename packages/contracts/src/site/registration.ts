@@ -449,3 +449,10 @@ export interface RegistrationCreated {
   id: string
   number: string
 }
+
+/** Registration out: the trip is completed and the RFID card is free; the weighing ticket follows. */
+export interface RegistrationCheckedOut {
+  id: string
+  number: string
+  weighingNumber: string | null
+}

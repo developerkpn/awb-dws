@@ -211,6 +211,7 @@ export function wbCommodity(row: SapRow, details: SapRow[] = []): CommodityInput
     unit: text(row.Unit),
     tolerancePercent: decimal(row.Tolerance),
     sapMaterialCode: text(row.Material) ?? text(row.SAP_Code),
+    checkTare: flag(row.check_tare),
     qualities: details.flatMap((detail) => {
       const qualityCode = code(detail.QCode)
 

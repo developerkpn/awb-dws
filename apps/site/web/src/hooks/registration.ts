@@ -4,6 +4,7 @@ import type {
   LoadingNoteList,
   MasterListResult,
   RegistrationCardStatus,
+  RegistrationCheckedOut,
   RegistrationCreateData,
   RegistrationCreated,
   RegistrationListResult,
@@ -105,6 +106,23 @@ export function useCreateRegistration() {
       fetchApi<RegistrationCreated>('/registrations', {
         method: 'POST',
         data,
+      }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: registrationKeys.all,
+      })
+    },
+  })
+}
+
+/** Registration out (regis keluar) of a truck waiting at regist_out. */
+export function useCheckOut() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (id: string) =>
+      fetchApi<RegistrationCheckedOut>(`/registrations/${encodeURIComponent(id)}/exit`, {
+        method: 'POST',
       }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({

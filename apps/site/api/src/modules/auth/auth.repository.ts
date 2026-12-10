@@ -1,4 +1,5 @@
 import { prisma } from '../../config/prisma'
+import type { SessionKind } from '../../types/auth'
 
 export default {
   findUser(username: string) {
@@ -6,11 +7,24 @@ export default {
       where: { username },
     })
   },
-  createSession(userId: string, tokenHash: string, expiresAt: Date) {
+  findUserWithRoles(username: string) {
+    return prisma.user.findUnique({
+      where: { username },
+      include: {
+        userRoles: {
+          include: {
+            role: true,
+          },
+        },
+      },
+    })
+  },
+  createSession(userId: string, tokenHash: string, expiresAt: Date, kind: SessionKind) {
     return prisma.authSession.create({
       data: {
         userId,
         tokenHash,
+        kind,
         expiresAt,
       },
     })
@@ -19,6 +33,30 @@ export default {
     return prisma.authSession.findUnique({
       where: { tokenHash },
       include: { user: true },
+    })
+  },
+  findSessionWithRoles(tokenHash: string) {
+    return prisma.authSession.findUnique({
+      where: { tokenHash },
+      include: {
+        user: {
+          include: {
+            userRoles: {
+              include: {
+                role: true,
+              },
+            },
+          },
+        },
+      },
+    })
+  },
+  updateUserLastLogin(id: string) {
+    return prisma.user.update({
+      where: { id },
+      data: {
+        lastLoginAt: new Date(),
+      },
     })
   },
   touch(id: string) {

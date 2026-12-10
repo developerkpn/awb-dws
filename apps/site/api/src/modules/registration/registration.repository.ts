@@ -194,6 +194,37 @@ export default {
     })
   },
   /** The unfinished registration that still holds this card, if any. */
+  /** Registration out at regist_out; conditional, so two consoles cannot check the truck out twice. */
+  async checkOut(id: string, operatorId: string) {
+    const done = await prisma.registration.updateMany({
+      where: {
+        id,
+        status: 'ACTIVE',
+        stageCode: 'regist_out',
+      },
+      data: {
+        status: 'COMPLETED',
+        checkedOutAt: new Date(),
+        checkedOutById: operatorId,
+      },
+    })
+
+    return done.count === 1
+  },
+  checkOutSource(id: string) {
+    return prisma.registration.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        number: true,
+        status: true,
+        stageCode: true,
+        weighing: {
+          select: { number: true },
+        },
+      },
+    })
+  },
   holderOfCard(cardNumber: string) {
     return prisma.registration.findFirst({
       where: {
