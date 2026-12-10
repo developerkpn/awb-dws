@@ -475,7 +475,7 @@ async function importVcf(file: string) {
 
   if (users.skipped.length)
     console.log(
-      `console accounts with a VCF username, left without TCS roles: ${users.skipped.join(', ')}`,
+      `accounts with a VCF username left as they are (check each; TECHNICAL.md, Operasional): ${users.skipped.join(', ')}`,
     )
 
   console.log(

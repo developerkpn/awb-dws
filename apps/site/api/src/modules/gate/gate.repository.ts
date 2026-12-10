@@ -51,10 +51,24 @@ export default {
     return prisma.$transaction(async (tx) => {
       const existing = await tx.tapRecord.findFirst({
         where: key,
-        select: { id: true },
+        select: {
+          id: true,
+          controllerUsage: true,
+        },
       })
 
-      if (existing) return existing
+      // Tapped again at another weighbridge: the row follows the truck to that bridge.
+      if (existing && controllerUsage && existing.controllerUsage !== controllerUsage)
+        return tx.tapRecord.update({
+          where: { id: existing.id },
+          data: {
+            controllerUsage,
+            tappedAt: new Date(),
+          },
+          select: { id: true },
+        })
+
+      if (existing) return { id: existing.id }
 
       return tx.tapRecord.create({
         data: {

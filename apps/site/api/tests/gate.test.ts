@@ -732,6 +732,16 @@ describe('gate taps', () => {
         })
       ).controllerUsage,
     ).toBe('WB2')
+
+    // Sent back to WB1 and tapped there: the same tap row now says WB1.
+    await station.handleTap(CARD, 'controller', 1)
+
+    const taps = await prisma.tapRecord.findMany({
+      where: { registrationId },
+    })
+
+    expect(taps).toHaveLength(1)
+    expect(taps[0]!.controllerUsage).toBe('WB1')
   })
 
   /** Holds the first two calls of a repository read until both have read, as two managers at once. */
