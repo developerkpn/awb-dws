@@ -62,7 +62,7 @@ describe('weighing list report', () => {
     expect(created.status, JSON.stringify(created.body)).toBe(201)
 
     const id = created.body.data.id as string
-    const body = { reportDate: today }
+    const body = { reportDate: today, weighbridge: 'WB1' }
 
     const first = await agent
       .post(`/api/weighbridge/${id}/first`)
@@ -273,21 +273,30 @@ describe('weighing list report', () => {
   })
 
   it('shows gunnyCount and copraCount only on the first DO of a multi-DO truck', async () => {
-    const id = await weighed({
-      cardNumber: 'RPT-CARD-MULTIDO',
-      dos: [
-        {
-          transactionCode: 'BEL',
-          doNumber: 'SK01II02-00139',
-        },
-        {
-          transactionCode: 'BEL',
-          doNumber: 'DO-4',
-        },
-      ],
-    })
+    const created = await agent
+      .post('/api/registrations')
+      .set('Origin', ORIGIN)
+      .send(
+        registration({
+          cardNumber: 'RPT-CARD-MULTIDO',
+          dos: [
+            {
+              transactionCode: 'BEL',
+              doNumber: 'SK01II02-00139',
+            },
+            {
+              transactionCode: 'BEL',
+              doNumber: 'DO-4',
+            },
+          ],
+        }),
+      )
 
-    await prisma.registration.update({
+    expect(created.status).toBe(201)
+
+    const id = created.body.data.id as string
+
+    const reg = await prisma.registration.update({
       where: { id },
       data: {
         gunnyCount: '50',
@@ -295,8 +304,17 @@ describe('weighing list report', () => {
       },
     })
 
-    const weighing = await prisma.weighing.findUniqueOrThrow({
-      where: { registrationId: id },
+    const weighing = await prisma.weighing.create({
+      data: {
+        registrationId: id,
+        number: 'EUK1999901',
+        reportDate: new Date(`${today}T00:00:00.000Z`),
+        status: 'OPEN',
+        firstWeightKg: '30000',
+        firstWeighedAt: new Date(),
+        firstWeighedById: reg.createdById,
+        firstWeighbridge: 'WB1',
+      },
     })
 
     const res = await report(
@@ -533,6 +551,7 @@ describe('qc report', () => {
 
     await agent.post(`/api/weighbridge/${id1}/first`).set('Origin', ORIGIN).send({
       reportDate: today,
+      weighbridge: 'WB1',
       weightKg: '30000',
     })
 
@@ -546,6 +565,7 @@ describe('qc report', () => {
       .set('Origin', ORIGIN)
       .send({
         reportDate: today,
+        weighbridge: 'WB1',
         weightKg: '10000',
         qualities: [
           {
@@ -587,6 +607,7 @@ describe('qc report', () => {
 
     await agent.post(`/api/weighbridge/${id2}/first`).set('Origin', ORIGIN).send({
       reportDate: today,
+      weighbridge: 'WB1',
       weightKg: '30000',
     })
 
@@ -600,6 +621,7 @@ describe('qc report', () => {
       .set('Origin', ORIGIN)
       .send({
         reportDate: today,
+        weighbridge: 'WB1',
         weightKg: '10000',
         qualities: [
           {
@@ -817,6 +839,7 @@ describe('la1 report', () => {
 
     const first = await agent.post(`/api/weighbridge/${id}/first`).set('Origin', ORIGIN).send({
       reportDate,
+      weighbridge: 'WB1',
       weightKg: firstWeight,
     })
 
@@ -829,6 +852,7 @@ describe('la1 report', () => {
 
     const done = await agent.post(`/api/weighbridge/${id}/second`).set('Origin', ORIGIN).send({
       reportDate,
+      weighbridge: 'WB1',
       weightKg: secondWeight,
     })
 
@@ -1062,6 +1086,7 @@ describe('goods report (GR/GI)', () => {
 
     const first = await agent.post(`/api/weighbridge/${id}/first`).set('Origin', ORIGIN).send({
       reportDate,
+      weighbridge: 'WB1',
       weightKg: firstKg,
     })
 
@@ -1075,6 +1100,7 @@ describe('goods report (GR/GI)', () => {
 
       const done = await agent.post(`/api/weighbridge/${id}/second`).set('Origin', ORIGIN).send({
         reportDate,
+        weighbridge: 'WB1',
         weightKg: secondKg,
       })
 
