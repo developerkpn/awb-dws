@@ -25,6 +25,9 @@ export class BarrierAutoClose {
 
   /** The barrier was just opened (tap, bypass card or open from the app). */
   noteOpened(now: number): BarrierAction[] {
+    // Already open: the light is already on, and a second toggle would flip it off.
+    const lightWasOff = this.current === 'CLOSED_IDLE' || this.current === 'CLOSING'
+
     this.current = 'OPEN_WAITING_VEHICLE'
     this.inputs = {}
     this.armOpen = null
@@ -37,7 +40,7 @@ export class BarrierAutoClose {
     this.closeRetryPending = false
     this.pending = []
 
-    return this.trafficAction(true)
+    return lightWasOff ? this.trafficAction(true) : []
   }
 
   /** The close command could not be written; retry on the next tick. */

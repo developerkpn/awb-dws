@@ -1,6 +1,11 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { CustomError } from '@awb/server-core'
-import { operatorSession, type OperatorLoginData, type OperatorSession } from '@awb/contracts'
+import {
+  operatorRoles,
+  operatorSession,
+  type OperatorLoginData,
+  type OperatorSession,
+} from '@awb/contracts'
 import { env } from '../../config/env'
 import type { User } from '../../generated/prisma/client'
 import { MobileApiError } from '../../lib/mobile-response'
@@ -13,6 +18,9 @@ const tokenHash = (token: string) => createHash('sha256').update(token).digest('
 
 // Unknown usernames still pay for one bcrypt comparison, so timing does not reveal them.
 const dummyHash = hashPassword(randomBytes(32).toString('hex'))
+
+const isConsoleUser = (user: User) =>
+  user.isActive && (operatorRoles as readonly string[]).includes(user.role)
 
 const present = (user: User): OperatorSession =>
   operatorSession.parse({
@@ -96,7 +104,7 @@ export default {
     const user = await repository.findUser(input.username)
     const valid = await verifyPassword(input.password, user?.passwordHash ?? (await dummyHash))
 
-    if (!user || !valid || !user.isActive) {
+    if (!user || !valid || !isConsoleUser(user)) {
       throw new CustomError('Invalid username or password', 401)
     }
 
@@ -108,7 +116,7 @@ export default {
 
     const expiresAt = new Date(Date.now() + lifetime)
 
-    await repository.createSession(user.id, tokenHash(token), expiresAt)
+    await repository.createSession(user.id, tokenHash(token), expiresAt, 'console')
 
     return {
       user: present(user),
@@ -146,7 +154,7 @@ export default {
     const expiresAt = new Date(Date.now() + lifetime)
 
     await Promise.all([
-      repository.createSession(user.id, tokenHash(token), expiresAt),
+      repository.createSession(user.id, tokenHash(token), expiresAt, 'mobile'),
       repository.updateUserLastLogin(user.id),
     ])
 
@@ -158,12 +166,12 @@ export default {
   async authenticate(token: string) {
     const session = await repository.findSession(tokenHash(token))
 
-    if (!session) return null
+    if (!session || session.kind !== 'console') return null
 
     if (
       session.expiresAt <= new Date() ||
       session.lastSeenAt.getTime() < Date.now() - env.SESSION_IDLE_MINUTES * 60_000 ||
-      !session.user.isActive
+      !isConsoleUser(session.user)
     ) {
       await repository.removeSession(session.tokenHash)
 

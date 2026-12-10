@@ -1,3 +1,4 @@
+import { env } from '../../config/env'
 import { controllerStatuses } from '../../devices'
 import { MobileApiError, wibDayRangeUtc } from '../../lib/mobile-response'
 import adminRepository from './admin.repository'
@@ -48,8 +49,8 @@ export default {
           last_event_type: lastEvent?.eventType ?? null,
           last_event_detail: lastEvent?.detail ?? null,
           last_event_at: lastEvent ? lastEvent.occurredAt.toISOString() : null,
-          disconnects_today: matchingEvents.filter((e) => e.eventType === 'DISCONNECTED').length,
-          connect_failures_today: matchingEvents.filter((e) => e.eventType === 'CONNECT_FAILED')
+          disconnects_today: matchingEvents.filter((e) => e.eventType === 'connection_lost').length,
+          connect_failures_today: matchingEvents.filter((e) => e.eventType === 'connect_failed')
             .length,
         }
       }),
@@ -88,10 +89,20 @@ export default {
   async wbStationStatus(user: MobileAuthUser) {
     assertAdmin(user)
     const activeRegs = await adminRepository.findActiveWbRegistrations()
-    const usages = ['WB1', 'WB2', 'WB3']
 
-    return usages.map((usage, idx) => {
-      const reg = activeRegs[idx] ?? null
+    // A truck is on a bridge once it tapped in at that bridge's barrier for its current WB stage.
+    return env.SITE_WEIGHBRIDGES.split(',').map((usage) => {
+      const reg =
+        activeRegs.find((r) => {
+          const tap = r.tapRecords[0]
+
+          return (
+            tap?.tapType === 'IN' &&
+            tap.stageCode === r.stageCode &&
+            tap.cycleCount === r.cycleCount &&
+            tap.controllerUsage === usage
+          )
+        }) ?? null
 
       return {
         usage,

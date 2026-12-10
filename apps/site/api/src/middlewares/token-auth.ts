@@ -41,6 +41,7 @@ export async function requireMobileToken(
 
   if (
     !record ||
+    record.kind !== 'mobile' ||
     !record.user.isActive ||
     record.expiresAt <= new Date() ||
     record.lastSeenAt.getTime() < Date.now() - env.SESSION_IDLE_MINUTES * 60_000

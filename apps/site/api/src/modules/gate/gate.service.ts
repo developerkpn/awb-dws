@@ -8,6 +8,7 @@ import type {
   GateTapInput,
   GateTapResult,
 } from '../../types/controller'
+import { stageCodesForStation } from '../../lib/flow-helpers'
 
 const PRE_WB_USAGE = 'PRE_WB'
 
@@ -22,10 +23,16 @@ function tapInSide(stageCode: string): string {
   return stageCode.trim().toLowerCase() === 'wb_out' ? 'side_b' : 'side_a'
 }
 
+/** Of several matching rows on one board, the one whose gate_config.reader is the tapped reader. */
+function preferReader(rows: ControllerConfig[], reader: number | null) {
+  return rows.find((c) => reader !== null && c.gate.reader === reader) ?? rows[0]
+}
+
 async function handleTap({
   controllers,
   cardNumber,
   source,
+  reader,
   open,
 }: GateTapInput): Promise<GateTapResult> {
   const first = controllers[0]
@@ -47,7 +54,11 @@ async function handleTap({
   }
 
   if (await repository.findBypassCard(cardNumber)) {
-    const barrier = controllers.find((c) => c.isWbController)
+    // A bypass card has no stage, so the reader number (gate_config.reader) picks the side.
+    const barrier = preferReader(
+      controllers.filter((c) => c.isWbController),
+      reader,
+    )
 
     if (!barrier) {
       await repository.logBypassTap({
@@ -61,7 +72,7 @@ async function handleTap({
       return reply('ignored', 'Bypass card at a controller without a barrier: nothing done.')
     }
 
-    const command = open()
+    const command = open(barrier)
 
     await repository.logBypassTap({
       cardNumber,
@@ -85,10 +96,17 @@ async function handleTap({
   const wbStage = isWbStage(stageCode, registration.stage.stageType)
 
   const controller: ControllerConfig | undefined = wbStage
-    ? controllers.find(
-        (c) => c.isWbController && c.usage?.startsWith('WB') && c.wbSide === tapInSide(stageCode),
+    ? preferReader(
+        controllers.filter(
+          (c) => c.isWbController && c.usage?.startsWith('WB') && c.wbSide === tapInSide(stageCode),
+        ),
+        reader,
       )
-    : controllers.find((c) => !c.isWbController)
+    : controllers.find(
+        (c) =>
+          !c.isWbController &&
+          stageCodesForStation(c.usage?.toLowerCase() ?? '').includes(stageCode.toLowerCase()),
+      )
 
   const context = {
     registrationId: registration.id,
@@ -98,7 +116,7 @@ async function handleTap({
   if (!controller) {
     const message = wbStage
       ? `This controller is not the tap-in side for stage ${stageCode}.`
-      : `Stage ${stageCode} is not tapped at a weighbridge controller.`
+      : `This reader is not the ${stageCode} station (station usage must be the stage code, or loading for unloading).`
 
     return reply('rejected', message, context)
   }
@@ -112,6 +130,7 @@ async function handleTap({
     retryCounter: registration.retryCounter,
     cardNumber,
     tapSource: source,
+    controllerUsage: wbStage ? controller.usage : null,
   })
 
   if (!wbStage)
@@ -120,7 +139,7 @@ async function handleTap({
       controller,
     })
 
-  const command = open()
+  const command = open(controller)
 
   return reply('opened', `Tap recorded; barrier ${command}.`, {
     ...context,
@@ -164,6 +183,7 @@ export default {
       controllers: [first, ...rest],
       cardNumber,
       source: 'gate_api',
+      reader: null,
       open: () => 'not_connected',
     })
   },

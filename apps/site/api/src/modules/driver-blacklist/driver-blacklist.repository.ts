@@ -64,8 +64,9 @@ export default {
     })
   },
 
-  updateByLicenseNumber(
-    licenseNumber: string,
+  /** Updates every infraction whose SIM matches once spaces, NBSP and dashes are removed. */
+  updateByNormalizedLicense(
+    normalized: string,
     data: {
       status: string
       blacklistedAt: Date | null
@@ -73,9 +74,12 @@ export default {
       remarks: string | null
     },
   ) {
-    return prisma.driverInfraction.updateMany({
-      where: { licenseNumber },
-      data,
-    })
+    return prisma.$executeRaw`
+      UPDATE awb_driver_infraction
+      SET status = ${data.status}, blacklisted_at = ${data.blacklistedAt},
+        blacklisted_by = ${data.blacklistedBy}, remarks = ${data.remarks},
+        updated_at = SYSUTCDATETIME()
+      WHERE UPPER(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(license_number,
+        ' ', ''), '-', ''), CHAR(9), ''), CHAR(10), ''), CHAR(13), ''), NCHAR(160), '')) = ${normalized}`
   },
 }

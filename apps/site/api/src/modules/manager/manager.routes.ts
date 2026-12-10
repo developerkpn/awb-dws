@@ -81,22 +81,19 @@ router.get('/photos/:photoId/image', async (req, res) => {
   const image = await managerService.photoImage(photoId, exp, sig)
 
   res.setHeader('Content-Type', image.contentType)
+  res.setHeader('X-Content-Type-Options', 'nosniff')
   res.setHeader('Cache-Control', 'private, max-age=3600')
   res.send(image.bytes)
 })
 
-router.post(
-  '/cctv-photo',
-  requireMobileToken,
-  ensureNotReadOnly,
-  (req: MobileAuthenticatedRequest, res) => {
-    const { path } = parseZodForMobile(managerCctvPhotoBodySchema, req.body ?? {})
-    const bytes = managerService.cctvPhoto(req.mobileUser!, path)
+// Read only, so ho_manager may use it too; it stays POST because the app sends the path in the body.
+router.post('/cctv-photo', requireMobileToken, (req: MobileAuthenticatedRequest, res) => {
+  const { path } = parseZodForMobile(managerCctvPhotoBodySchema, req.body ?? {})
+  const bytes = managerService.cctvPhoto(req.mobileUser!, path)
 
-    res.setHeader('Content-Type', 'image/jpeg')
-    res.send(bytes)
-  },
-)
+  res.setHeader('Content-Type', 'image/jpeg')
+  res.send(bytes)
+})
 
 router.post(
   '/checks/:checkId/decision',

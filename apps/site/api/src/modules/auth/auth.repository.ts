@@ -1,4 +1,5 @@
 import { prisma } from '../../config/prisma'
+import type { SessionKind } from '../../types/auth'
 
 export default {
   findUser(username: string) {
@@ -18,11 +19,12 @@ export default {
       },
     })
   },
-  createSession(userId: string, tokenHash: string, expiresAt: Date) {
+  createSession(userId: string, tokenHash: string, expiresAt: Date, kind: SessionKind) {
     return prisma.authSession.create({
       data: {
         userId,
         tokenHash,
+        kind,
         expiresAt,
       },
     })

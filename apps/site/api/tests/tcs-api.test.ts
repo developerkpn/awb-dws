@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import request from 'supertest'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import app from '../src/app'
+import { env } from '../src/config/env'
 import { prisma } from '../src/config/prisma'
 import masterService from '../src/modules/master/master.service'
 import { DRIVER_PHOTO, ORIGIN, seedSapMasters } from './helpers'
@@ -108,7 +109,11 @@ async function seedUsersAndRoles() {
       data: {
         username,
         name: username,
-        role: roleCodes.includes('admin') ? 'ADMIN' : 'OPERATOR',
+        role: roleCodes.includes('admin')
+          ? 'ADMIN'
+          : roleCodes.includes('registration_operator')
+            ? 'OPERATOR'
+            : 'TCS',
         passwordHash,
         isActive,
       },
@@ -528,6 +533,27 @@ describe('Site API TCS Migration & Blacklist', () => {
 
     expect(writeRes.status).toBe(403)
     expect(writeRes.body.success).toBe(false)
+
+    // Read only, so ho_manager gets past the read-only guard (404: no such file in tests).
+    const cctvPhoto = await request(app)
+      .post('/api/manager/cctv-photo')
+      .set('Authorization', `Bearer ${hoToken}`)
+      .send({ path: 'hasil_deteksi/none.jpg' })
+
+    expect(cctvPhoto.status).toBe(404)
+
+    const mobileTokenAsCookie = await request(app)
+      .get('/api/registrations')
+      .set('Cookie', `awb_site_session=${hoToken}`)
+
+    expect(mobileTokenAsCookie.status).toBe(401)
+
+    const tcsConsoleLogin = await request(app).post('/api/auth/login').set('Origin', ORIGIN).send({
+      username: 'ho_view',
+      password: 'password123',
+    })
+
+    expect(tcsConsoleLogin.status).toBe(401)
   })
 
   it('requires an operator login on POST /api/registrations and blocks blacklisted SIMs from both infractions and mst_driver', async () => {
@@ -658,6 +684,26 @@ describe('Site API TCS Migration & Blacklist', () => {
       },
     })
 
+    // Even a TCS admin cannot move a truck past the weighbridge from the app.
+    const wbFromApp = await request(app)
+      .post('/api/stages/submit')
+      .set('Authorization', `Bearer ${await loginAs('admin')}`)
+      .send({
+        registration_id: regId,
+        stage_code: 'wb_in',
+        status: 'approved',
+      })
+
+    expect(wbFromApp.status).toBe(422)
+
+    expect(
+      (
+        await prisma.registration.findUniqueOrThrow({
+          where: { id: regId },
+        })
+      ).stageCode,
+    ).toBe('wb_in')
+
     // Advance past wb_in to sampling as WB completed
     await prisma.registration.update({
       where: { id: regId },
@@ -697,17 +743,61 @@ describe('Site API TCS Migration & Blacklist', () => {
 
     expect(manualTapRes.status).toBe(200)
 
-    const submitSampling = await request(app)
+    // Two Approves at the same moment (double tap or app retry): only one may move the truck.
+    const submitTwice = () =>
+      request(app)
+        .post('/api/stages/submit')
+        .set('Authorization', `Bearer ${samplerToken}`)
+        .send({
+          registration_id: regId,
+          status: 'approved',
+          data: { sample_code: 'SMP-01' },
+          photos: ['data:image/jpeg;base64,aGVsbG8='],
+        })
+
+    const racing = await Promise.all([submitTwice(), submitTwice()])
+    const submitSampling = racing.find((r) => r.status === 200)!
+
+    expect(racing.map((r) => r.status).sort()).toEqual([200, 409])
+    expect(submitSampling.status).toBe(200)
+
+    const replayedSampling = await request(app)
       .post('/api/stages/submit')
       .set('Authorization', `Bearer ${samplerToken}`)
       .send({
         registration_id: regId,
+        stage_code: 'sampling',
         status: 'approved',
         data: { sample_code: 'SMP-01' },
-        photos: ['data:image/jpeg;base64,aGVsbG8='],
       })
 
-    expect(submitSampling.status).toBe(200)
+    expect(replayedSampling.status).not.toBe(200)
+
+    expect(
+      (
+        await prisma.registration.findUniqueOrThrow({
+          where: { id: regId },
+        })
+      ).stageCode,
+    ).toBe('lab')
+
+    const lastSampling = await request(app)
+      .get(`/api/registrations/${regId}/stages/sampling/last-submission`)
+      .set('Authorization', `Bearer ${samplerToken}`)
+
+    expect(lastSampling.status).toBe(200)
+    expect(lastSampling.body.success).toBe(true)
+
+    const svgPhoto = await request(app)
+      .post('/api/stages/submit')
+      .set('Authorization', `Bearer ${analystToken}`)
+      .send({
+        registration_id: regId,
+        status: 'approved',
+        photos: ['data:image/svg+xml;base64,PHN2Zy8+'],
+      })
+
+    expect(svgPhoto.status).toBe(422)
 
     const labHoldRes = await request(app)
       .post('/api/stages/submit')
@@ -986,7 +1076,7 @@ describe('Site API TCS Migration & Blacklist', () => {
     expect(ctrlHealth.body.data).toHaveLength(1)
     expect(cctvHealth.status).toBe(200)
     expect(wbStatus.status).toBe(200)
-    expect(wbStatus.body.data).toHaveLength(3)
+    expect(wbStatus.body.data).toHaveLength(env.SITE_WEIGHBRIDGES.split(',').length)
     expect(wbOverview.status).toBe(200)
     expect(wbOverview.body.data.wb).toHaveProperty('WB1')
     expect(mobileUpdate.status).toBe(200)

@@ -221,6 +221,9 @@ export async function progressAfterStageApproval(
   return advanceRegistration(registration, db)
 }
 
+/** Moved only by the console (registration and weighbridge), never by a mobile stage submit. */
+const CONSOLE_ONLY_STAGES = ['regist_in', 'wb_in', 'wb_out', 'regist_out']
+
 export async function routeRejectedRegistration(
   registration: LoadedRegistrationWithFlow,
   db: SiteDbClient,
@@ -639,6 +642,13 @@ export default {
       throw new MobileApiError('No active stage found for this registration.', 400)
     }
 
+    if (CONSOLE_ONLY_STAGES.includes(stage.stageCode)) {
+      throw new MobileApiError(
+        `Stage ${stage.stageCode} is done at the plant console (registration or weighbridge).`,
+        422,
+      )
+    }
+
     const commodityCode = (primaryDoOf(registration.dos)?.commodityCode ?? '').toUpperCase()
 
     if (!canUserAccessStationCommodity(user.roles, stage.stageCode, commodityCode)) {
@@ -729,6 +739,10 @@ export default {
     const now = new Date()
 
     return stageRepository.runInTransaction(async (tx: Prisma.TransactionClient) => {
+      if (!(await stageRepository.claimRegistration(registration.id, registration.updatedAt, tx))) {
+        throw new MobileApiError('Data truk baru saja berubah. Muat ulang lalu coba lagi.', 409)
+      }
+
       const freshReg = await stageRepository.findRegistrationWithFlow(registration.id, tx)
 
       if (!freshReg) {

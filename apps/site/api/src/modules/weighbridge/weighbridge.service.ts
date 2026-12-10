@@ -28,6 +28,7 @@ import type {
 import { env } from '../../config/env'
 import repository, { Decimal, ReprintReasonError, StageMovedError } from './weighbridge.repository'
 import { ticketText } from './weighbridge.ticket'
+import { reportDayOf } from '../../lib/plant-time'
 
 const ZERO = new Decimal(0)
 const iso = (value: Date | null | undefined) => (value ? value.toISOString() : null)
@@ -52,20 +53,6 @@ function isOutside(tare: Kg, range: { minKg: Kg | null; maxKg: Kg | null } | nul
     (range.minKg !== null && tare.lessThan(range.minKg)) ||
     (range.maxKg !== null && tare.greaterThan(range.maxKg))
   )
-}
-
-/** YYYY-MM-DD of a local date. */
-const localDate = (value: Date) =>
-  `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`
-
-/** The report day of a moment: before the plant's day start it still belongs to the day before. */
-function reportDayOf(now: Date) {
-  const [hour = 0, minute = 0] = env.SITE_REPORT_DAY_START.split(':').map(Number)
-  const day = new Date(now)
-
-  if (now.getHours() * 60 + now.getMinutes() < hour * 60 + minute) day.setDate(day.getDate() - 1)
-
-  return localDate(day)
 }
 
 const STEP_OF_STAGE: Record<string, WeighingStep> = {
@@ -133,7 +120,7 @@ async function ticketData(
       location: env.SITE_LOCATION_CODE,
     },
     reference: weighing.number,
-    reportDate: new Date(`${weighing.reportDate.toISOString().slice(0, 10)}T00:00:00`),
+    reportDate: weighing.reportDate,
     doNumber: line?.doNumber ?? null,
     contractNumber: line?.contractNumber ?? null,
     piNumber: line?.piNumber ?? null,
@@ -351,6 +338,19 @@ function stillThere(error: unknown, row: WeighingFormRow): never {
     throw new CustomError(`${row.number} was weighed or moved by someone else; reload it`, 409)
 
   throw error
+}
+
+// Both weights refuse multi-DO trucks until weighing out several DOs is supported.
+function singleDoOrFail<T extends { number: string; dos: unknown[] }>(row: T) {
+  const line = row.dos[0]
+
+  if (!line || row.dos.length > 1)
+    throw new CustomError(
+      `${row.number} has ${row.dos.length} DOs; weighing more than one DO is not supported yet`,
+      422,
+    )
+
+  return line as T['dos'][number]
 }
 
 export default {
@@ -581,6 +581,7 @@ export default {
     if (row.weighing) throw new CustomError(`${row.number} already has its first weight`, 409)
 
     checkWeighbridge(data.weighbridge)
+    singleDoOrFail(row)
 
     const nextStage = await nextStageOrFail(row)
 
@@ -628,13 +629,7 @@ export default {
     const errors: Record<string, string[]> = {}
     const fail = (field: string, message: string) => (errors[field] ??= []).push(message)
 
-    const line = row.dos[0]
-
-    if (!line || row.dos.length > 1)
-      throw new CustomError(
-        `${row.number} has ${row.dos.length} DOs; weighing out more than one DO is not supported yet`,
-        422,
-      )
+    const line = singleDoOrFail(row)
 
     const first = weighing.firstWeightKg
     const second = new Decimal(data.weightKg)

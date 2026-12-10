@@ -348,6 +348,35 @@ describe('weighbridge', () => {
     expect(text).toContain('WEIGHBRIDGE TICKET')
     expect(text).toContain(`Document   : ${second.body.data.weighingNumber}`)
     expect(text).toContain('GROSS      :     25,000 KG.')
+
+    const weighed = await prisma.weighing.findUniqueOrThrow({
+      where: { registrationId: id },
+    })
+
+    const wib = (value: Date) => {
+      const part = (type: string) =>
+        new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Jakarta',
+          hourCycle: 'h23',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+        })
+          .formatToParts(value)
+          .find((p) => p.type === type)!.value
+
+      return `${part('hour')}:${part('minute')}:${part('second')} ${part('day')}-${part('month')}-${part('year')}`
+    }
+
+    // Plant time (WIB) whatever the server's time zone is.
+    expect(text).toContain(wib(weighed.firstWeighedAt))
+
+    const [y, m, d] = weighed.reportDate.toISOString().slice(0, 10).split('-')
+
+    expect(text).toContain(`Date       : ${d}/${m}/${y}`)
     expect(text).toContain('NET        :     19,900 KG.')
     expect(text.split('\n').every((line) => line.length <= 33)).toBe(true)
 
@@ -657,7 +686,7 @@ describe('weighbridge', () => {
     }
   })
 
-  it('does not weigh out more than one DO yet', async () => {
+  it('refuses a multi-DO truck at the first weight, before it can get stuck at WB OUT', async () => {
     const { id } = await register({
       dos: [
         {
@@ -671,20 +700,9 @@ describe('weighbridge', () => {
       ],
     })
 
-    expect(
-      (
-        await post(id, 'first', {
-          ...header,
-          weightKg: '20000',
-        })
-      ).status,
-    ).toBe(200)
-
-    await toWeighOut(id)
-
-    const res = await post(id, 'second', {
+    const res = await post(id, 'first', {
       ...header,
-      weightKg: '15000',
+      weightKg: '20000',
     })
 
     expect(res.status).toBe(422)

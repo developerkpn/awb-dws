@@ -1,6 +1,5 @@
-// One-shot copy of the TCS masters from the old TCS (VCF) database: roles, operator accounts, stage config, tanks, controllers, cards.
-// Export (read only): VCF_DATABASE_URL=... npm run tcs:backfill -w @awb/site-api -- --export=vcf.json
-// Import into this plant DB: npm run tcs:backfill -w @awb/site-api -- --import=vcf.json   (both steps when neither flag is given)
+// One-shot copy of the TCS masters (roles, accounts, stage config, tanks, controllers, cards) from VCF.
+// VCF_DATABASE_URL=... npm run tcs:backfill -w @awb/site-api -- [--export=vcf.json | --import=vcf.json]
 import { readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -124,6 +123,7 @@ async function importRoles(data: VcfData) {
 /** New accounts keep their VCF password ($2y$ is the same bcrypt as $2b$); existing accounts keep theirs. */
 async function importUsers(data: VcfData, roleIds: Map<string, string>) {
   const userIds = new Map<string, string>()
+  const skipped: string[] = []
   let created = 0
 
   for (const row of data.users) {
@@ -136,8 +136,11 @@ async function importUsers(data: VcfData, roleIds: Map<string, string>) {
       where: { username },
     })
 
+    // Only accounts this import made (role TCS) get VCF roles; a console account with the same name is left alone.
     if (existing) {
-      userIds.set(text(row.user_id), existing.id)
+      if (existing.role === 'TCS') userIds.set(text(row.user_id), existing.id)
+      else skipped.push(username)
+
       continue
     }
 
@@ -148,6 +151,7 @@ async function importUsers(data: VcfData, roleIds: Map<string, string>) {
         username,
         name: text(row.name) || username,
         passwordHash: hash,
+        role: 'TCS',
         isActive: isOn(row.is_active),
       },
     })
@@ -188,6 +192,7 @@ async function importUsers(data: VcfData, roleIds: Map<string, string>) {
   return {
     created,
     roles: fresh.length,
+    skipped,
   }
 }
 
@@ -467,6 +472,11 @@ async function importVcf(file: string) {
   const cards = await importCards(data)
 
   console.log(`roles ${roleIds.size}; new users ${users.created}, role links ${users.roles}`)
+
+  if (users.skipped.length)
+    console.log(
+      `console accounts with a VCF username, left without TCS roles: ${users.skipped.join(', ')}`,
+    )
 
   console.log(
     `stage config set on ${TRANSACTIONS.join('/')}; commodity flows: ${flows.join(', ') || '-'}`,

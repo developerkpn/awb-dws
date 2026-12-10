@@ -57,7 +57,7 @@ export function stationAt(host: string): GateStation | undefined {
 
 /** Open from the app (operator or manager): same connection, auto-close runs as usual, no automatic retry. */
 export function requestOpen(controllerId: number): GateCommandResult {
-  return stationOf(controllerId)?.open() ?? 'not_found'
+  return stationOf(controllerId)?.open(controllerId) ?? 'not_found'
 }
 
 export function requestSiren(controllerId: number, seconds: number): GateCommandResult {

@@ -57,7 +57,10 @@ export type GateTapInput = {
   controllers: ControllerBoard
   cardNumber: string
   source: TapSource
-  open: () => GateCommandResult
+  /** Reader number of the tap (`:W<n>`); null when the tap came over HTTP. */
+  reader: number | null
+  /** Opens the given WB row's barrier; without one, the board's first WB row. */
+  open: (controller?: ControllerConfig) => GateCommandResult
 }
 
 export type GateHandlers = {
@@ -66,3 +69,9 @@ export type GateHandlers = {
 }
 
 export type GateCommandResult = 'sent' | 'not_connected' | 'not_found' | 'not_applicable'
+
+/** One physical barrier of a board: the WB row that drives it and its auto-close, if any. */
+export type BarrierSlot = {
+  config: ControllerConfig
+  autoClose: import('../devices/controller/barrier-auto-close').BarrierAutoClose | null
+}

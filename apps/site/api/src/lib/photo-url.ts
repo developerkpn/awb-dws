@@ -27,3 +27,6 @@ export function isValidPhotoSignature(
 
   return expected.length === given.length && timingSafeEqual(expected, given)
 }
+
+/** Only raster types are stored or served; SVG could run script on the API origin. */
+export const SAFE_PHOTO_PREFIX = /^data:image\/(jpeg|jpg|png|webp);base64,/

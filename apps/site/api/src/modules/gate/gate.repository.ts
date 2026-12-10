@@ -44,8 +44,9 @@ export default {
     retryCounter: number
     cardNumber: string
     tapSource: string
+    controllerUsage: string | null
   }) {
-    const { cardNumber, tapSource, ...key } = data
+    const { cardNumber, tapSource, controllerUsage, ...key } = data
 
     return prisma.$transaction(async (tx) => {
       const existing = await tx.tapRecord.findFirst({
@@ -60,6 +61,7 @@ export default {
           ...key,
           cardNumber,
           tapSource,
+          controllerUsage,
           tappedBy: 'controller',
         },
         select: { id: true },

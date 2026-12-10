@@ -242,6 +242,11 @@ export default {
         )
       }
 
+      // Two leaders deciding at once: the second blocks here and finds the row already changed.
+      if (!(await stageRepository.claimRegistration(reg.id, reg.updatedAt, tx))) {
+        throw new MobileApiError('Hold ini baru saja diputuskan. Muat ulang lalu coba lagi.', 409)
+      }
+
       const holdStage = reg.holdStage!
 
       const holdSub = await stageRepository.findLatestHoldSubmission(

@@ -20,6 +20,8 @@ import weighbridgeRouter from '../modules/weighbridge/weighbridge.routes'
 const router = Router()
 
 router.use('/journeys', journeyRouter)
+// Mounted before /registrations, whose router requires the console cookie on every path.
+router.use('/', stageRouter)
 router.use('/auth', sameOrigin, authRouter)
 router.use('/registrations', sameOrigin, registrationRouter)
 router.use('/masters', sameOrigin, masterRouter)
@@ -31,7 +33,6 @@ router.use('/gate', gateRouter)
 router.use('/mobile', mobileAuthRouter)
 router.use('/dashboard', dashboardRouter)
 router.use('/stations', stationRouter)
-router.use('/', stageRouter)
 router.use('/manager', driverBlacklistRouter)
 router.use('/manager', managerRouter)
 router.use('/lab-leader', labLeaderRouter)

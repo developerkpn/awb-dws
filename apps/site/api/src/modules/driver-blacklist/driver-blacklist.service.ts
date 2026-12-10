@@ -3,9 +3,9 @@ import { MobileApiError } from '../../lib/mobile-response'
 import driverBlacklistRepository from './driver-blacklist.repository'
 import type { ActiveBlacklistMatch, MobileAuthUser } from '../../types/tcs'
 
-/** Normalizes driver license (SIM) values for comparison without altering displayed format. */
+/** SIM key for comparison: the same characters are stripped in SQL (`driver-blacklist.repository`). */
 export function normalizeLicenseNumber(raw: string): string {
-  return raw.replace(/[\s-]+/g, '').toUpperCase()
+  return raw.replace(/[ \t\r\n\u00A0-]+/g, '').toUpperCase()
 }
 
 function presentInfraction(
@@ -52,12 +52,15 @@ export default {
     const now = new Date()
     const actor = user.name || user.username || 'Operator'
 
-    await driverBlacklistRepository.updateByLicenseNumber(infraction.licenseNumber, {
-      status: 'blacklisted',
-      blacklistedAt: now,
-      blacklistedBy: actor,
-      remarks: remarks?.trim() || null,
-    })
+    await driverBlacklistRepository.updateByNormalizedLicense(
+      normalizeLicenseNumber(infraction.licenseNumber),
+      {
+        status: 'blacklisted',
+        blacklistedAt: now,
+        blacklistedBy: actor,
+        remarks: remarks?.trim() || null,
+      },
+    )
 
     const updated = await driverBlacklistRepository.findById(id)
 
@@ -79,12 +82,15 @@ export default {
       throw new MobileApiError('Supir ini belum di-blacklist.', 422)
     }
 
-    await driverBlacklistRepository.updateByLicenseNumber(infraction.licenseNumber, {
-      status: 'flagged',
-      blacklistedAt: null,
-      blacklistedBy: null,
-      remarks: null,
-    })
+    await driverBlacklistRepository.updateByNormalizedLicense(
+      normalizeLicenseNumber(infraction.licenseNumber),
+      {
+        status: 'flagged',
+        blacklistedAt: null,
+        blacklistedBy: null,
+        remarks: null,
+      },
+    )
 
     const target = normalizeLicenseNumber(infraction.licenseNumber)
 
@@ -106,11 +112,7 @@ export default {
     }
   },
 
-  /**
-   * Reusable blacklist check invoked during registration.
-   * Matches strictly by normalized SIM/license number (never by driver name)
-   * across both TCS driver infractions and imported WB.NET `mst_driver.is_blacklisted`.
-   */
+  /** Registration's blacklist check: normalized SIM only (never the name), infractions and mst_driver. */
   async findActiveBlacklistByLicense(licenseNumber: string): Promise<ActiveBlacklistMatch | null> {
     const target = normalizeLicenseNumber(licenseNumber)
 

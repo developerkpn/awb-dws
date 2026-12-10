@@ -2,9 +2,11 @@ import { BarrierAutoClose } from './barrier-auto-close'
 import { ControllerConnection } from './controller.connection'
 import type {
   BarrierAction,
+  BarrierSlot as Barrier,
   ControllerBoard,
   ControllerConfig,
   ControllerMessage,
+  ControllerStatus,
   GateCommandResult,
   GateHandlers,
   GateTapResult,
@@ -12,18 +14,40 @@ import type {
 } from '../../types/controller'
 
 const TAP_DEBOUNCE_MS = 3_000
+
+/** Two WB rows on one board must not share sensors, barrier commands or the traffic light. */
+function sharesIo(a: ControllerConfig, b: ControllerConfig): boolean {
+  const light = (c: ControllerConfig) =>
+    c.gate.trafficOutput === null
+      ? null
+      : c.gate.trafficMode === 'toggle'
+        ? c.gate.trafficToggleCmd
+        : `OUT${c.gate.trafficOutput}`
+
+  return (
+    a.gate.trackedInputs.some((input) => b.gate.trackedInputs.includes(input)) ||
+    [a.gate.openCmd, a.gate.closeCmd].some((cmd) =>
+      [b.gate.openCmd, b.gate.closeCmd].includes(cmd),
+    ) ||
+    (light(a) !== null && light(a) === light(b))
+  )
+}
+
 const BUZZER_MS = 5_000
 const BUZZER_OUTPUT = 4
 
 /** One controller board: its connection, card taps, barrier auto-close and buzzer. */
 export class GateStation {
   readonly connection: ControllerConnection
-  private readonly autoClose: BarrierAutoClose | null
-  private readonly barrier: ControllerConfig | null
+  /** Barrier per WB row id; rows with the same open command share one barrier (and its auto-close). */
+  private readonly barriers = new Map<number, Barrier>()
+  /** Rows that clash with another row on sensors or light but open their own arm: no auto-close. */
+  private readonly unmanaged = new Set<Barrier>()
   private lastTap = {
     cardNumber: '',
     at: 0,
   }
+  private readonly conflicts: string[] = []
   private buzzerTimer: NodeJS.Timeout | null = null
   private tickTimer: NodeJS.Timeout | null = null
 
@@ -31,34 +55,78 @@ export class GateStation {
     readonly controllers: ControllerBoard,
     private readonly handlers: GateHandlers,
   ) {
-    this.barrier = controllers.find((c) => c.isWbController) ?? null
+    for (const config of controllers.filter((c) => c.isWbController)) {
+      const clash = [...this.barriers.values()].find((b) => sharesIo(b.config, config))
+
+      if (clash && clash.config.gate.openCmd === config.gate.openCmd) {
+        this.barriers.set(config.id, clash)
+        continue
+      }
+
+      const barrier: Barrier = {
+        config,
+        autoClose: config.sensorCount >= 1 && !clash ? new BarrierAutoClose(config.gate) : null,
+      }
+
+      if (clash) {
+        this.unmanaged.add(barrier)
+
+        this.conflicts.push(
+          `${config.wbSide} shares inputs or light with ${clash.config.wbSide}: no auto-close`,
+        )
+      }
+
+      this.barriers.set(config.id, barrier)
+    }
+
+    const first = this.firstBarrier()
 
     this.connection = new ControllerConnection(
       controllers[0].host,
       controllers[0].port,
-      (this.barrier ?? controllers[0]).gate.terminator,
+      (first ?? controllers[0]).gate.terminator,
     )
+  }
 
-    this.autoClose =
-      this.barrier && this.barrier.sensorCount >= 1 ? new BarrierAutoClose(this.barrier.gate) : null
+  private firstBarrier(): ControllerConfig | null {
+    return this.barriers.values().next().value?.config ?? null
   }
 
   start(): void {
     this.connection.on('message', (message) => this.onMessage(message))
 
-    this.connection.on('status', (status) =>
+    // A drop and a failed connect are told apart here, so health counts do not depend on event order.
+    let previous: ControllerStatus = 'disconnected'
+
+    this.connection.on('status', (status) => {
+      const eventType =
+        status === 'disconnected' && previous === 'connected'
+          ? 'connection_lost'
+          : status === 'disconnected' && previous === 'connecting'
+            ? 'connect_failed'
+            : status
+
+      previous = status
+
       this.handlers.onEvent({
         controller: this.controllers[0],
-        eventType: status,
-      }),
-    )
+        eventType,
+      })
+    })
 
     this.connection.start()
 
-    this.tickTimer = setInterval(
-      () => this.runActions(this.autoClose?.tick(Date.now()) ?? []),
-      1_000,
-    )
+    for (const detail of this.conflicts)
+      this.handlers.onEvent({
+        controller: this.controllers[0],
+        eventType: 'config_conflict',
+        detail,
+      })
+
+    this.tickTimer = setInterval(() => {
+      for (const barrier of new Set(this.barriers.values()))
+        this.runActions(barrier.config, barrier.autoClose?.tick(Date.now()) ?? [])
+    }, 1_000)
   }
 
   stop(): void {
@@ -69,12 +137,17 @@ export class GateStation {
     this.connection.stop()
   }
 
-  async handleTap(cardNumber: string, source: TapSource): Promise<GateTapResult> {
+  async handleTap(
+    cardNumber: string,
+    source: TapSource,
+    reader: number | null = null,
+  ): Promise<GateTapResult> {
     const result = await this.handlers.onTap({
       controllers: this.controllers,
       cardNumber,
       source,
-      open: () => this.open(),
+      reader,
+      open: (controller) => this.open(controller?.id),
     })
 
     if (result.outcome === 'rejected' && result.controller.isWbController) this.sound(BUZZER_MS)
@@ -82,20 +155,31 @@ export class GateStation {
     return result
   }
 
-  /** Opens the barrier (relay 1) and starts auto-close. Only WB controllers have a barrier. */
-  open(): GateCommandResult {
-    if (!this.barrier) return 'not_applicable'
+  /** Opens one WB row's barrier and starts its auto-close; any other id opens the board's first WB row. */
+  open(controllerId?: number): GateCommandResult {
+    const barrier =
+      (controllerId === undefined ? undefined : this.barriers.get(controllerId)) ??
+      this.barriers.values().next().value
 
-    if (!this.connection.sendCommand(this.barrier.gate.openCmd)) return 'not_connected'
+    if (!barrier) return 'not_applicable'
 
-    this.runActions(this.autoClose?.noteOpened(Date.now()) ?? [])
+    if (!this.connection.sendCommand(barrier.config.gate.openCmd)) return 'not_connected'
+
+    this.runActions(barrier.config, barrier.autoClose?.noteOpened(Date.now()) ?? [])
+
+    if (this.unmanaged.has(barrier))
+      this.handlers.onEvent({
+        controller: barrier.config,
+        eventType: 'barrier_no_autoclose',
+        detail: 'gate_config clashes with another side on this board; close it by hand',
+      })
 
     return 'sent'
   }
 
   /** Buzzer/siren on relay 4; a new request while it sounds extends it. Never OPEN4. */
   sound(durationMs: number): GateCommandResult {
-    if (!this.barrier) return 'not_applicable'
+    if (!this.firstBarrier()) return 'not_applicable'
 
     if (!this.connection.sendCommand(`OUT${BUZZER_OUTPUT}ON`)) return 'not_connected'
 
@@ -111,7 +195,8 @@ export class GateStation {
 
   private onMessage(message: ControllerMessage): void {
     if (message.type === 'inputs') {
-      this.autoClose?.onInputs(message.inputs, Date.now())
+      for (const barrier of new Set(this.barriers.values()))
+        barrier.autoClose?.onInputs(message.inputs, Date.now())
 
       return
     }
@@ -129,7 +214,7 @@ export class GateStation {
       at: now,
     }
 
-    this.handleTap(message.cardNumber, 'controller').catch((err: unknown) => {
+    this.handleTap(message.cardNumber, 'controller', message.reader).catch((err: unknown) => {
       const detail = err instanceof Error ? err.message : String(err)
 
       this.handlers.onEvent({
@@ -140,15 +225,13 @@ export class GateStation {
     })
   }
 
-  private runActions(actions: BarrierAction[]): void {
-    const controller = this.barrier ?? this.controllers[0]
-
+  private runActions(controller: ControllerConfig, actions: BarrierAction[]): void {
     for (const action of actions) {
       if ('send' in action) {
         const sent = this.connection.sendCommand(action.send)
 
         if (!sent && action.send === controller.gate.closeCmd) {
-          this.autoClose?.noteCloseFailed(Date.now())
+          this.barriers.get(controller.id)?.autoClose?.noteCloseFailed(Date.now())
         }
       } else if ('alert' in action) {
         this.handlers.onEvent({

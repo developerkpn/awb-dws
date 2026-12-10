@@ -1,6 +1,8 @@
 import type { Response } from 'express'
 import { CustomError } from '@awb/server-core'
 import { z } from 'zod'
+import { env } from '../config/env'
+import { PLANT_UTC_OFFSET_MS, reportDayOf } from './plant-time'
 
 /** HTTP error formatted for mobile/operator clients expecting `{ success: false, message, errors? }`. */
 export class MobileApiError extends CustomError {
@@ -87,11 +89,9 @@ export function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T
   }
 }
 
-const WIB_OFFSET_MS = 7 * 60 * 60 * 1000
-
 /** Formats a Date as YYYY-MM-DD in WIB (Asia/Jakarta, UTC+7). */
 export function toWibDateString(date: Date = new Date()): string {
-  const wib = new Date(date.getTime() + WIB_OFFSET_MS)
+  const wib = new Date(date.getTime() + PLANT_UTC_OFFSET_MS)
 
   return wib.toISOString().slice(0, 10)
 }
@@ -102,7 +102,7 @@ export function toWibDateTimeString(date: Date | null | undefined): string {
     return ''
   }
 
-  const wib = new Date(date.getTime() + WIB_OFFSET_MS)
+  const wib = new Date(date.getTime() + PLANT_UTC_OFFSET_MS)
 
   return `${wib.toISOString().slice(0, 10)} ${wib.toISOString().slice(11, 16)}`
 }
@@ -120,31 +120,27 @@ export function wibDayRangeUtc(dateStr?: string): { start: Date; end: Date; date
   }
 }
 
-/** Mill day cutoff hour (07:00 WIB): before 07:00 WIB belongs to yesterday's report day. */
-export const MILL_CUTOFF_HOUR = 7
-
+/** Today's report day, the same helper the weighbridge uses (SITE_REPORT_DAY_START, WIB). */
 export function currentMillReportDate(): string {
-  const wib = new Date(Date.now() + WIB_OFFSET_MS)
-
-  if (wib.getUTCHours() < MILL_CUTOFF_HOUR) {
-    wib.setUTCDate(wib.getUTCDate() - 1)
-  }
-
-  return wib.toISOString().slice(0, 10)
+  return reportDayOf(new Date())
 }
 
 export function millReportRangeUtc(
   dateFrom?: string,
   dateTo?: string,
-  cutoffHour = MILL_CUTOFF_HOUR,
+  cutoffHour?: number,
 ): { start: Date; end: Date; dateFrom: string; dateTo: string } {
   const fallbackDate = currentMillReportDate()
   const resolvedFrom = dateFrom && /^\d{4}-\d{2}-\d{2}$/.test(dateFrom) ? dateFrom : fallbackDate
   const resolvedTo = dateTo && /^\d{4}-\d{2}-\d{2}$/.test(dateTo) ? dateTo : resolvedFrom
 
-  const hh = String(cutoffHour).padStart(2, '0')
-  const start = new Date(`${resolvedFrom}T${hh}:00:00.000+07:00`)
-  const endBase = new Date(`${resolvedTo}T${hh}:00:00.000+07:00`)
+  const cutoff =
+    cutoffHour === undefined
+      ? env.SITE_REPORT_DAY_START
+      : `${String(cutoffHour).padStart(2, '0')}:00`
+
+  const start = new Date(`${resolvedFrom}T${cutoff}:00.000+07:00`)
+  const endBase = new Date(`${resolvedTo}T${cutoff}:00.000+07:00`)
   const end = new Date(endBase.getTime() + 24 * 60 * 60 * 1000 - 1)
 
   return {

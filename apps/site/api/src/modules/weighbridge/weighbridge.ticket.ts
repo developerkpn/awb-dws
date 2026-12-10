@@ -1,4 +1,5 @@
 import type { TicketData, TicketPadSide } from '../../types/weighing'
+import { plantClock } from '../../lib/plant-time'
 
 /**
  * The weighing ticket as plain text for the DM-76H printer on its "Generic / Text Only" driver, which keeps
@@ -65,26 +66,30 @@ function kg(value: string | number | null | undefined) {
 
 const two = (value: number) => String(value).padStart(2, '0')
 
-/** Plant-local date as "20/11/2026", or "20/11/26" when short. */
+const hms = (wall: Date) =>
+  `${two(wall.getUTCHours())}:${two(wall.getUTCMinutes())}:${two(wall.getUTCSeconds())}`
+
+/** Plant (WIB) date as "20/11/2026", or "20/11/26" when short. */
 function dmy(value: Date | null, short = false) {
   if (!value) return ''
 
-  const year = String(value.getFullYear())
+  const wall = plantClock(value)
+  const year = String(wall.getUTCFullYear())
 
-  return `${two(value.getDate())}/${two(value.getMonth() + 1)}/${short ? year.slice(2) : year}`
+  return `${two(wall.getUTCDate())}/${two(wall.getUTCMonth() + 1)}/${short ? year.slice(2) : year}`
 }
 
 /** "04:49:46 20-Nov-2026", the way the IN and OUT lines read. */
 function weighedAt(value: Date | null) {
   if (!value) return ''
 
-  const time = `${two(value.getHours())}:${two(value.getMinutes())}:${two(value.getSeconds())}`
+  const wall = plantClock(value)
 
-  return `${time} ${two(value.getDate())}-${MONTHS[value.getMonth()]}-${value.getFullYear()}`
+  return `${hms(wall)} ${two(wall.getUTCDate())}-${MONTHS[wall.getUTCMonth()]}-${wall.getUTCFullYear()}`
 }
 
 function printedAt(value: Date) {
-  return `${dmy(value)} ${two(value.getHours())}:${two(value.getMinutes())}:${two(value.getSeconds())}`
+  return `${dmy(value)} ${hms(plantClock(value))}`
 }
 
 export function ticketText(ticket: TicketData) {

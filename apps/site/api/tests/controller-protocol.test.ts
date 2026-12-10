@@ -105,6 +105,15 @@ describe('barrier auto-close', () => {
     expect(barrier.state).toBe('CLOSED_IDLE')
   })
 
+  it('toggles the traffic light only when the barrier was closed', () => {
+    const barrier = new BarrierAutoClose(
+      parseGateConfig('{"traffic_mode":"toggle","traffic_toggle_cmd":"OPEN3"}'),
+    )
+
+    expect(sends(barrier.noteOpened(0))).toEqual(['OPEN3'])
+    expect(sends(barrier.noteOpened(1_000))).toEqual([])
+  })
+
   it('reopens when an input turns on while closing', () => {
     const barrier = new BarrierAutoClose(gate)
 

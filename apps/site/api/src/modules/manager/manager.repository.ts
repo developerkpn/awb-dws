@@ -1,3 +1,4 @@
+import { MobileApiError } from '../../lib/mobile-response'
 import { prisma } from '../../config/prisma'
 import { TERMINAL_STATUSES } from '../../lib/flow-helpers'
 import type { Prisma } from '../../generated/prisma/client'
@@ -301,15 +302,21 @@ export default {
     })
   },
 
-  updateManagerCheck(
+  /** Decides a check only while it is still PENDING; false means another approval won. */
+  async decidePendingManagerCheck(
     checkId: string,
-    data: Prisma.ManagerCheckUpdateInput,
+    data: Prisma.ManagerCheckUncheckedUpdateManyInput,
     tx: Prisma.TransactionClient,
   ) {
-    return tx.managerCheck.update({
-      where: { id: checkId },
+    const { count } = await tx.managerCheck.updateMany({
+      where: {
+        id: checkId,
+        checkStatus: 'PENDING',
+      },
       data,
     })
+
+    return count === 1
   },
 
   freeRfidCard(cardNumber: string, updatedBy: string, tx: Prisma.TransactionClient) {
@@ -490,15 +497,21 @@ export default {
     return matched?.flow?.isActive ? matched.flow : null
   },
 
-  updateReadoptRequest(
+  /** Decides the request only while it is still PENDING, so two managers cannot both apply it. */
+  async updateReadoptRequest(
     requestId: string,
-    data: Prisma.ReadoptRequestUpdateInput,
+    data: Prisma.ReadoptRequestUncheckedUpdateManyInput,
     tx: Prisma.TransactionClient = prisma as unknown as Prisma.TransactionClient,
   ) {
-    return tx.readoptRequest.update({
-      where: { id: requestId },
+    const { count } = await tx.readoptRequest.updateMany({
+      where: {
+        id: requestId,
+        status: 'PENDING',
+      },
       data,
     })
+
+    if (count === 0) throw new MobileApiError('Pengajuan ini sudah diputuskan.', 422)
   },
 
   findCancelRequests(status?: string) {
@@ -547,15 +560,21 @@ export default {
     })
   },
 
-  updateCancelRequest(
+  /** Decides the request only while it is still PENDING, so two managers cannot both apply it. */
+  async updateCancelRequest(
     requestId: string,
-    data: Prisma.CancelRequestUpdateInput,
+    data: Prisma.CancelRequestUncheckedUpdateManyInput,
     tx: Prisma.TransactionClient = prisma as unknown as Prisma.TransactionClient,
   ) {
-    return tx.cancelRequest.update({
-      where: { id: requestId },
+    const { count } = await tx.cancelRequest.updateMany({
+      where: {
+        id: requestId,
+        status: 'PENDING',
+      },
       data,
     })
+
+    if (count === 0) throw new MobileApiError('Pengajuan ini sudah diputuskan.', 422)
   },
 
   findActiveOtherRegistrationWithCard(

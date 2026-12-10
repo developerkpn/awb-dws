@@ -193,6 +193,42 @@ export default {
     return db.stagePhoto.create({ data })
   },
 
+  async hasOpenWeighing(registrationId: string, db: SiteDbClient = prisma) {
+    return (
+      (await db.weighing.count({
+        where: {
+          registrationId,
+          status: 'OPEN',
+        },
+      })) > 0
+    )
+  },
+
+  cancelOpenWeighing(registrationId: string, db: SiteDbClient = prisma) {
+    return db.weighing.updateMany({
+      where: {
+        registrationId,
+        status: 'OPEN',
+      },
+      data: { status: 'CANCELLED' },
+    })
+  },
+
+  /** Bumps updated_at only if nobody changed the registration since it was checked; 0 means a race. */
+  async claimRegistration(registrationId: string, checkedAt: Date, db: SiteDbClient = prisma) {
+    const { count } = await db.registration.updateMany({
+      where: {
+        id: registrationId,
+        updatedAt: checkedAt,
+      },
+      data: {
+        updatedAt: new Date(),
+      },
+    })
+
+    return count === 1
+  },
+
   updateRegistration(
     registrationId: string,
     data: Prisma.RegistrationUpdateInput | Prisma.RegistrationUncheckedUpdateInput,

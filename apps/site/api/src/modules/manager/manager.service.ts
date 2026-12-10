@@ -14,7 +14,7 @@ import {
   toTcsStatus,
 } from '../../lib/flow-helpers'
 import { allowedStagesForManager, assertManagerUser } from '../../lib/manager-scope'
-import { isValidPhotoSignature, signedPhotoUrl } from '../../lib/photo-url'
+import { SAFE_PHOTO_PREFIX, isValidPhotoSignature, signedPhotoUrl } from '../../lib/photo-url'
 import {
   millReportRangeUtc,
   MobileApiError,
@@ -24,9 +24,10 @@ import {
 } from '../../lib/mobile-response'
 import { computeTankTonnageRows } from '../../lib/tank-tonnage'
 import stageRepository from '../stage/stage.repository'
-import { progressAfterStageApproval } from '../stage/stage.service'
+import { progressAfterStageApproval, routeRejectedRegistration } from '../stage/stage.service'
 import managerRepository from './manager.repository'
 import type { ManagerAttentionFlags, MobileAuthUser } from '../../types/tcs'
+import { reportDayStart } from '../../lib/plant-time'
 
 const MAX_LIST_ROWS = 300
 
@@ -870,10 +871,14 @@ export default {
       throw new MobileApiError('Photo not found', 404)
     }
 
-    const match = /^data:(image\/[\w.+-]+);base64,/.exec(photo.photoData)
+    const match = SAFE_PHOTO_PREFIX.exec(photo.photoData)
+
+    if (!match && photo.photoData.startsWith('data:')) {
+      throw new MobileApiError('Unsupported photo type', 415)
+    }
 
     return {
-      contentType: match?.[1] ?? 'image/jpeg',
+      contentType: !match || match[1] === 'jpg' ? 'image/jpeg' : `image/${match[1]}`,
       bytes: Buffer.from(photo.photoData.slice(match?.[0].length ?? 0), 'base64'),
     }
   },
@@ -926,7 +931,7 @@ export default {
     const now = new Date()
 
     const updatedReg = await stageRepository.runInTransaction(async (tx) => {
-      await managerRepository.updateManagerCheck(
+      const decided = await managerRepository.decidePendingManagerCheck(
         check.id,
         {
           checkStatus: decision === 'approve' ? 'APPROVE' : 'REJECT',
@@ -941,10 +946,18 @@ export default {
         tx,
       )
 
+      if (!decided) {
+        throw new MobileApiError('This check has already been decided.', 422)
+      }
+
       const reg = await stageRepository.findRegistrationWithFlow(check.registrationId, tx)
 
       if (!reg) {
         throw new MobileApiError('Registration not found.', 404)
+      }
+
+      if (!(await stageRepository.claimRegistration(reg.id, reg.updatedAt, tx))) {
+        throw new MobileApiError('Data truk baru saja berubah. Muat ulang lalu coba lagi.', 409)
       }
 
       if (decision === 'approve') {
@@ -967,6 +980,10 @@ export default {
         )
 
         return stageRepository.findRegistrationWithFlow(reg.id, tx)
+      }
+
+      if (await stageRepository.hasOpenWeighing(reg.id, tx)) {
+        return routeRejectedRegistration(reg, tx)
       }
 
       await stageRepository.updateRegistration(
@@ -1037,6 +1054,10 @@ export default {
     const now = new Date()
 
     const resultReg = await stageRepository.runInTransaction(async (tx) => {
+      if (!(await stageRepository.claimRegistration(reg.id, reg.updatedAt, tx))) {
+        throw new MobileApiError('Data truk baru saja berubah. Muat ulang lalu coba lagi.', 409)
+      }
+
       if (currentStage && ['wb_in', 'wb_out'].includes(currentStage.stageCode)) {
         const gateType = currentStage.stageCode === 'wb_out' ? 'OUT' : 'IN'
 
@@ -1049,6 +1070,12 @@ export default {
           cleanNotes,
           tx,
         )
+      }
+
+      if (decision === 'reject' && (await stageRepository.hasOpenWeighing(reg.id, tx))) {
+        await stageRepository.updateRegistration(reg.id, { cctvOverrideNotes: cleanNotes }, tx)
+
+        return routeRejectedRegistration(reg, tx)
       }
 
       if (decision === 'reject') {
@@ -1320,6 +1347,10 @@ export default {
     const nextCommodityCode = row.toCommodityCode ?? firstDo?.commodityCode ?? null
 
     await stageRepository.runInTransaction(async (tx) => {
+      if (!(await stageRepository.claimRegistration(reg.id, reg.updatedAt, tx))) {
+        throw new MobileApiError('Data truk baru saja berubah. Muat ulang lalu coba lagi.', 409)
+      }
+
       await stageRepository.updateRegistration(
         reg.id,
         {
@@ -1453,6 +1484,10 @@ export default {
     }
 
     await stageRepository.runInTransaction(async (tx) => {
+      if (!(await stageRepository.claimRegistration(reg.id, reg.updatedAt, tx))) {
+        throw new MobileApiError('Data truk baru saja berubah. Muat ulang lalu coba lagi.', 409)
+      }
+
       await managerRepository.updateCancelRequest(
         row.id,
         {
@@ -1478,6 +1513,8 @@ export default {
           await managerRepository.freeRfidCard(reg.cardNumber, manager, tx)
         }
       }
+
+      await stageRepository.cancelOpenWeighing(reg.id, tx)
 
       await stageRepository.updateRegistration(
         reg.id,
@@ -1694,7 +1731,7 @@ export default {
     return {
       date_from: window.dateFrom,
       date_to: window.dateTo,
-      cutoff_hour: query.cutoff_hour ?? 7,
+      cutoff_hour: query.cutoff_hour ?? reportDayStart().hour,
       summary: {
         total_tickets: records.length,
         completed_count: records.filter((r) => r.status === 'COMPLETED').length,
