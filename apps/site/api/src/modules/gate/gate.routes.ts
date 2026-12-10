@@ -11,8 +11,35 @@ const controllerId = z.coerce.number().int().positive()
 
 /** Readers post from their own IP, so the caller's address names the controller. */
 router.post('/tap', async (req, res) => {
-  const { card_no: cardNumber } = gateTapInput.parse(req.body)
-  const result = await service.tapOverHttp(clientIp(req), cardNumber)
+  const { card_no: cardNumber, reader } = gateTapInput.parse(req.body)
+  const tapped = await service.tapOverHttp(clientIp(req), cardNumber, reader)
+
+  if ('lane' in tapped) {
+    const { lane, controller } = tapped
+
+    const body: GateTapResponse = {
+      success: lane.ok,
+      message: lane.message,
+      outcome: lane.ok ? 'recorded' : 'rejected',
+      command: lane.command ?? null,
+      data: {
+        card_no: cardNumber,
+        controller_ip: controller.host,
+        wb_usage: controller.usage,
+        wb_side: controller.wbSide,
+        registration_id: lane.registrationId ?? null,
+        stage_code: null,
+        lane_phase: lane.phase,
+        weighing_number: lane.weighingNumber ?? null,
+      },
+    }
+
+    res.status(body.success ? 200 : 403).json(body)
+
+    return
+  }
+
+  const result = tapped.gate
 
   const body: GateTapResponse = {
     success: result.outcome !== 'rejected',

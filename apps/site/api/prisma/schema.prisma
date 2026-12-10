@@ -1072,3 +1072,21 @@ model ControllerEvent {
   @@index([controllerIp, controllerPort, occurredAt])
   @@map("awb_controller_event")
 }
+
+/// Unmanned weighbridge lane: one row per weighbridge. A session (tap 1 to tap 2) locks the lane for one card.
+model WbLane {
+  lane           String    @id @db.NVarChar(20)
+  phase          String    @default("IDLE") @db.NVarChar(30)
+  registrationId String?   @map("registration_id") @db.NVarChar(36)
+  cardNumber     String?   @map("card_number") @db.NVarChar(40)
+  step           String?   @db.NVarChar(10)
+  tap1At         DateTime? @map("tap1_at")
+  expiresAt      DateTime? @map("expires_at")
+  weighingNumber String?   @map("weighing_number") @db.NVarChar(20)
+  weightKg       Decimal?  @map("weight_kg") @db.Decimal(12, 3)
+  netKg          Decimal?  @map("net_kg") @db.Decimal(12, 3)
+  message        String?   @db.NVarChar(500)
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@map("awb_wb_lane")
+}

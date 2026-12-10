@@ -1,5 +1,6 @@
 import type { z } from 'zod'
 import type { gateConfigSchema } from '../config/controllers'
+import type { LaneTapResult } from './lane'
 
 export type GateConfig = z.infer<typeof gateConfigSchema>
 
@@ -57,7 +58,7 @@ export type GateTapInput = {
   controllers: ControllerBoard
   cardNumber: string
   source: TapSource
-  /** Reader number of the tap (`:W<n>`); null when the tap came over HTTP. */
+  /** Reader number of the tap (`:W<n>`); null when an HTTP tap names none. */
   reader: number | null
   /** Opens the given WB row's barrier; without one, the board's first WB row. */
   open: (controller?: ControllerConfig) => GateCommandResult
@@ -65,7 +66,16 @@ export type GateTapInput = {
 
 export type GateHandlers = {
   onTap: (input: GateTapInput) => Promise<GateTapResult>
+  onKioskTap: (input: KioskTapInput) => Promise<LaneTapResult>
   onEvent: (input: { controller: ControllerConfig; eventType: string; detail?: string }) => void
+}
+
+/** A tap on the kiosk reader (`kiosk_reader` of a WB controller) belongs to the lane session, not the gate. */
+export type KioskTapInput = {
+  controller: ControllerConfig
+  cardNumber: string
+  /** Opens this board's barrier; used to release the truck when no `exit_controller_id` is set. */
+  open: () => GateCommandResult
 }
 
 export type GateCommandResult = 'sent' | 'not_connected' | 'not_found' | 'not_applicable'

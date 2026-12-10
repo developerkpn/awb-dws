@@ -1,13 +1,17 @@
 import { CustomError } from '@awb/server-core'
 import { loadControllers } from '../../config/controllers'
 import { requestOpen, requestSiren, stationAt } from '../../devices'
+import laneService from '../weighbridge/lane.service'
 import repository from './gate.repository'
 import type {
   ControllerConfig,
+  GateCommandResult,
   GateHandlers,
   GateTapInput,
   GateTapResult,
+  KioskTapInput,
 } from '../../types/controller'
+import type { LaneTapResult } from '../../types/lane'
 import { stageCodesForStation } from '../../lib/flow-helpers'
 
 const PRE_WB_USAGE = 'PRE_WB'
@@ -148,6 +152,23 @@ async function handleTap({
   })
 }
 
+/** Kiosk reader of a WB lane: the tap goes to the lane session; the truck leaves by `exit_controller_id` if set. */
+function handleKioskTap({ controller, cardNumber, open }: KioskTapInput): Promise<LaneTapResult> {
+  const exitId = controller.gate.exitControllerId
+  const release = (): GateCommandResult => (exitId ? requestOpen(exitId) : open())
+
+  return laneService.tap({
+    lane: controller.usage ?? '',
+    cardNumber,
+    release,
+  })
+}
+
+const kioskAt = (controllers: ControllerConfig[], reader: number) =>
+  controllers.find(
+    (c) => c.isWbController && c.usage?.startsWith('WB') && c.gate.kioskReader === reader,
+  )
+
 function recordEvent({ controller, eventType, detail }: Parameters<GateHandlers['onEvent']>[0]) {
   console.log(
     `[controller ${controller.host}:${controller.port}] ${eventType}${detail ? `: ${detail}` : ''}`,
@@ -165,27 +186,55 @@ function recordEvent({ controller, eventType, detail }: Parameters<GateHandlers[
 
 export const gateHandlers: GateHandlers = {
   onTap: handleTap,
+  onKioskTap: handleKioskTap,
   onEvent: recordEvent,
 }
 
 export default {
   /** POST /gate/tap: the controller is the caller's IP; a running board also sends the open itself. */
-  async tapOverHttp(ip: string, cardNumber: string): Promise<GateTapResult> {
+  async tapOverHttp(
+    ip: string,
+    cardNumber: string,
+    reader?: number,
+  ): Promise<{ gate: GateTapResult } | { lane: LaneTapResult; controller: ControllerConfig }> {
     const station = stationAt(ip)
 
-    if (station) return station.handleTap(cardNumber, 'gate_api')
-
-    const [first, ...rest] = (await loadControllers()).filter((c) => c.host === ip)
+    const [first, ...rest] =
+      station?.controllers ?? (await loadControllers()).filter((c) => c.host === ip)
 
     if (!first) throw new CustomError(`Unknown controller IP: ${ip}`, 403)
 
-    return handleTap({
-      controllers: [first, ...rest],
-      cardNumber,
-      source: 'gate_api',
-      reader: null,
-      open: () => 'not_connected',
-    })
+    const kiosk = reader === undefined ? undefined : kioskAt([first, ...rest], reader)
+
+    if (kiosk) {
+      const lane = station
+        ? await station.handleKioskTap(kiosk, cardNumber)
+        : await handleKioskTap({
+            controller: kiosk,
+            cardNumber,
+            open: () => 'not_connected',
+          })
+
+      return {
+        lane,
+        controller: kiosk,
+      }
+    }
+
+    if (station)
+      return {
+        gate: await station.handleTap(cardNumber, 'gate_api', reader ?? null),
+      }
+
+    return {
+      gate: await handleTap({
+        controllers: [first, ...rest],
+        cardNumber,
+        source: 'gate_api',
+        reader: reader ?? null,
+        open: () => 'not_connected',
+      }),
+    }
   },
 
   open(controllerId: number) {

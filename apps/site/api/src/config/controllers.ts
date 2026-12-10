@@ -24,6 +24,8 @@ export const gateConfigSchema = z
     max_open_seconds: whole(120),
     alert_repeat_seconds: whole(60),
     reader: z.coerce.number().int().min(1).max(9).nullable().catch(null),
+    kiosk_reader: z.coerce.number().int().min(1).max(9).nullable().catch(null),
+    exit_controller_id: z.coerce.number().int().positive().nullable().catch(null),
   })
   .transform((c) => ({
     terminator: c.terminator,
@@ -44,6 +46,8 @@ export const gateConfigSchema = z
     maxOpenSeconds: c.max_open_seconds,
     alertRepeatSeconds: c.alert_repeat_seconds,
     reader: c.reader,
+    kioskReader: c.kiosk_reader,
+    exitControllerId: c.exit_controller_id,
   }))
 
 export function parseGateConfig(raw: string | null): ControllerConfig['gate'] {

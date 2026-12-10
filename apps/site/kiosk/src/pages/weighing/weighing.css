@@ -1,0 +1,100 @@
+.kiosk {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-height: 80vh;
+  font-size: 1.4rem;
+}
+
+.kiosk-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 1.6rem;
+}
+
+.kiosk-online {
+  color: var(--ui-success);
+  font-size: 1rem;
+}
+
+.kiosk-offline {
+  color: var(--ui-danger);
+  font-size: 1rem;
+}
+
+.kiosk-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 2rem;
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  background: var(--ui-surface);
+  text-align: center;
+}
+
+.kiosk-title {
+  margin: 0;
+  font-size: 2.6rem;
+  font-weight: 700;
+}
+
+.kiosk-big {
+  margin: 0;
+  font-size: 4rem;
+  font-weight: 700;
+}
+
+.kiosk-message {
+  font-weight: 600;
+}
+
+.kiosk-muted {
+  color: var(--ui-muted);
+}
+
+.kiosk-truck {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.4rem 1.5rem;
+  margin: 0;
+  text-align: left;
+}
+
+.kiosk-truck dt {
+  color: var(--ui-muted);
+}
+
+.kiosk-truck dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.kiosk-weight {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 3rem;
+  font-weight: 700;
+  color: var(--ui-muted);
+}
+
+.kiosk-weight.is-stable {
+  color: var(--ui-text);
+}
+
+.kiosk-weight small {
+  font-size: 1rem;
+}
+
+.kiosk-success {
+  border-color: var(--ui-success);
+  background: var(--ui-success-bg);
+}
+
+.kiosk-fault {
+  border-color: var(--ui-danger);
+  background: var(--ui-danger-bg);
+}

@@ -613,12 +613,14 @@ export default {
     data: WeighingFirstData,
     operatorId: string,
     pcIp: string,
+    /** The unmanned lane that captured the weight from its indicator; the console leaves it out. */
+    kioskLane?: string,
   ): Promise<WeighingSaved> {
     const row = await weighable(registrationId, 'FIRST')
 
     if (row.weighing) throw new CustomError(`${row.number} already has its first weight`, 409)
 
-    const weighbridge = await weighbridgeOrFail(pcIp)
+    const weighbridge = kioskLane ?? (await weighbridgeOrFail(pcIp))
 
     singleDoOrFail(row)
 
@@ -641,6 +643,7 @@ export default {
           count: tares.records.length,
         },
         operatorId,
+        isManual: !kioskLane,
       })
       .catch((error: unknown) => stillThere(error, row))
 
@@ -663,6 +666,8 @@ export default {
     data: WeighingSecondData,
     operatorId: string,
     pcIp: string,
+    /** The unmanned lane that captured the weight from its indicator; the console leaves it out. */
+    kioskLane?: string,
   ): Promise<WeighingSaved> {
     const row = await weighable(registrationId, 'SECOND')
     const weighing = row.weighing
@@ -670,7 +675,7 @@ export default {
     if (!weighing || weighing.status !== 'OPEN')
       throw new CustomError(`${row.number} has no first weight to complete`, 409)
 
-    const weighbridge = await weighbridgeOrFail(pcIp)
+    const weighbridge = kioskLane ?? (await weighbridgeOrFail(pcIp))
 
     const errors: Record<string, string[]> = {}
     const fail = (field: string, message: string) => (errors[field] ??= []).push(message)
@@ -740,6 +745,7 @@ export default {
         weighbridge,
         weightKg: second,
         operatorId,
+        isManual: !kioskLane,
         qualities: data.qualities.map((quality) => ({
           id: qualityRows.get(quality.code)?.id ?? '',
           factoryValue: quality.factoryValue,

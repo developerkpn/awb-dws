@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { WbSessionPhase } from '../realtime/lane-event'
 
 /** A card tap posted by a controller or reader over HTTP; the controller is the caller's IP. */
 export const gateTapInput = z.object({
@@ -6,6 +7,8 @@ export const gateTapInput = z.object({
     .string()
     .trim()
     .regex(/^\d{1,40}$/),
+  /** Reader number on the controller (`:W<n>`); picks the side (`gate_config.reader`) or the lane's kiosk reader. */
+  reader: z.coerce.number().int().min(1).max(9).optional(),
 })
 export type GateTapInput = z.input<typeof gateTapInput>
 
@@ -29,5 +32,8 @@ export interface GateTapResponse {
     wb_side: string | null
     registration_id: string | null
     stage_code: string | null
+    /** Set for a kiosk tap: the lane session phase after it. */
+    lane_phase?: WbSessionPhase
+    weighing_number?: string | null
   }
 }

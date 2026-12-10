@@ -44,6 +44,8 @@ export interface FirstWeightSave {
     kg: Prisma.Decimal | null
     count: number
   }
+  /** False when the weight came from the indicator (unmanned kiosk). */
+  isManual: boolean
 }
 
 export interface SecondWeightSave extends Omit<FirstWeightSave, 'numberPrefix' | 'averageTare'> {
