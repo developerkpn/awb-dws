@@ -35,12 +35,12 @@ export const environmentSchema = z
       .trim()
       .regex(/^[A-Z0-9]{1,4}$/)
       .default('EU'),
+    SITE_COMPANY_NAME: z.string().trim().min(1).max(150).default('PT ENERGI UNGGUL PERSADA'),
     SITE_LOCATION_CODE: z
       .string()
       .trim()
       .regex(/^[A-Z0-9]{1,4}$/)
       .default('K1'),
-    SITE_COMPANY_NAME: z.string().trim().max(100).default(''),
     SITE_COMPANY_ADDRESS: z.string().trim().max(300).default(''),
     SITE_BONDED_ZONE: z.enum(['true', 'false']).default('false'),
     SITE_WEIGHBRIDGES: z
@@ -53,6 +53,8 @@ export const environmentSchema = z
       .trim()
       .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
       .default('07:00'),
+    SITE_LOCATION_NAME: z.string().trim().max(150).default('KIJING (CPO, POME)'),
+    SITE_ADDRESS: z.string().trim().max(250).default('JL. Ahmad Yani Kijing - Kalimantan Barat'),
     MASTER_PULL_ENABLED: z.enum(['true', 'false']).default('false'),
     MASTER_PULL_INTERVAL_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
     REGISTRATION_QUEUE_TICKET: queueTicketMode.default('optional'),

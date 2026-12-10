@@ -16,6 +16,8 @@ const PAGE_TITLES: Record<string, string> = {
   '/masters': 'Data master',
   '/weighbridge': 'Weighbridge',
   '/tcs': 'TCS',
+  '/reports/weighing-list': 'Weighing list',
+  '/reports': 'Reports',
   '/dashboard': 'Dashboard',
   '/admin': 'Admin',
 }

@@ -14,6 +14,13 @@ const Weighbridge = lazy(() => import('@/pages/weighbridge/listWeighbridge'))
 const WeighTruck = lazy(() => import('@/pages/weighbridge/weighTruck'))
 const WeighTicket = lazy(() => import('@/pages/weighbridge/weighTicket'))
 const Tcs = lazy(() => import('@/pages/tcs/listTcs'))
+const OverviewReport = lazy(() => import('@/pages/report/overviewReport'))
+const WeighingListReport = lazy(() => import('@/pages/report/weighingList'))
+const La1Report = lazy(() => import('@/pages/report/la1'))
+const GoodsReport = lazy(() => import('@/pages/report/goods'))
+const OutstandingDoReport = lazy(() => import('@/pages/report/outstandingDo'))
+const QcReport = lazy(() => import('@/pages/report/qc'))
+const DriverBlacklistReport = lazy(() => import('@/pages/report/driverBlacklist'))
 const Dashboard = lazy(() => import('@/pages/dashboard'))
 const Admin = lazy(() => import('@/pages/admin'))
 const NotFound = lazy(() => import('@/pages/notFound'))
@@ -37,6 +44,13 @@ export default function App() {
             <Route path="/weighbridge/:registrationId" element={<WeighTruck />} />
             <Route path="/weighbridge/:registrationId/ticket" element={<WeighTicket />} />
             <Route path="/tcs" element={<Tcs />} />
+            <Route path="/reports" element={<OverviewReport />} />
+            <Route path="/reports/weighing-list" element={<WeighingListReport />} />
+            <Route path="/reports/la1" element={<La1Report />} />
+            <Route path="/reports/goods" element={<GoodsReport />} />
+            <Route path="/reports/outstanding-do" element={<OutstandingDoReport />} />
+            <Route path="/reports/qc" element={<QcReport />} />
+            <Route path="/reports/driver-blacklist" element={<DriverBlacklistReport />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="*" element={<NotFound />} />
