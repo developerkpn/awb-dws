@@ -77,6 +77,7 @@ export function wbTruck(row: SapRow): VehicleInput | null {
 
   return {
     plateNumber,
+    plateType: code(row.Tipe),
     transporterCode,
     transporterName: transporterCode ? text(row.Transporter_Name) : null,
     tankerNumber: code(row.Tanker_No),
@@ -91,6 +92,8 @@ export function wbDriver(row: SapRow): DriverInput | null {
 
   if (!licenseNumber) return null
 
+  const isBlacklisted = flag(row.Black_List)
+
   return {
     licenseNumber,
     name: text(row.Name) ?? licenseNumber,
@@ -99,7 +102,9 @@ export function wbDriver(row: SapRow): DriverInput | null {
     birthPlace: text(row.Birth_Place),
     birthDate: date(row.Birth_Date),
     truckNumber: plate(row.Truck_Number),
-    isBlacklisted: flag(row.Black_List),
+    isBlacklisted,
+    blacklistReason: isBlacklisted ? text(row.Reason) : null,
+    blacklistedAt: isBlacklisted ? date(row.Change_Date) : null,
   }
 }
 
@@ -166,6 +171,8 @@ export function wbContract(row: SapRow, specs: SapRow[] = []): ContractInput | n
     incoterm: code(row.Franco),
     soNumber: text(row.SO),
     soItem: text(row.SO_Item),
+    poNumber: text(row.PO),
+    poItem: text(row.PO_Item),
     stoNumber: text(row.STO),
     isClosed: code(row.closed) === 'X',
     closedAt: date(row.closed_date),

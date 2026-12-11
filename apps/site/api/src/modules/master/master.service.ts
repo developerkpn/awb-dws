@@ -67,6 +67,7 @@ function present(
     case 'vehicle':
       return listed.rows.map((row): MasterRowByKind['vehicle'] => ({
         plateNumber: row.plateNumber,
+        plateType: row.plateType,
         transporterCode: row.transporterCode,
         transporterName: row.transporterName,
         tankerNumber: row.tankerNumber,
@@ -127,6 +128,8 @@ function present(
         tolerancePercent: decimal(row.tolerancePercent),
         soNumber: row.soNumber,
         soItem: row.soItem,
+        poNumber: row.poNumber,
+        poItem: row.poItem,
         stoNumber: row.stoNumber,
         isClosed: row.isClosed,
         qualities: row.qualities.map((spec) => ({

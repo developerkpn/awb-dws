@@ -19,6 +19,7 @@ export interface MasterPage<K extends MasterKind> {
 
 export interface VehicleInput {
   plateNumber: string
+  plateType?: string | null
   transporterCode?: string | null
   transporterName?: string | null
   tankerNumber?: string | null
@@ -36,6 +37,8 @@ export interface DriverInput {
   birthDate?: Date | null
   truckNumber?: string | null
   isBlacklisted?: boolean
+  blacklistReason?: string | null
+  blacklistedAt?: Date | null
 }
 
 export interface TransporterInput {
@@ -77,6 +80,8 @@ export interface ContractInput {
   incoterm?: string | null
   soNumber?: string | null
   soItem?: string | null
+  poNumber?: string | null
+  poItem?: string | null
   stoNumber?: string | null
   isClosed?: boolean
   closedAt?: Date | null

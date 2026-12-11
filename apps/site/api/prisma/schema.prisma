@@ -43,6 +43,7 @@ model Driver {
 model Vehicle {
   id              String    @id @default(uuid(7))
   plateNumber     String    @map("plate_number") @db.NVarChar(30)
+  plateType       String?   @map("plate_type") @db.NVarChar(5)
   transporterId   String?   @map("transporter_id") @db.NVarChar(50)
   transporterName String?   @map("transporter_name") @db.NVarChar(150)
   transporterCode String?   @map("transporter_code") @db.NVarChar(50)
@@ -510,6 +511,8 @@ model Contract {
   incoterm         String?   @db.NVarChar(3)
   soNumber         String?   @map("so_number") @db.NVarChar(20)
   soItem           String?   @map("so_item") @db.NVarChar(10)
+  poNumber         String?   @map("po_number") @db.NVarChar(30)
+  poItem           String?   @map("po_item") @db.NVarChar(10)
   stoNumber        String?   @map("sto_number") @db.NVarChar(20)
   isClosed         Boolean   @default(false) @map("is_closed")
   closedAt         DateTime? @map("closed_at")

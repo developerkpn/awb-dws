@@ -43,6 +43,7 @@ export interface MasterPullStatus {
 
 export interface VehicleMaster {
   plateNumber: string
+  plateType: string | null
   transporterCode: string | null
   transporterName: string | null
   tankerNumber: string | null
@@ -153,6 +154,8 @@ export interface ContractMaster {
   tolerancePercent: string | null
   soNumber: string | null
   soItem: string | null
+  poNumber: string | null
+  poItem: string | null
   stoNumber: string | null
   isClosed: boolean
   qualities: ContractQuality[]
