@@ -351,7 +351,7 @@ export default function OutstandingDoReport() {
         <>
           <div className="no-print">
             <PageHeader
-              title="Laporan Sisa Kuantiti WB DO"
+              title="Outstanding DO"
               subtitle="Report Outstanding DO/Contract (Good Receive / Good Issue)."
             />
           </div>

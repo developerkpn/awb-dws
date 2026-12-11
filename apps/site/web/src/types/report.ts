@@ -21,7 +21,6 @@ export type WeighingOptionKey =
   | 'stoNumber'
   | 'poNumber'
   | 'soNumber'
-  | 'oneDoSto'
   | 'commodityConversion'
   | 'otherPartyRef'
   | 'qStandard'
@@ -145,7 +144,6 @@ export type GoodsOptionKey =
   | 'differentHour'
   | 'sealNumber'
   | 'returnKg'
-  | 'oneDoSto'
   | 'transporter'
   | 'transporterName'
   | 'relation'
@@ -217,7 +215,7 @@ export interface DailyCommodityGroup {
 export interface GoodsColumn {
   key: string
   label: string
-  group?: 'time' | 'weight'
+  group?: 'time' | 'weight' | 'pabrik'
   align?: 'right'
   visible: (selected: Set<GoodsOptionKey>, reportType: GoodsReportType) => boolean
   value: (row: GoodsReportRow) => string

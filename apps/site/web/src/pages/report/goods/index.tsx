@@ -56,7 +56,7 @@ const INITIAL: GoodsFormState = {
   includeOpen: false,
 }
 
-/** 51 column checkboxes for "Laporan Barang WB Sistem" (columns unused at K1 omitted). */
+/** 50 column checkboxes for "Laporan Barang WB Sistem" (columns unused at K1 omitted). */
 const GOODS_OPTIONS: GoodsOption[] = [
   {
     key: 'doSoNumber',
@@ -101,12 +101,6 @@ const GOODS_OPTIONS: GoodsOption[] = [
   {
     key: 'returnKg',
     label: 'Return in KG',
-    defaultChecked: false,
-  },
-
-  {
-    key: 'oneDoSto',
-    label: '1xDO STO',
     defaultChecked: false,
   },
   {
@@ -340,440 +334,436 @@ const sumField = (rows: GoodsReportRow[], pick: (r: GoodsReportRow) => string | 
   return any ? formatKg(String(total)) : ''
 }
 
-const COLUMNS: GoodsColumn[] = [
-  {
-    key: 'reportDate',
-    label: 'Date',
-    visible: () => true,
-    value: (r) => formatReportDate(r.reportDate),
-  },
-  {
-    key: 'referenceNumber',
-    label: 'Ref No',
-    visible: () => true,
-    value: (r) => r.referenceNumber,
-  },
-  {
-    key: 'transactionCode',
-    label: 'Tx.',
-    visible: () => true,
-    value: (r) => r.transactionCode,
-  },
-  {
-    key: 'direction',
-    label: 'Outbound/Inbound',
-    visible: has('direction'),
-    value: (r) => (r.direction === 'I' ? 'Inbound' : r.direction === 'O' ? 'Outbound' : ''),
-  },
-  {
-    key: 'doNumber',
-    label: 'DO/SO No.',
-    visible: has('doSoNumber'),
-    value: (r) => r.doNumber,
-  },
-  {
-    key: 'contractNumber',
-    label: 'Contract No.',
-    visible: has('contractNumber'),
-    value: (r) => r.contractNumber ?? '',
-  },
-  {
-    key: 'partyKg',
-    label: 'Party',
-    align: 'right',
-    visible: has('party'),
-    value: (r) => formatKg(r.partyKg),
-  },
-  {
-    key: 'weightedInKg',
-    label: 'Weighted In',
-    align: 'right',
-    visible: (s, t) =>
-      (s.has('party') || s.has('showOsUntilToday')) && (t === 'DAILY' || t === 'DO_DETAILS'),
-    value: (r) => formatKg(r.weightedInKg),
-  },
-  {
-    key: 'stoNumber',
-    label: 'No STO',
-    visible: has('stoNumber'),
-    value: (r) => r.stoNumber ?? '',
-  },
-  {
-    key: 'poNumber',
-    label: 'PO No.',
-    visible: has('poNumber'),
-    value: (r) => r.poNumber ?? '',
-  },
-  {
-    key: 'doStoNumber',
-    label: '1xDO STO',
-    visible: has('oneDoSto'),
-    value: (r) => r.doStoNumber ?? '',
-  },
-  {
-    key: 'piNumber',
-    label: 'PI / SI No',
-    visible: has('piSiNo'),
-    value: (r) => r.piNumber ?? '',
-  },
-  {
-    key: 'wbCode',
-    label: 'WB Code',
-    visible: has('wbCode'),
-    value: (r) => r.wbCode ?? '',
-  },
-  {
-    key: 'commodityCode',
-    label: 'Komoditi',
-    visible: () => true,
-    value: (r) => r.commodityCode ?? '',
-  },
-  {
-    key: 'commodityName',
-    label: 'Nama Komoditi',
-    visible: has('commodityName'),
-    value: (r) => r.commodityName ?? '',
-  },
-  {
-    key: 'relationCode',
-    label: 'Relasi',
-    visible: has('relation'),
-    value: (r) => r.relationCode ?? '',
-  },
-  {
-    key: 'relationName',
-    label: 'Nama Relasi',
-    visible: has('relationName'),
-    value: (r) => r.relationName ?? '',
-  },
-  {
-    key: 'estate',
-    label: 'Estate',
-    visible: has('estate'),
-    value: (r) => r.estate ?? '',
-  },
-  {
-    key: 'tank',
-    label: 'Tank',
-    visible: has('tank'),
-    value: (r) => r.tank ?? '',
-  },
-  {
-    key: 'qStandard',
-    label: 'Q.Standard',
-    visible: has('qStandard'),
-    value: (r) => r.qStandard ?? '',
-  },
-  {
-    key: 'transporterCode',
-    label: 'Pengangkutan',
-    visible: has('transporter'),
-    value: (r) => r.transporterCode ?? '',
-  },
-  {
-    key: 'transporterName',
-    label: 'Nama Pengangkutan',
-    visible: has('transporterName'),
-    value: (r) => r.transporterName ?? '',
-  },
-  {
-    key: 'plateNumber',
-    label: 'Nomor Truck',
-    visible: () => true,
-    value: (r) => r.plateNumber,
-  },
-  {
-    key: 'yellowPlate',
-    label: 'Yellow Plate',
-    visible: has('yellowPlate'),
-    value: () => '',
-  },
-  {
-    key: 'licenseNumber',
-    label: 'No SIM',
-    visible: has('licenseNumber'),
-    value: (r) => r.licenseNumber ?? '',
-  },
-  {
-    key: 'driverName',
-    label: 'Nama Supir',
-    visible: has('driverName'),
-    value: (r) => r.driverName ?? '',
-  },
-  {
-    key: 'time',
-    label: 'Jam 1st',
-    group: 'time',
-    visible: has('time'),
-    value: (r) => formatReportTime(r.firstWeighedAt),
-  },
-  {
-    key: 'time2',
-    label: 'Jam 2nd',
-    group: 'time',
-    visible: has('time'),
-    value: (r) => formatReportTime(r.secondWeighedAt),
-  },
-  {
-    key: 'differentHour',
-    label: 'Selisih Jam',
-    visible: has('differentHour'),
-    value: (r) => r.differentHour ?? '',
-  },
-  {
-    key: 'deliveryDateTime',
-    label: 'Tanggal/Jam Pengiriman',
-    visible: has('deliveryDateTime'),
-    value: (r) =>
-      r.vendorSentAt
-        ? `${formatReportDate(r.vendorSentAt)} ${formatReportTime(r.vendorSentAt)}`
-        : '',
-  },
-  {
-    key: 'registrationDateTime',
-    label: 'Tanggal/Jam Registrasi',
-    visible: has('registrationDateTime'),
-    value: (r) =>
-      r.registeredAt
-        ? `${formatReportDate(r.registeredAt)} ${formatReportTime(r.registeredAt)}`
-        : '',
-  },
-  {
-    key: 'registrationInOut',
-    label: 'Registration In & Out',
-    visible: has('registrationInOut'),
-    value: (r) =>
-      r.registeredAt
-        ? `${formatReportTime(r.registeredAt)} - ${formatReportTime(r.checkedOutAt)}`
-        : '',
-  },
-  {
-    key: 'otherPartyRef',
-    label: 'Other Party Ref',
-    visible: has('otherPartyRef'),
-    value: (r) => r.otherPartyReference ?? '',
-  },
-  {
-    key: 'otherPartyNetKg',
-    label: 'Qty Kebun',
-    align: 'right',
-    visible: has('otherPartyQty'),
-    value: (r) => formatKg(r.otherPartyNetKg),
-    total: (t) => formatKg(t.otherPartyNetKg),
-    sumRows: (rows) => sumField(rows, (r) => r.otherPartyNetKg),
-  },
-  {
-    key: 'factoryGrossKg',
-    label: 'Berat Kotor',
-    group: 'weight',
-    align: 'right',
-    visible: has('grossTare'),
-    value: (r) => formatKg(r.factoryGrossKg),
-    total: (t) => formatKg(t.factoryGrossKg),
-    sumRows: (rows) => sumField(rows, (r) => r.factoryGrossKg),
-  },
-  {
-    key: 'factoryTareKg',
-    label: 'Tare',
-    group: 'weight',
-    align: 'right',
-    visible: has('grossTare'),
-    value: (r) => formatKg(r.factoryTareKg),
-    total: (t) => formatKg(t.factoryTareKg),
-    sumRows: (rows) => sumField(rows, (r) => r.factoryTareKg),
-  },
-  {
-    key: 'deductionKg',
-    label: 'Potongan',
-    align: 'right',
-    visible: has('deduction'),
-    value: (r) => formatKg(r.deductionKg),
-    total: (t) => formatKg(t.deductionKg),
-    sumRows: (rows) => sumField(rows, (r) => r.deductionKg),
-  },
-  {
-    key: 'gunnyAsDeductionKg',
-    label: 'Goni sbg Potong',
-    align: 'right',
-    visible: has('gunnyAsDeduction'),
-    value: (r) => formatKg(r.gunnyAsDeductionKg),
-    sumRows: (rows) => sumField(rows, (r) => r.gunnyAsDeductionKg),
-  },
-  {
-    key: 'qualityDeductionKg',
-    label: 'Quality Deduction KG',
-    align: 'right',
-    visible: has('qualityDeductionKg'),
-    value: (r) => formatKg(r.qualityDeductionKg),
-    sumRows: (rows) => sumField(rows, (r) => r.qualityDeductionKg),
-  },
-  {
-    key: 'factoryNetKg',
-    label: 'NET',
-    group: 'weight',
-    align: 'right',
-    visible: () => true,
-    value: (r) => formatKg(r.factoryNetKg),
-    total: (t) => formatKg(t.factoryNetKg),
-    sumRows: (rows) => sumField(rows, (r) => r.factoryNetKg),
-  },
-  {
-    key: 'subTotalKg',
-    label: 'Sub',
-    align: 'right',
-    visible: (s, t) => (s.has('party') || s.has('showOsUntilToday')) && t === 'DAILY',
-    value: (r) => formatKg(r.subTotalKg),
-  },
-  {
-    key: 'uTodayKg',
-    label: 'U/ Today',
-    align: 'right',
-    visible: (s, t) =>
-      (s.has('party') || s.has('showOsUntilToday')) && (t === 'DAILY' || t === 'DO_DETAILS'),
-    value: (r) => formatKg(r.uTodayKg),
-  },
-  {
-    key: 'outstandingKg',
-    label: 'Outstanding',
-    align: 'right',
-    visible: (s, t) =>
-      (s.has('party') || s.has('showOsUntilToday')) && (t === 'DAILY' || t === 'DO_DETAILS'),
-    value: (r) => formatKg(r.outstandingKg),
-  },
-  {
-    key: 'diffKg',
-    label: 'Selisih Berat',
-    align: 'right',
-    visible: has('weightDiff'),
-    value: (r) => formatKg(r.diffKg),
-    total: (t) => formatKg(t.diffKg),
-    sumRows: (rows) => sumField(rows, (r) => r.diffKg),
-  },
-  {
-    key: 'returnKg',
-    label: 'Return in KG',
-    align: 'right',
-    visible: has('returnKg'),
-    value: (r) => formatKg(r.returnKg),
-    total: (t) => formatKg(t.returnKg),
-    sumRows: (rows) => sumField(rows, (r) => r.returnKg),
-  },
-  {
-    key: 'returnPack',
-    label: 'Return in Pack',
-    align: 'right',
-    visible: has('returnPack'),
-    value: (r) => formatKg(r.returnPack),
-    total: (t) => formatKg(t.returnPack),
-    sumRows: (rows) => sumField(rows, (r) => r.returnPack),
-  },
-  {
-    key: 'lossKg',
-    label: 'Loss in KG',
-    align: 'right',
-    visible: has('lossKg'),
-    value: (r) => formatKg(r.lossKg),
-    total: (t) => formatKg(t.lossKg),
-    sumRows: (rows) => sumField(rows, (r) => r.lossKg),
-  },
-  {
-    key: 'estateQuality',
-    label: 'Kualitas Kebun',
-    visible: has('estateQuality'),
-    value: (r) => r.estateQuality ?? '',
-  },
-  {
-    key: 'factoryQuality',
-    label: 'Kualitas Pabrik',
-    visible: has('factoryQuality'),
-    value: (r) => r.factoryQuality ?? '',
-  },
-  {
-    key: 'loadingQuantityKg',
-    label: 'Loading Quantity',
-    align: 'right',
-    visible: has('loadingQty'),
-    value: (r) => formatKg(r.loadingQuantityKg),
-  },
-  {
-    key: 'conversion',
-    label: 'Konversi Komoditi',
-    align: 'right',
-    visible: has('commodityConversion'),
-    value: (r) => {
-      const f = formatKg(r.conversionNetKg)
-
-      return f ? (r.conversionUnit ? `${f} ${r.conversionUnit}` : f) : ''
+function buildColumns(direction: 'INBOUND' | 'OUTBOUND'): GoodsColumn[] {
+  return [
+    {
+      key: 'reportDate',
+      label: direction === 'INBOUND' ? 'Tanggal Penerimaan' : 'Tanggal Pengeluaran',
+      visible: () => true,
+      value: (r) => formatReportDate(r.reportDate),
     },
-  },
-  {
-    key: 'materialStuffingKg',
-    label: 'Material Stuffing',
-    align: 'right',
-    visible: has('materialStuffing'),
-    value: (r) => formatKg(r.materialStuffingKg),
-  },
-  {
-    key: 'doSapNumber',
-    label: 'DO SAP',
-    visible: has('doSap'),
-    value: (r) => r.doSapNumber ?? '',
-  },
-  {
-    key: 'doSapItem',
-    label: 'DO SAP Item',
-    visible: has('doSapItem'),
-    value: (r) => r.doSapItem ?? '',
-  },
-  {
-    key: 'internalNumber',
-    label: 'Internal No',
-    visible: has('internalNo'),
-    value: (r) => r.internalNumber ?? '',
-  },
-  {
-    key: 'deliveryNote',
-    label: 'Delivery Note',
-    visible: has('deliveryNote'),
-    value: (r) => r.deliveryNote ?? '',
-  },
-  {
-    key: 'sealNumber',
-    label: 'Segel',
-    visible: has('sealNumber'),
-    value: (r) => r.sealNumber ?? '',
-  },
-  {
-    key: 'ticketRemark',
-    label: 'Keterangan Tiket',
-    visible: has('ticketRemark'),
-    value: (r) => r.ticketRemark ?? '',
-  },
-  {
-    key: 'reportRemark',
-    label: 'Keterangan Laporan',
-    visible: has('reportRemark'),
-    value: (r) => r.reportRemark ?? '',
-  },
-  {
-    key: 'additionalInfo',
-    label: 'Additional Info',
-    visible: has('additionalInfo'),
-    value: (r) => r.additionalInfo ?? '',
-  },
-  {
-    key: 'createdByName',
-    label: 'Create By',
-    visible: has('createdBy'),
-    value: (r) => r.createdByName ?? '',
-  },
-  {
-    key: 'changedByName',
-    label: 'Change By',
-    visible: has('changedBy'),
-    value: (r) => r.changedByName ?? '',
-  },
-]
+    {
+      key: 'deliveryDateTime',
+      label: 'Tanggal Pengiriman Vendor',
+      visible: has('deliveryDateTime'),
+      value: (r) => (r.vendorSentAt ? formatReportDate(r.vendorSentAt) : ''),
+    },
+    {
+      key: 'time',
+      label: 'Jam 1st',
+      group: 'time',
+      visible: has('time'),
+      value: (r) => formatReportTime(r.firstWeighedAt),
+    },
+    {
+      key: 'time2',
+      label: 'Jam 2nd',
+      group: 'time',
+      visible: has('time'),
+      value: (r) => formatReportTime(r.secondWeighedAt),
+    },
+    {
+      key: 'differentHour',
+      label: 'Selisih Jam',
+      visible: has('differentHour'),
+      value: (r) => r.differentHour ?? '',
+    },
+    {
+      key: 'registrationDateTime',
+      label: 'Tanggal/Jam Registrasi',
+      visible: has('registrationDateTime'),
+      value: (r) =>
+        r.registeredAt
+          ? `${formatReportDate(r.registeredAt)} ${formatReportTime(r.registeredAt)}`
+          : '',
+    },
+    {
+      key: 'registrationInOut',
+      label: 'Registration In & Out',
+      visible: has('registrationInOut'),
+      value: (r) =>
+        r.registeredAt
+          ? `${formatReportTime(r.registeredAt)} - ${formatReportTime(r.checkedOutAt)}`
+          : '',
+    },
+    {
+      key: 'referenceNumber',
+      label: 'No Ref',
+      visible: () => true,
+      value: (r) => r.referenceNumber,
+    },
+    {
+      key: 'transactionCode',
+      label: 'Tx.',
+      visible: () => true,
+      value: (r) => r.transactionCode,
+    },
+    {
+      key: 'direction',
+      label: 'Outbound/Inbound',
+      visible: has('direction'),
+      value: (r) => (r.direction === 'I' ? 'Inbound' : r.direction === 'O' ? 'Outbound' : ''),
+    },
+    {
+      key: 'commodityCode',
+      label: 'Komoditi',
+      visible: () => true,
+      value: (r) => r.commodityCode ?? '',
+    },
+    {
+      key: 'commodityName',
+      label: 'Nama Komoditi',
+      visible: has('commodityName'),
+      value: (r) => r.commodityName ?? '',
+    },
+    {
+      key: 'driverName',
+      label: 'Nama Supir',
+      visible: has('driverName'),
+      value: (r) => r.driverName ?? '',
+    },
+    {
+      key: 'licenseNumber',
+      label: 'Nomor SIM',
+      visible: has('licenseNumber'),
+      value: (r) => r.licenseNumber ?? '',
+    },
+    {
+      key: 'relationCode',
+      label: 'Kode Relasi',
+      visible: has('relation'),
+      value: (r) => r.relationCode ?? '',
+    },
+    {
+      key: 'relationName',
+      label: 'Nama Relasi',
+      visible: has('relationName'),
+      value: (r) => r.relationName ?? '',
+    },
+    {
+      key: 'estate',
+      label: 'Estate',
+      visible: has('estate'),
+      value: (r) => r.estate ?? '',
+    },
+    {
+      key: 'doNumber',
+      label: 'Nomor DO',
+      visible: has('doSoNumber'),
+      value: (r) => r.doNumber,
+    },
+    {
+      key: 'contractNumber',
+      label: 'Contract No.',
+      visible: has('contractNumber'),
+      value: (r) => r.contractNumber ?? '',
+    },
+    {
+      key: 'stoNumber',
+      label: 'No STO',
+      visible: has('stoNumber'),
+      value: (r) => r.stoNumber ?? '',
+    },
+    {
+      key: 'poNumber',
+      label: 'PO No.',
+      visible: has('poNumber'),
+      value: (r) => r.poNumber ?? '',
+    },
+    {
+      key: 'piNumber',
+      label: 'PI / SI No',
+      visible: has('piSiNo'),
+      value: (r) => r.piNumber ?? '',
+    },
+    {
+      key: 'doSapNumber',
+      label: 'DO SAP',
+      visible: has('doSap'),
+      value: (r) => r.doSapNumber ?? '',
+    },
+    {
+      key: 'doSapItem',
+      label: 'Barang DO SAP',
+      visible: has('doSapItem'),
+      value: (r) => r.doSapItem ?? '',
+    },
+    {
+      key: 'deliveryNote',
+      label: 'Delivery Note',
+      visible: has('deliveryNote'),
+      value: (r) => r.deliveryNote ?? '',
+    },
+    {
+      key: 'internalNumber',
+      label: 'Internal No',
+      visible: has('internalNo'),
+      value: (r) => r.internalNumber ?? '',
+    },
+    {
+      key: 'wbCode',
+      label: 'WB Code',
+      visible: has('wbCode'),
+      value: (r) => r.wbCode ?? '',
+    },
+    {
+      key: 'tank',
+      label: 'Tank',
+      visible: has('tank'),
+      value: (r) => r.tank ?? '',
+    },
+    {
+      key: 'qStandard',
+      label: 'Q.Standard',
+      visible: has('qStandard'),
+      value: (r) => r.qStandard ?? '',
+    },
+    {
+      key: 'transporterCode',
+      label: 'Pengangkutan',
+      visible: has('transporter'),
+      value: (r) => r.transporterCode ?? '',
+    },
+    {
+      key: 'transporterName',
+      label: 'Nama Pengangkutan',
+      visible: has('transporterName'),
+      value: (r) => r.transporterName ?? '',
+    },
+    {
+      key: 'plateNumber',
+      label: 'Nomor Truck',
+      visible: () => true,
+      value: (r) => r.plateNumber,
+    },
+    {
+      key: 'yellowPlate',
+      label: 'Yellow Plate',
+      visible: has('yellowPlate'),
+      value: (r) => (r.yellowPlate ? 'Y' : ''),
+    },
+    {
+      key: 'partyKg',
+      label: 'Party',
+      align: 'right',
+      visible: has('party'),
+      value: (r) => formatKg(r.partyKg),
+    },
+    {
+      key: 'weightedInKg',
+      label: 'Weighted In',
+      align: 'right',
+      visible: (s, t) =>
+        (s.has('party') || s.has('showOsUntilToday')) && (t === 'DAILY' || t === 'DO_DETAILS'),
+      value: (r) => formatKg(r.weightedInKg),
+    },
+    {
+      key: 'otherPartyRef',
+      label: 'Other Party Ref',
+      visible: has('otherPartyRef'),
+      value: (r) => r.otherPartyReference ?? '',
+    },
+    {
+      key: 'otherPartyNetKg',
+      label: 'Qty Kebun',
+      align: 'right',
+      visible: has('otherPartyQty'),
+      value: (r) => formatKg(r.otherPartyNetKg),
+      total: (t) => formatKg(t.otherPartyNetKg),
+      sumRows: (rows) => sumField(rows, (r) => r.otherPartyNetKg),
+    },
+    {
+      key: 'factoryGrossKg',
+      label: 'Berat Kotor',
+      group: 'weight',
+      align: 'right',
+      visible: has('grossTare'),
+      value: (r) => formatKg(r.factoryGrossKg),
+      total: (t) => formatKg(t.factoryGrossKg),
+      sumRows: (rows) => sumField(rows, (r) => r.factoryGrossKg),
+    },
+    {
+      key: 'factoryTareKg',
+      label: 'Tare',
+      group: 'weight',
+      align: 'right',
+      visible: has('grossTare'),
+      value: (r) => formatKg(r.factoryTareKg),
+      total: (t) => formatKg(t.factoryTareKg),
+      sumRows: (rows) => sumField(rows, (r) => r.factoryTareKg),
+    },
+    {
+      key: 'factoryNetKg',
+      label: 'NET',
+      group: 'weight',
+      align: 'right',
+      visible: () => true,
+      value: (r) => formatKg(r.factoryNetKg),
+      total: (t) => formatKg(t.factoryNetKg),
+      sumRows: (rows) => sumField(rows, (r) => r.factoryNetKg),
+    },
+    {
+      key: 'subTotalKg',
+      label: 'Sub',
+      group: 'pabrik',
+      align: 'right',
+      visible: (s, t) => (s.has('party') || s.has('showOsUntilToday')) && t === 'DAILY',
+      value: (r) => formatKg(r.subTotalKg),
+    },
+    {
+      key: 'uTodayKg',
+      label: 'U/ Today',
+      group: 'pabrik',
+      align: 'right',
+      visible: (s, t) =>
+        (s.has('party') || s.has('showOsUntilToday')) && (t === 'DAILY' || t === 'DO_DETAILS'),
+      value: (r) => formatKg(r.uTodayKg),
+    },
+    {
+      key: 'outstandingKg',
+      label: 'Outstanding',
+      group: 'pabrik',
+      align: 'right',
+      visible: (s, t) =>
+        (s.has('party') || s.has('showOsUntilToday')) && (t === 'DAILY' || t === 'DO_DETAILS'),
+      value: (r) => formatKg(r.outstandingKg),
+    },
+    {
+      key: 'deductionKg',
+      label: 'Potongan',
+      align: 'right',
+      visible: has('deduction'),
+      value: (r) => formatKg(r.deductionKg),
+      total: (t) => formatKg(t.deductionKg),
+      sumRows: (rows) => sumField(rows, (r) => r.deductionKg),
+    },
+    {
+      key: 'gunnyAsDeductionKg',
+      label: 'Goni sbg Potong',
+      align: 'right',
+      visible: has('gunnyAsDeduction'),
+      value: (r) => formatKg(r.gunnyAsDeductionKg),
+      sumRows: (rows) => sumField(rows, (r) => r.gunnyAsDeductionKg),
+    },
+    {
+      key: 'qualityDeductionKg',
+      label: 'Quality Deduction KG',
+      align: 'right',
+      visible: has('qualityDeductionKg'),
+      value: (r) => formatKg(r.qualityDeductionKg),
+      sumRows: (rows) => sumField(rows, (r) => r.qualityDeductionKg),
+    },
+    {
+      key: 'diffKg',
+      label: 'Selisih Berat',
+      align: 'right',
+      visible: has('weightDiff'),
+      value: (r) => formatKg(r.diffKg),
+      total: (t) => formatKg(t.diffKg),
+      sumRows: (rows) => sumField(rows, (r) => r.diffKg),
+    },
+    {
+      key: 'returnKg',
+      label: 'Return in KG',
+      align: 'right',
+      visible: has('returnKg'),
+      value: (r) => formatKg(r.returnKg),
+      total: (t) => formatKg(t.returnKg),
+      sumRows: (rows) => sumField(rows, (r) => r.returnKg),
+    },
+    {
+      key: 'returnPack',
+      label: 'Return in Pack',
+      align: 'right',
+      visible: has('returnPack'),
+      value: (r) => formatKg(r.returnPack),
+      total: (t) => formatKg(t.returnPack),
+      sumRows: (rows) => sumField(rows, (r) => r.returnPack),
+    },
+    {
+      key: 'lossKg',
+      label: 'Loss in KG',
+      align: 'right',
+      visible: has('lossKg'),
+      value: (r) => formatKg(r.lossKg),
+      total: (t) => formatKg(t.lossKg),
+      sumRows: (rows) => sumField(rows, (r) => r.lossKg),
+    },
+    {
+      key: 'estateQuality',
+      label: 'Kualitas Kebun',
+      visible: has('estateQuality'),
+      value: (r) => r.estateQuality ?? '',
+    },
+    {
+      key: 'factoryQuality',
+      label: 'Kualitas Pabrik',
+      visible: has('factoryQuality'),
+      value: (r) => r.factoryQuality ?? '',
+    },
+    {
+      key: 'loadingQuantityKg',
+      label: 'Loading Quantity',
+      align: 'right',
+      visible: has('loadingQty'),
+      value: (r) => formatKg(r.loadingQuantityKg),
+    },
+    {
+      key: 'conversion',
+      label: 'Konversi Komoditi',
+      align: 'right',
+      visible: has('commodityConversion'),
+      value: (r) => {
+        const f = formatKg(r.conversionNetKg)
+
+        return f ? (r.conversionUnit ? `${f} ${r.conversionUnit}` : f) : ''
+      },
+    },
+    {
+      key: 'materialStuffingKg',
+      label: 'Material Stuffing',
+      align: 'right',
+      visible: has('materialStuffing'),
+      value: (r) => formatKg(r.materialStuffingKg),
+    },
+    {
+      key: 'sealNumber',
+      label: 'Segel',
+      visible: has('sealNumber'),
+      value: (r) => r.sealNumber ?? '',
+    },
+    {
+      key: 'ticketRemark',
+      label: 'Keterangan Tiket',
+      visible: has('ticketRemark'),
+      value: (r) => r.ticketRemark ?? '',
+    },
+    {
+      key: 'reportRemark',
+      label: 'Keterangan Laporan',
+      visible: has('reportRemark'),
+      value: (r) => r.reportRemark ?? '',
+    },
+    {
+      key: 'additionalInfo',
+      label: 'Additional Info',
+      visible: has('additionalInfo'),
+      value: (r) => r.additionalInfo ?? '',
+    },
+    {
+      key: 'createdByName',
+      label: 'Create By',
+      visible: has('createdBy'),
+      value: (r) => r.createdByName ?? '',
+    },
+    {
+      key: 'changedByName',
+      label: 'Change By',
+      visible: has('changedBy'),
+      value: (r) => r.changedByName ?? '',
+    },
+  ]
+}
 
 const REPORT_SUBTITLES: Record<GoodsReportType, string> = {
   DAILY: 'DAILY REPORT',
@@ -934,12 +924,11 @@ function buildGoodsCsvLines(
 
 function GoodsTableHeadRows({ columns }: { columns: GoodsColumn[] }) {
   const hasTimeGroup = columns.some((c) => c.group === 'time')
-  const hasWeightGroup = columns.some((c) => c.group === 'weight')
-  const hasGroup = hasTimeGroup || hasWeightGroup
+  const hasPabrikGroup = columns.some((c) => c.group === 'weight' || c.group === 'pabrik')
 
-  if (!hasGroup) {
+  if (!hasTimeGroup && !hasPabrikGroup) {
     return (
-      <tr className="bg-stone-100 font-semibold">
+      <tr className="bg-stone-100 text-center font-semibold">
         <th className={CELL}>No.</th>
         {columns.map((c) => (
           <th key={c.key} className={CELL}>
@@ -950,33 +939,82 @@ function GoodsTableHeadRows({ columns }: { columns: GoodsColumn[] }) {
     )
   }
 
-  const topCells: ReactNode[] = [
-    <th key="no" className={CELL} rowSpan={2}>
+  if (!hasPabrikGroup) {
+    const topCells: ReactNode[] = [
+      <th key="no" className={CELL} rowSpan={2}>
+        No.
+      </th>,
+    ]
+    const subCells: ReactNode[] = []
+
+    for (let i = 0; i < columns.length; i++) {
+      const col = columns[i]!
+
+      if (col.group === 'time') {
+        let span = 1
+
+        while (i + span < columns.length && columns[i + span]?.group === 'time') span++
+
+        topCells.push(
+          <th key={`grp-time-${i}`} className={`${CELL} text-center`} colSpan={span}>
+            Weighing In &amp; Out
+          </th>,
+        )
+
+        for (let j = 0; j < span; j++) {
+          const sub = columns[i + j]!
+
+          subCells.push(
+            <th key={sub.key} className={CELL}>
+              {sub.label}
+            </th>,
+          )
+        }
+
+        i += span - 1
+      } else {
+        topCells.push(
+          <th key={col.key} className={CELL} rowSpan={2}>
+            {col.label}
+          </th>,
+        )
+      }
+    }
+
+    return (
+      <>
+        <tr className="bg-stone-100 text-center font-semibold">{topCells}</tr>
+        <tr className="bg-stone-100 text-center font-semibold">{subCells}</tr>
+      </>
+    )
+  }
+
+  const row1: ReactNode[] = [
+    <th key="no" className={CELL} rowSpan={3}>
       No.
     </th>,
   ]
-
-  const subCells: ReactNode[] = []
+  const row2: ReactNode[] = []
+  const row3: ReactNode[] = []
 
   for (let i = 0; i < columns.length; i++) {
     const col = columns[i]!
 
-    if (col.group === 'time' || col.group === 'weight') {
-      const group = col.group
+    if (col.group === 'time') {
       let span = 1
 
-      while (i + span < columns.length && columns[i + span]?.group === group) span++
+      while (i + span < columns.length && columns[i + span]?.group === 'time') span++
 
-      topCells.push(
-        <th key={`grp-${group}-${i}`} className={`${CELL} text-center`} colSpan={span}>
-          {group === 'time' ? 'Weighing In & Out' : 'Pabrik Weight'}
+      row1.push(
+        <th key={`grp-time-${i}`} className={`${CELL} text-center`} colSpan={span} rowSpan={2}>
+          Weighing In &amp; Out
         </th>,
       )
 
       for (let j = 0; j < span; j++) {
         const sub = columns[i + j]!
 
-        subCells.push(
+        row3.push(
           <th key={sub.key} className={CELL}>
             {sub.label}
           </th>,
@@ -984,9 +1022,62 @@ function GoodsTableHeadRows({ columns }: { columns: GoodsColumn[] }) {
       }
 
       i += span - 1
+    } else if (col.group === 'weight' || col.group === 'pabrik') {
+      let pabrikSpan = 1
+
+      while (
+        i + pabrikSpan < columns.length &&
+        (columns[i + pabrikSpan]?.group === 'weight' || columns[i + pabrikSpan]?.group === 'pabrik')
+      ) {
+        pabrikSpan++
+      }
+
+      row1.push(
+        <th key={`grp-pabrik-${i}`} className={`${CELL} text-center`} colSpan={pabrikSpan}>
+          Pabrik
+        </th>,
+      )
+
+      for (let j = 0; j < pabrikSpan; j++) {
+        const sub = columns[i + j]!
+
+        if (sub.group === 'weight') {
+          let weightSpan = 1
+
+          while (j + weightSpan < pabrikSpan && columns[i + j + weightSpan]?.group === 'weight') {
+            weightSpan++
+          }
+
+          row2.push(
+            <th key={`grp-weight-${i + j}`} className={`${CELL} text-center`} colSpan={weightSpan}>
+              Weight
+            </th>,
+          )
+
+          for (let k = 0; k < weightSpan; k++) {
+            const wCol = columns[i + j + k]!
+
+            row3.push(
+              <th key={wCol.key} className={CELL}>
+                {wCol.label}
+              </th>,
+            )
+          }
+
+          j += weightSpan - 1
+        } else {
+          row2.push(
+            <th key={sub.key} className={CELL} rowSpan={2}>
+              {sub.label}
+            </th>,
+          )
+        }
+      }
+
+      i += pabrikSpan - 1
     } else {
-      topCells.push(
-        <th key={col.key} className={CELL} rowSpan={2}>
+      row1.push(
+        <th key={col.key} className={CELL} rowSpan={3}>
           {col.label}
         </th>,
       )
@@ -995,8 +1086,9 @@ function GoodsTableHeadRows({ columns }: { columns: GoodsColumn[] }) {
 
   return (
     <>
-      <tr className="bg-stone-100 font-semibold">{topCells}</tr>
-      <tr className="bg-stone-100 font-semibold">{subCells}</tr>
+      <tr className="bg-stone-100 text-center font-semibold">{row1}</tr>
+      <tr className="bg-stone-100 text-center font-semibold">{row2}</tr>
+      <tr className="bg-stone-100 text-center font-semibold">{row3}</tr>
     </>
   )
 }
@@ -1066,7 +1158,7 @@ export default function GoodsReport() {
   const report = query.data
   const activeType = report?.reportType ?? form.reportType
   const selectedSet = new Set(visible)
-  const columns = COLUMNS.filter((c) => c.visible(selectedSet, activeType))
+  const columns = buildColumns(form.direction).filter((c) => c.visible(selectedSet, activeType))
   const allSelected = GOODS_OPTIONS.every((o) => selectedSet.has(o.key))
 
   const set = <K extends keyof GoodsFormState>(key: K, value: GoodsFormState[K]) =>
@@ -1578,97 +1670,100 @@ export default function GoodsReport() {
                     </tbody>
                   </table>
                 ) : report.reportType === 'DAILY' ? (
-                  <div className="space-y-5">
-                    {groupDailyRows(report.rows).map((comGroup) => (
-                      <div key={comGroup.commodityCode} className="space-y-1.5">
-                        <p className="text-xs font-bold text-stone-900">
-                          Kode Komoditi : {comGroup.commodityCode}
-                        </p>
-                        <table className="min-w-full border-collapse text-xs">
-                          <tbody>
-                            {comGroup.vendors.map((venGroup) => (
-                              <Fragment key={`${comGroup.commodityCode}-${venGroup.relationCode}`}>
-                                <tr className="bg-stone-50 font-semibold text-stone-800">
-                                  <td className={CELL} colSpan={columns.length + 1}>
-                                    Relasi : {venGroup.relationCode}
-                                  </td>
-                                </tr>
-                                {venGroup.dos.map((doGroup, doIdx) => (
-                                  <Fragment
-                                    key={`${comGroup.commodityCode}-${venGroup.relationCode}-${doGroup.doNumber}`}
-                                  >
-                                    <tr className="bg-white font-semibold text-stone-700">
-                                      <td className={CELL} colSpan={columns.length + 1}>
-                                        Nomor DO : {doGroup.doNumber}
-                                      </td>
-                                    </tr>
-                                    {doIdx === 0 && <GoodsTableHeadRows columns={columns} />}
-                                    {doGroup.rows.map((row, idx) => (
-                                      <tr key={row.key}>
-                                        <td className={`${CELL} text-right`}>{idx + 1}</td>
-                                        {columns.map((c) => (
-                                          <td
-                                            key={c.key}
-                                            className={`${CELL} ${c.align === 'right' ? 'text-right' : ''}`}
-                                          >
-                                            {c.value(row)}
-                                          </td>
-                                        ))}
-                                      </tr>
-                                    ))}
-                                    {renderSubtotalRow(
-                                      `sub-do-${doGroup.doNumber}`,
-                                      `Sub Total of DO/SO ${doGroup.doNumber}`,
-                                      columns,
-                                      doGroup.rows,
-                                      true,
-                                    )}
-                                  </Fragment>
-                                ))}
-                                {renderSubtotalRow(
-                                  `sub-ven-${comGroup.commodityCode}-${venGroup.relationCode}`,
-                                  `Sub Total of Vendor ${venGroup.relationCode}`,
-                                  columns,
-                                  venGroup.rows,
-                                  false,
-                                )}
-                              </Fragment>
-                            ))}
-                            {renderSubtotalRow(
-                              `sub-com-${comGroup.commodityCode}`,
-                              `Sub Total of Commodity ${comGroup.commodityCode}`,
-                              columns,
-                              comGroup.rows,
-                              false,
-                            )}
-                          </tbody>
-                        </table>
-                      </div>
-                    ))}
-                    <table className="min-w-full border-collapse text-xs">
-                      <tfoot>
-                        {(() => {
-                          const firstSumIdx = firstSummaryColumnIndex(columns)
-
-                          return (
-                            <tr className="bg-stone-100 font-bold">
-                              <td className={CELL} colSpan={1 + firstSumIdx}>
-                                GRAND TOTAL
-                              </td>
-                              {columns.slice(firstSumIdx).map((c) => (
-                                <td
-                                  key={c.key}
-                                  className={`${CELL} ${c.align === 'right' ? 'text-right' : ''}`}
-                                >
-                                  {c.total?.(report.totals) ?? ''}
-                                </td>
-                              ))}
+                  <table className="min-w-full border-collapse text-xs">
+                    <tbody>
+                      {groupDailyRows(report.rows).map((comGroup, comIdx) => (
+                        <Fragment key={comGroup.commodityCode}>
+                          {comIdx > 0 && (
+                            <tr className="border-0">
+                              <td className="h-3 border-0 p-0" colSpan={columns.length + 1} />
                             </tr>
-                          )
-                        })()}
-                      </tfoot>
-                    </table>
-                  </div>
+                          )}
+                          <tr className="border-0 bg-white font-bold text-stone-900">
+                            <td className="border-0 px-1 py-1.5" colSpan={columns.length + 1}>
+                              Kode Komoditi : {comGroup.commodityCode}
+                            </td>
+                          </tr>
+                          {comGroup.vendors.map((venGroup) => (
+                            <Fragment key={`${comGroup.commodityCode}-${venGroup.relationCode}`}>
+                              <tr className="bg-stone-50 font-semibold text-stone-800">
+                                <td className={CELL} colSpan={columns.length + 1}>
+                                  Relasi : {venGroup.relationCode}
+                                </td>
+                              </tr>
+                              {venGroup.dos.map((doGroup, doIdx) => (
+                                <Fragment
+                                  key={`${comGroup.commodityCode}-${venGroup.relationCode}-${doGroup.doNumber}`}
+                                >
+                                  <tr className="bg-white font-semibold text-stone-700">
+                                    <td className={CELL} colSpan={columns.length + 1}>
+                                      Nomor DO : {doGroup.doNumber}
+                                    </td>
+                                  </tr>
+                                  {doIdx === 0 && <GoodsTableHeadRows columns={columns} />}
+                                  {doGroup.rows.map((row, idx) => (
+                                    <tr key={row.key}>
+                                      <td className={`${CELL} text-right`}>{idx + 1}</td>
+                                      {columns.map((c) => (
+                                        <td
+                                          key={c.key}
+                                          className={`${CELL} ${c.align === 'right' ? 'text-right' : ''}`}
+                                        >
+                                          {c.value(row)}
+                                        </td>
+                                      ))}
+                                    </tr>
+                                  ))}
+                                  {renderSubtotalRow(
+                                    `sub-do-${doGroup.doNumber}`,
+                                    `Sub Total of DO/SO ${doGroup.doNumber}`,
+                                    columns,
+                                    doGroup.rows,
+                                    true,
+                                  )}
+                                </Fragment>
+                              ))}
+                              {renderSubtotalRow(
+                                `sub-ven-${comGroup.commodityCode}-${venGroup.relationCode}`,
+                                `Sub Total of Vendor ${venGroup.relationCode}`,
+                                columns,
+                                venGroup.rows,
+                                false,
+                              )}
+                            </Fragment>
+                          ))}
+                          {renderSubtotalRow(
+                            `sub-com-${comGroup.commodityCode}`,
+                            `Sub Total of Commodity ${comGroup.commodityCode}`,
+                            columns,
+                            comGroup.rows,
+                            false,
+                          )}
+                        </Fragment>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      {(() => {
+                        const firstSumIdx = firstSummaryColumnIndex(columns)
+
+                        return (
+                          <tr className="bg-stone-100 font-bold">
+                            <td className={CELL} colSpan={1 + firstSumIdx}>
+                              GRAND TOTAL
+                            </td>
+                            {columns.slice(firstSumIdx).map((c) => (
+                              <td
+                                key={c.key}
+                                className={`${CELL} ${c.align === 'right' ? 'text-right' : ''}`}
+                              >
+                                {c.total?.(report.totals) ?? ''}
+                              </td>
+                            ))}
+                          </tr>
+                        )
+                      })()}
+                    </tfoot>
+                  </table>
                 ) : (
                   <table className="min-w-full border-collapse text-xs">
                     <GoodsTableHead columns={columns} />

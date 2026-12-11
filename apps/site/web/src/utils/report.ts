@@ -43,8 +43,8 @@ const always = () => true
 const has = (key: WeighingOptionKey) => (selected: Set<WeighingOptionKey>) => selected.has(key)
 
 /**
- * 39 column checkboxes for "Report List Weighing" (4 columns unused at K1 omitted:
- * 1xSTO, Transaksi Otomatis, Loss in Pack, Surat Pengiriman).
+ * 38 column checkboxes for "Report List Weighing" (5 columns unused at K1 omitted:
+ * 1xSTO, 1xDO STO, Transaksi Otomatis, Loss in Pack, Surat Pengiriman).
  */
 export const WEIGHING_OPTIONS: WeighingOption[] = [
   // Column 1
@@ -76,11 +76,6 @@ export const WEIGHING_OPTIONS: WeighingOption[] = [
   {
     key: 'soNumber',
     label: 'SO No.',
-    defaultChecked: false,
-  },
-  {
-    key: 'oneDoSto',
-    label: '1xDO STO',
     defaultChecked: false,
   },
   {
@@ -364,13 +359,7 @@ export const WEIGHING_COLUMNS: WeighingColumn[] = [
     key: 'poNumber',
     label: 'No PO',
     visible: has('poNumber'),
-    value: () => '',
-  },
-  {
-    key: 'doStoNumber',
-    label: '1xDO STO',
-    visible: has('oneDoSto'),
-    value: (row) => text(row.doStoNumber),
+    value: (row) => text(row.poNumber),
   },
   {
     key: 'soItem',
@@ -385,10 +374,16 @@ export const WEIGHING_COLUMNS: WeighingColumn[] = [
     value: (row) => text(row.doSapNumber),
   },
   {
-    key: 'wbCode',
-    label: 'WB Code',
+    key: 'firstWeighbridge',
+    label: 'WB Code 1st',
     visible: has('wbCode'),
-    value: () => '',
+    value: (row) => text(row.firstWeighbridge),
+  },
+  {
+    key: 'secondWeighbridge',
+    label: 'WB Code 2nd',
+    visible: has('wbCode'),
+    value: (row) => text(row.secondWeighbridge),
   },
   {
     key: 'internalNumber',
@@ -755,11 +750,20 @@ export function downloadReportHtml(filename: string, title: string, element: HTM
     padding: 4px 6px;
     white-space: nowrap;
   }
+  th {
+    background-color: #f3f4f6;
+    font-weight: 700;
+    text-align: center;
+  }
   thead th {
     background-color: #f3f4f6;
     font-weight: 700;
     text-align: center;
   }
+  .border-0 { border: 0 !important; }
+  .p-0 { padding: 0 !important; }
+  .h-3 { height: 12px; }
+  .bg-white { background-color: #ffffff; }
   .text-right { text-align: right; }
   .text-center { text-align: center; }
   .font-bold { font-weight: 700; }
@@ -770,6 +774,14 @@ export function downloadReportHtml(filename: string, title: string, element: HTM
   .print-unbounded { overflow: visible !important; max-height: none !important; }
   .grid { display: flex; justify-content: space-between; margin-top: 32px; text-align: center; }
   .grid > div { flex: 1; }
+  .grid-cols-3 .mx-auto { margin-left: auto; margin-right: auto; }
+  .grid-cols-3 .mt-14 { margin-top: 56px; }
+  .grid-cols-3 .mt-1 { margin-top: 4px; }
+  .grid-cols-3 .w-40,
+  .grid-cols-3 .w-44 { width: 176px; }
+  .grid-cols-3 .border-b { border-bottom: 1px solid #004080; }
+  .grid-cols-3 .font-medium,
+  .grid-cols-3 .font-semibold { font-weight: 700; }
   .no-print { display: none !important; }
 </style>
 </head>
@@ -828,7 +840,7 @@ export const REPORT_LIST = [
   },
   {
     to: '/reports/outstanding-do',
-    label: 'Laporan Sisa Kuantiti WB DO',
+    label: 'Outstanding DO',
     description: 'Report Outstanding DO/Contract (Good Receive / Good Issue).',
   },
   {
@@ -839,7 +851,7 @@ export const REPORT_LIST = [
   },
   {
     to: '/reports/qc',
-    label: 'Laporan QC',
+    label: 'QC Report',
     description: 'Daftar QC: perbandingan nilai kualitas kebun dan pabrik per komoditi.',
   },
   {
