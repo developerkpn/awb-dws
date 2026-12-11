@@ -233,7 +233,7 @@ export default function QcReport() {
       <div className="space-y-6">
         <div className="no-print">
           <PageHeader
-            title="Laporan QC"
+            title="Quality Control Report"
             subtitle="Daftar QC — perbandingan nilai kualitas kebun dan pabrik per komoditi."
           />
         </div>
@@ -685,20 +685,25 @@ export default function QcReport() {
                           {group.qualityColumns.flatMap((col) => {
                             const cell = row.qualities[col.code]
 
-                            const outspecClass = cell?.isOutspec
-                              ? 'font-semibold text-rose-700'
-                              : ''
+                            const hasFactory = Boolean(cell?.factoryValue?.trim())
+                            const hasEstate = Boolean(cell?.estateValue?.trim())
+                            const factoryOutspec = Boolean(cell?.isOutspec && hasFactory)
+                            const estateOutspec = Boolean(cell?.isOutspec && !hasFactory && hasEstate)
 
                             return [
                               <td
                                 key={`${col.code}-e`}
-                                className={`border border-stone-300 px-2 py-1 text-right tabular-nums ${outspecClass}`}
+                                className={`border border-stone-300 px-2 py-1 text-right tabular-nums ${
+                                  estateOutspec ? 'font-semibold text-rose-700' : ''
+                                }`}
                               >
                                 {cell?.estateValue ?? ''}
                               </td>,
                               <td
                                 key={`${col.code}-f`}
-                                className={`border border-stone-300 px-2 py-1 text-right tabular-nums ${outspecClass}`}
+                                className={`border border-stone-300 px-2 py-1 text-right tabular-nums ${
+                                  factoryOutspec ? 'font-semibold text-rose-700' : ''
+                                }`}
                               >
                                 {cell?.factoryValue ?? ''}
                               </td>,
