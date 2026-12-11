@@ -34,6 +34,16 @@ export const REPORT_WEIGHING_INCLUDE = {
   },
 } as const
 
+function formatDocItem(doc: string | null, item: string | null) {
+  const number = doc?.trim()
+
+  if (!number) return null
+
+  const itemNumber = item?.trim()
+
+  return itemNumber ? `${number}/${itemNumber}` : number
+}
+
 export default {
   /** Weighings of the period, without cancelled registrations; open ones only when asked. */
   findWeighings(query: WeighingDateQuery) {
@@ -129,10 +139,18 @@ export default {
       ]),
     )
   },
-  /** Contract quantity (Party) and PO/SO number per DO number from mst_contract. */
+  /** Contract quantity (Party), PO/SO and STO number per DO number from mst_contract. */
   async contractParties(doNumbers: string[]) {
     if (!doNumbers.length) {
-      return new Map<string, { quantityKg: Prisma.Decimal | null; poNumber: string | null }>()
+      return new Map<
+        string,
+        {
+          quantityKg: Prisma.Decimal | null
+          poNumber: string | null
+          soNumber: string | null
+          stoNumber: string | null
+        }
+      >()
     }
 
     const rows = await prisma.contract.findMany({
@@ -143,28 +161,49 @@ export default {
       select: {
         doNumber: true,
         quantityKg: true,
+        poNumber: true,
+        poItem: true,
         soNumber: true,
         soItem: true,
         stoNumber: true,
       },
     })
 
-    const map = new Map<string, { quantityKg: Prisma.Decimal | null; poNumber: string | null }>()
+    const map = new Map<
+      string,
+      {
+        quantityKg: Prisma.Decimal | null
+        poNumber: string | null
+        soNumber: string | null
+        stoNumber: string | null
+      }
+    >()
 
     for (const row of rows) {
-      const poNumber = row.soNumber
-        ? row.soItem
-          ? `${row.soNumber}/${row.soItem}`
-          : row.soNumber
-        : (row.stoNumber ?? null)
-
       map.set(row.doNumber.trim().toUpperCase(), {
         quantityKg: row.quantityKg,
-        poNumber,
+        poNumber: formatDocItem(row.poNumber, row.poItem),
+        soNumber: formatDocItem(row.soNumber, row.soItem),
+        stoNumber: row.stoNumber?.trim() || null,
       })
     }
 
     return map
+  },
+  /** Normalized plate numbers whose truck master record uses yellow plates ('K'). */
+  async yellowPlateSet(plateNumbers: string[]) {
+    if (!plateNumbers.length) return new Set<string>()
+
+    const rows = await prisma.vehicle.findMany({
+      where: {
+        isActive: true,
+        plateNumber: { in: plateNumbers },
+        plateType: 'K',
+      },
+      select: { plateNumber: true },
+    })
+
+    return new Set(rows.map((row) => row.plateNumber.trim().toUpperCase()))
   },
   /** Total completed net kg per DO number (for Weighted In / Sisa Partai). */
   async completedNetByDo(doNumbers: string[], dateFilter?: { lt?: Date; lte?: Date }) {
@@ -205,7 +244,7 @@ export default {
     for (const row of rows) {
       const key = row.doNumber.trim().toUpperCase()
       const single = row.registration.dos.length === 1
-      const net = row.factoryNet ?? (single ? row.registration.weighing?.netKg : null)
+      const net = (single ? row.registration.weighing?.netKg : null) ?? row.factoryNet
 
       if (net) map.set(key, (map.get(key) ?? zero).plus(net))
     }

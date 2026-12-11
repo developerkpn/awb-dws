@@ -80,6 +80,8 @@ export interface FlattenedWeighingLine {
   vendorSentAt: string | null
   firstWeighedAt: string | null
   secondWeighedAt: string | null
+  firstWeighbridge: string | null
+  secondWeighbridge: string | null
   otherPartyGross: Kg | null
   otherPartyTare: Kg | null
   otherPartyNet: Kg | null

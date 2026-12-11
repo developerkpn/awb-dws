@@ -233,9 +233,12 @@ export interface WeighingListReportRow {
   contractNumber: string | null
   piNumber: string | null
   stoNumber: string | null
+  poNumber: string | null
   doStoNumber: string | null
   soItem: string | null
   doSapNumber: string | null
+  firstWeighbridge: string | null
+  secondWeighbridge: string | null
   loadingQuantityKg: string | null
   otherPartyReference: string | null
   additionalInfo: string | null
@@ -392,6 +395,7 @@ export interface GoodsReportRow {
   createdByName: string | null
   changedByName: string | null
   plateNumber: string
+  yellowPlate: boolean
   factoryGrossKg: string | null
   factoryTareKg: string | null
   factoryNetKg: string | null

@@ -126,7 +126,24 @@ describe('weighing list report', () => {
   })
 
   it('lists finished weighings with gross, tare, deduction and net, and the totals', async () => {
-    await weighed({}, '10000.5')
+    await weighed(
+      {
+        dos: [
+          {
+            transactionCode: 'BEL',
+            doNumber: 'SK01II02-00139',
+            factoryNet: '15000',
+            deductions: [
+              {
+                code: 'SMP',
+                deductionKg: '100',
+              },
+            ],
+          },
+        ],
+      },
+      '10000.5',
+    )
 
     const res = await report(`from=${today}&to=${today}`)
 
@@ -139,6 +156,8 @@ describe('weighing list report', () => {
         transactionCode: 'BEL',
         direction: 'I',
         doNumber: 'SK01II02-00139',
+        firstWeighbridge: 'WB1',
+        secondWeighbridge: 'WB1',
         plateNumber: 'B 9005 SDC',
         factoryGrossKg: '30000',
         factoryTareKg: '10000.5',
@@ -701,6 +720,9 @@ describe('qc report', () => {
     expect(isQualityOutspec('FFA', '0', '4.200', null)).toBe(false)
     expect(isQualityOutspec('M&I', '0.000', '0.350', null)).toBe(false)
     expect(isQualityOutspec('DOBI', '0.000', '2.100', null)).toBe(false)
+    expect(isQualityOutspec('DOBI', '2', null, '0.000')).toBe(false)
+    expect(isQualityOutspec('DOBI', '2', '0', '0.000')).toBe(false)
+    expect(isQualityOutspec('DOBI', '2', '0.000', '2.610')).toBe(false)
     expect(isQualityOutspec('FFA', '5.000', '5.100', null)).toBe(true)
     expect(isQualityOutspec('FFA', '5.000', '5.000', null)).toBe(false)
     expect(isQualityOutspec('D&S', '8.000', '8.200', null)).toBe(true)
@@ -1124,6 +1146,8 @@ describe('goods report (GR/GI)', () => {
       },
       update: {
         quantityKg: 50_000,
+        poNumber: '1001027934',
+        poItem: '00010',
         isActive: true,
       },
       create: {
@@ -1132,7 +1156,19 @@ describe('goods report (GR/GI)', () => {
         commodityCode: '8010-10.11102',
         relationCode: 'AT11002698',
         quantityKg: 50_000,
+        poNumber: '1001027934',
+        poItem: '00010',
         source: 'SAP',
+      },
+    })
+
+    await prisma.vehicle.updateMany({
+      where: {
+        plateNumber: 'B 9005 SDC',
+        source: 'SAP',
+      },
+      data: {
+        plateType: 'K',
       },
     })
 
@@ -1140,7 +1176,23 @@ describe('goods report (GR/GI)', () => {
     agent = await signIn('rptgoods_operator')
   })
 
-  afterAll(() => resetOperators('rptgoods_'))
+  afterAll(async () => {
+    await prisma.vehicle.updateMany({
+      where: {
+        plateNumber: 'B 9005 SDC',
+        source: 'SAP',
+      },
+      data: {
+        plateType: null,
+      },
+    })
+
+    await prisma.contract.deleteMany({
+      where: { doNumber: 'DO-GOODS-01' },
+    })
+
+    await resetOperators('rptgoods_')
+  })
 
   it('rejects invalid date range', async () => {
     expect((await goods('from=2026-01-01&to=2026-02-02')).status).toBe(422)
@@ -1171,6 +1223,9 @@ describe('goods report (GR/GI)', () => {
 
     expect(closedOnly.body.data.rows[0]).toMatchObject({
       doNumber: 'DO-GOODS-01',
+      poNumber: '1001027934/00010',
+      wbCode: 'WB1',
+      yellowPlate: true,
       partyKg: '50000',
       weightedInKg: '10000',
       factoryNetKg: '12000',

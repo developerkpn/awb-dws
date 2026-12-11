@@ -156,6 +156,7 @@ const MINIMUM_SPEC_CODES = new Set(['DOBI'])
 
 /**
  * SAP sends plain numbers (FFA 5.000, DOBI 2). A spec of 0 means the DO has no spec, not a limit of 0.
+ * For minimum-spec items like DOBI, a recorded 0 / 0.000 means empty / not measured, not outspec.
  * Operators and ranges are still read in case a spec ever carries them.
  */
 export function isQualityOutspec(
@@ -166,7 +167,17 @@ export function isQualityOutspec(
 ): boolean {
   if (!spec?.trim()) return false
 
-  const measured = parseNumber(factoryValue) ?? parseNumber(estateValue)
+  const isMinimum = MINIMUM_SPEC_CODES.has(code.trim().toUpperCase())
+
+  const parseMeasurement = (raw: string | null) => {
+    const parsed = parseNumber(raw)
+
+    if (parsed === null) return null
+
+    return isMinimum && parsed === 0 ? null : parsed
+  }
+
+  const measured = parseMeasurement(factoryValue) ?? parseMeasurement(estateValue)
 
   if (measured === null) return false
 
@@ -199,7 +210,7 @@ export function isQualityOutspec(
 
   if (limit === null || limit === 0) return false
 
-  return MINIMUM_SPEC_CODES.has(code.trim().toUpperCase()) ? measured < limit : measured > limit
+  return isMinimum ? measured < limit : measured > limit
 }
 
 /** Sender net minus mill net, only on receipts that carry an STO number; +30 = 30 kg less received. */
@@ -250,7 +261,7 @@ function flattenRegistrationDos(
     const code = line.transactionCode.trim().toUpperCase()
     const gross = weighing && single ? weighing.grossKg : null
     const tare = weighing && single ? weighing.tareKg : null
-    const factoryNet = line.factoryNet ?? (weighing && single ? weighing.netKg : null)
+    const factoryNet = (weighing && single ? weighing.netKg : null) ?? line.factoryNet
     const otherPartyNet = line.otherPartyNet ?? (single ? registration.otherPartyNet : null)
     const diff = factoryNet && otherPartyNet ? factoryNet.minus(otherPartyNet) : null
 
@@ -329,6 +340,8 @@ function flattenRegistrationDos(
       vendorSentAt: iso(registration.otherPartyWeighedAt),
       firstWeighedAt: weighing ? weighing.firstWeighedAt.toISOString() : null,
       secondWeighedAt: iso(weighing?.secondWeighedAt),
+      firstWeighbridge: weighing?.firstWeighbridge?.trim() || null,
+      secondWeighbridge: weighing?.secondWeighbridge?.trim() || null,
       otherPartyGross: single ? registration.otherPartyGross : null,
       otherPartyTare: single ? registration.otherPartyTare : null,
       otherPartyNet,
@@ -507,6 +520,12 @@ export default {
     const page = Math.min(filter.page ?? 1, totalPages)
     const pagedLines = pageSize === 0 ? lines : lines.slice((page - 1) * pageSize, page * pageSize)
 
+    const parties = await repository.contractParties([
+      ...new Set(pagedLines.map((line) => line.doNumber.trim()).filter(Boolean)),
+    ])
+
+    const poOf = (doNumber: string) => parties.get(doNumber.trim().toUpperCase())?.poNumber ?? null
+
     const diff = sum(lines, (line) => line.diff)
     const otherPartyNet = sum(lines, (line) => line.otherPartyNet)
 
@@ -531,9 +550,12 @@ export default {
         contractNumber: line.contractNumber,
         piNumber: line.piNumber,
         stoNumber: line.stoNumber,
+        poNumber: poOf(line.doNumber),
         doStoNumber: line.doStoNumber,
         soItem: line.soItem,
         doSapNumber: line.doSapNumber,
+        firstWeighbridge: line.firstWeighbridge,
+        secondWeighbridge: line.secondWeighbridge,
         loadingQuantityKg: kg(line.loadingQuantity),
         otherPartyReference: line.otherPartyReference,
         additionalInfo: line.additionalInfo,
@@ -733,17 +755,29 @@ export default {
     })
 
     const uniqueDos = [...new Set(filtered.map((line) => line.doNumber.trim()).filter(Boolean))]
+    const uniquePlates = [...new Set(filtered.map((line) => line.plateNumber.trim()).filter(Boolean))]
 
-    const [parties, priorNets, upToDateNets] = await Promise.all([
+    const [parties, priorNets, upToDateNets, yellowPlates] = await Promise.all([
       repository.contractParties(uniqueDos),
       repository.completedNetByDo(uniqueDos, { lt: fromUtc }),
       repository.completedNetByDo(uniqueDos, { lte: toUtc }),
+      repository.yellowPlateSet(uniquePlates),
     ])
 
     const partyOf = (doNumber: string) =>
       parties.get(doNumber.trim().toUpperCase())?.quantityKg ?? null
 
-    const poOf = (doNumber: string) => parties.get(doNumber.trim().toUpperCase())?.poNumber ?? null
+    const poOf = (doNumber: string) => {
+      const party = parties.get(doNumber.trim().toUpperCase())
+
+      return party?.poNumber ?? party?.soNumber ?? null
+    }
+
+    const wbCodeOf = (first: string | null, second: string | null) => {
+      if (first && second) return first === second ? first : `${first} / ${second}`
+
+      return first ?? second ?? null
+    }
     const priorNetOf = (doNumber: string) => priorNets.get(doNumber.trim().toUpperCase()) ?? ZERO
 
     const remainingOf = (doNumber: string) => {
@@ -850,7 +884,7 @@ export default {
           stoNumber: line.stoNumber,
           doStoNumber: line.doStoNumber,
           poNumber: poOf(line.doNumber),
-          wbCode: null,
+          wbCode: wbCodeOf(line.firstWeighbridge, line.secondWeighbridge),
           returnKg: kg(returnKgVal),
           returnPack: kg(returnPackVal),
           lossKg: kg(lossKgVal),
@@ -877,6 +911,7 @@ export default {
           createdByName: line.createdByName,
           changedByName: line.revisedByName,
           plateNumber: line.plateNumber,
+          yellowPlate: yellowPlates.has(line.plateNumber.trim().toUpperCase()),
           factoryGrossKg: kg(line.factoryGross),
           factoryTareKg: kg(line.factoryTare),
           factoryNetKg: kg(line.factoryNet),
@@ -1031,6 +1066,7 @@ export default {
           createdByName: null,
           changedByName: null,
           plateNumber: `${item.weighingIds.size} truk`,
+          yellowPlate: false,
           factoryGrossKg: item.gross.toString(),
           factoryTareKg: item.tare.toString(),
           factoryNetKg: item.net.toString(),
@@ -1166,7 +1202,7 @@ export default {
       }
 
       const single = item.registration.dos.length === 1
-      const net = item.factoryNet ?? (single ? item.registration.weighing?.netKg : null) ?? ZERO
+      const net = (single ? item.registration.weighing?.netKg : null) ?? item.factoryNet ?? ZERO
       const otherPartyNet = item.otherPartyNet ?? (single ? item.registration.otherPartyNet : null)
       const code = item.transactionCode.trim().toUpperCase()
       const meta = types.get(code)
@@ -1216,11 +1252,9 @@ export default {
       const party = c.quantityKg ?? ZERO
       const outstanding = party.minus(agg.netQty)
 
-      const poSoNumber = c.soNumber
-        ? c.soItem
-          ? `${c.soNumber}/${c.soItem}`
-          : c.soNumber
-        : (c.stoNumber ?? null)
+      const poNumber = c.poNumber ? (c.poItem ? `${c.poNumber}/${c.poItem}` : c.poNumber) : null
+      const soNumber = c.soNumber ? (c.soItem ? `${c.soNumber}/${c.soItem}` : c.soNumber) : null
+      const poSoNumber = poNumber ?? soNumber ?? c.stoNumber ?? null
 
       const relationName = c.relationCode
         ? (relations.get(c.relationCode.trim().toUpperCase()) ?? null)
