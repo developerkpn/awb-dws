@@ -812,7 +812,7 @@ describe('PR #11 review fixes', () => {
     await prisma.controller.createMany({
       data: [
         {
-          controllerIp: '10.99.0.1',
+          controllerIp: '10.99.0.11',
           controllerPort: 50001,
           usage: 'WB1',
           wbSide: 'side_a',
@@ -820,7 +820,7 @@ describe('PR #11 review fixes', () => {
           sensorCount: 3,
         },
         {
-          controllerIp: '10.99.0.3',
+          controllerIp: '10.99.0.13',
           controllerPort: 50001,
           usage: 'WB1',
           wbSide: 'side_b',
@@ -832,8 +832,8 @@ describe('PR #11 review fixes', () => {
 
     const { id } = await register(op)
     const card = await cardOf(id)
-    const sideA = await stationAtHost('10.99.0.1')
-    const sideB = await stationAtHost('10.99.0.3')
+    const sideA = await stationAtHost('10.99.0.11')
+    const sideB = await stationAtHost('10.99.0.13')
 
     const tapIn = await sideA.station.handleTap(card, 'controller')
 
@@ -846,8 +846,12 @@ describe('PR #11 review fixes', () => {
     sideA.station.stop()
     sideB.station.stop()
 
+    // Own IPs: events of earlier tests are written without waiting and may land after their cleanup.
     const noAutoClose = await prisma.controllerEvent.count({
       where: {
+        controllerIp: {
+          in: ['10.99.0.11', '10.99.0.13'],
+        },
         eventType: {
           in: ['barrier_no_autoclose', 'config_conflict'],
         },
