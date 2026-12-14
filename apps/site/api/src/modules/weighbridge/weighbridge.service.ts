@@ -28,6 +28,7 @@ import type {
 import { env } from '../../config/env'
 import repository, { Decimal, ReprintReasonError, StageMovedError } from './weighbridge.repository'
 import { ticketText } from './weighbridge.ticket'
+import { parseStageFlags } from '../../lib/flow-helpers'
 import { reportDayOf } from '../../lib/plant-time'
 
 const ZERO = new Decimal(0)
@@ -636,13 +637,21 @@ export default {
     const gross = Decimal.max(first, second)
     const tare = Decimal.min(first, second)
 
-    if (gross.equals(tare))
+    // A rejected truck still weighs out but leaves with its load: equal weights are expected, nothing is deducted.
+    const rejected = parseStageFlags(row.stageFlags).is_rejected === true
+
+    if (gross.equals(tare) && !rejected)
       fail(
         'weightKg',
         `The second weight equals the first (${first.toString()} kg); the net would be 0`,
       )
 
-    const deduction = deductionsOf(line)
+    const deduction = rejected
+      ? {
+          fixedKg: ZERO,
+          percent: ZERO,
+        }
+      : deductionsOf(line)
 
     const deductionKg = deduction.fixedKg
       .plus(gross.minus(tare).times(deduction.percent).dividedBy(100))

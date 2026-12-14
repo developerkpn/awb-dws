@@ -32,6 +32,7 @@ const PHASE_LABEL: Record<RegistrationPhase, string> = {
   WB_OUT: 'Weighbridge out',
   REGIST_OUT: 'Registration out',
   COMPLETED: 'Completed',
+  REJECTED: 'Rejected',
   CANCELLED: 'Cancelled',
 }
 
@@ -41,6 +42,7 @@ const EMPTY: Record<PhaseTab['value'], string> = {
   WB_OUT: 'No trucks waiting to weigh out.',
   REGIST_OUT: 'No trucks waiting to register out.',
   COMPLETED: 'No completed registrations.',
+  REJECTED: 'No rejected registrations.',
   CANCELLED: 'No cancelled registrations.',
   ALL: 'No registrations yet.',
 }

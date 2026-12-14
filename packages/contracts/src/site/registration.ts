@@ -38,12 +38,22 @@ export const registrationPhases = [
   'WB_OUT',
   'REGIST_OUT',
   'COMPLETED',
+  'REJECTED',
   'CANCELLED',
 ] as const
 export const registrationPhase = z.enum(registrationPhases)
 export type RegistrationPhase = z.infer<typeof registrationPhase>
 
-export const openRegistrationStatuses = ['ACTIVE', 'ON_HOLD', 'REJECTED'] as const
+/** Still on site and holding its card. A rejected truck still on site stays ACTIVE; REJECTED means it has ended. */
+export const openRegistrationStatuses = ['ACTIVE', 'ON_HOLD'] as const
+
+/** Ended registrations, listed by status rather than by stage. */
+export const endedRegistrationStatuses = ['COMPLETED', 'REJECTED', 'CANCELLED'] as const
+
+type EndedStatus = (typeof endedRegistrationStatuses)[number]
+
+export const isEndedRegistrationStatus = (status: string): status is EndedStatus =>
+  (endedRegistrationStatuses as readonly string[]).includes(status)
 
 export const registrationPhaseStages = {
   WB_IN: ['regist_in', 'wb_in'],
@@ -53,7 +63,7 @@ export const registrationPhaseStages = {
 } as const satisfies Partial<Record<RegistrationPhase, readonly FlowStageCode[]>>
 
 export function registrationPhaseOf(status: string, stageCode: string): RegistrationPhase {
-  if (status === 'COMPLETED' || status === 'CANCELLED') return status
+  if (isEndedRegistrationStatus(status)) return status
 
   const phase = (
     Object.keys(registrationPhaseStages) as (keyof typeof registrationPhaseStages)[]

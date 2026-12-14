@@ -1,4 +1,5 @@
 import {
+  isEndedRegistrationStatus,
   openRegistrationStatuses,
   registrationPhaseStages,
   type RegistrationPhase,
@@ -115,7 +116,7 @@ function baseWhere(filter: RegistrationListFilter): Prisma.RegistrationWhereInpu
 function phaseWhere(phase?: RegistrationPhase): Prisma.RegistrationWhereInput {
   if (!phase) return {}
 
-  if (phase === 'COMPLETED' || phase === 'CANCELLED') return { status: phase }
+  if (isEndedRegistrationStatus(phase)) return { status: phase }
 
   return {
     status: {

@@ -547,6 +547,7 @@ describe('gate registrations', () => {
       WB_OUT: 1,
       REGIST_OUT: 0,
       COMPLETED: 1,
+      REJECTED: 0,
       CANCELLED: 1,
     })
 
