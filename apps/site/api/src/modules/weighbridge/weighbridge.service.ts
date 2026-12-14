@@ -1,0 +1,712 @@
+import {
+  type TicketReprintReason,
+  type WeighingCancelled,
+  type WeighingCorrection,
+  type WeighingCorrectionData,
+  type WeighingCorrectionField,
+  type WeighingDoLine,
+  type WeighingFirstData,
+  type WeighingForm,
+  type WeighingQueueItem,
+  type WeighingRecord,
+  type WeighingSaved,
+  type WeighingSecondData,
+  type WeighingStep,
+  type WeighingTareHistory,
+  type WeighingTicket,
+  type WeighingType,
+} from '@awb/contracts'
+import { CustomError, NotFoundError, ValidationError } from '@awb/server-core'
+import type {
+  Kg,
+  QueuedRegistration,
+  TicketData,
+  TicketRow,
+  WeighingFormRow,
+  WeighingQueueFilter,
+} from '../../types/weighing'
+import { env } from '../../config/env'
+import repository, { Decimal, ReprintReasonError, StageMovedError } from './weighbridge.repository'
+import { ticketText } from './weighbridge.ticket'
+import { reportDayOf } from '../../lib/plant-time'
+
+const ZERO = new Decimal(0)
+const iso = (value: Date | null | undefined) => (value ? value.toISOString() : null)
+const kg = (value: Kg | null | undefined) => value?.toString() ?? null
+
+const TARE_HISTORY_SIZE = 5
+
+const weighbridges = () => env.SITE_WEIGHBRIDGES.split(',')
+
+function checkWeighbridge(code: string) {
+  if (!weighbridges().includes(code))
+    throw new ValidationError({
+      weighbridge: [`Weighbridge ${code} is not set up at this plant`],
+    })
+}
+
+/** Outside the truck's min/max tare; a bound of 0 or none is not checked. */
+function isOutside(tare: Kg, range: { minKg: Kg | null; maxKg: Kg | null } | null) {
+  if (!range) return false
+
+  return (
+    (range.minKg !== null && tare.lessThan(range.minKg)) ||
+    (range.maxKg !== null && tare.greaterThan(range.maxKg))
+  )
+}
+
+const STEP_OF_STAGE: Record<string, WeighingStep> = {
+  wb_in: 'FIRST',
+  wb_out: 'SECOND',
+}
+
+function presentQueued(row: QueuedRegistration): WeighingQueueItem {
+  return {
+    registrationId: row.id,
+    registrationNumber: row.number,
+    cardNumber: row.cardNumber,
+    plateNumber: row.plateNumber,
+    driverName: row.driverName,
+    transporterName: row.transporterName,
+    registeredAt: row.registeredAt.toISOString(),
+    step: STEP_OF_STAGE[row.stageCode] ?? 'FIRST',
+    weighingNumber: row.weighing?.number ?? null,
+    firstWeightKg: kg(row.weighing?.firstWeightKg),
+    firstWeighedAt: iso(row.weighing?.firstWeighedAt),
+    dos: row.dos,
+  }
+}
+
+/** A registration whose weighing is complete, so its ticket can be printed. */
+async function ticketable(registrationId: string) {
+  const row = await repository.ticketSource(registrationId)
+
+  if (!row) throw new NotFoundError('Registration not found')
+
+  if (row.status === 'CANCELLED') throw new CustomError(`${row.number} was cancelled`, 409)
+
+  if (row.weighing?.status !== 'COMPLETED')
+    throw new CustomError(
+      `${row.number} has not been weighed out yet; the ticket comes after the second weight`,
+      409,
+    )
+
+  return {
+    ...row,
+    weighing: row.weighing,
+  }
+}
+
+async function ticketData(
+  row: Awaited<ReturnType<typeof ticketable>>,
+  copyNumber: number,
+  printedBy: string,
+): Promise<TicketData> {
+  const weighing = row.weighing
+  const line: TicketRow['dos'][number] | undefined = row.dos[0]
+  const relation = line?.relationCode ? await repository.relation(line.relationCode) : null
+  const received = (weighing.grossKg ?? ZERO).minus(weighing.tareKg ?? ZERO)
+  const deduction = weighing.deductionKg ?? ZERO
+  const otherPartyNet = row.hasOtherPartyWeight ? row.otherPartyNet : null
+
+  return {
+    company: {
+      name: env.SITE_COMPANY_NAME,
+      address: env.SITE_COMPANY_ADDRESS.split('|')
+        .map((part) => part.trim())
+        .filter(Boolean),
+      isBondedZone: env.SITE_BONDED_ZONE === 'true',
+      code: env.SITE_COMPANY_CODE,
+      location: env.SITE_LOCATION_CODE,
+    },
+    reference: weighing.number,
+    reportDate: weighing.reportDate,
+    doNumber: line?.doNumber ?? null,
+    contractNumber: line?.contractNumber ?? null,
+    piNumber: line?.piNumber ?? null,
+    relationName: line?.relationName ?? relation?.name ?? null,
+    relationAddress: relation?.city ?? null,
+    deliveryNote: row.deliveryNote,
+    commodity: line?.commodityName ?? line?.commodityCode ?? null,
+    transactionCode: line?.transactionCode ?? null,
+    transactionName: line?.transactionName ?? null,
+    ticketRemark: row.ticketRemark,
+    additionalInfo: row.additionalInfo,
+    otherPartyNetKg: kg(otherPartyNet),
+    otherPartyDate: row.hasOtherPartyWeight ? row.otherPartyWeighedAt : null,
+    poNumber: null,
+    stoNumber: line?.stoNumber ?? null,
+    weights: {
+      firstWeighedAt: weighing.firstWeighedAt,
+      secondWeighedAt: weighing.secondWeighedAt,
+      grossKg: kg(weighing.grossKg),
+      tareKg: kg(weighing.tareKg),
+      receivedKg: received.toString(),
+      deductionKg: kg(weighing.deductionKg),
+      deductionPercent: received.isZero()
+        ? '0'
+        : deduction.dividedBy(received).times(100).toDecimalPlaces(2).toString(),
+      netKg: kg(weighing.netKg),
+      differenceKg:
+        otherPartyNet && weighing.netKg ? weighing.netKg.minus(otherPartyNet).toString() : '0',
+    },
+    transport: {
+      plateNumber: row.plateNumber,
+      tankerNumber: row.tankerNumber,
+      driverName: row.driverName,
+      licenseNumber: row.licenseNumber,
+      transporterCode: row.transporterCode,
+      transporterName: row.transporterName,
+      sealNumber: row.sealNumber,
+    },
+    containers: row.containers.map((container) => ({
+      containerNumber: container.containerNumber,
+      sealNumber: container.sealNumber,
+    })),
+    qualities: row.dos.flatMap((item) =>
+      item.qualities.map((quality) => ({
+        code: quality.code,
+        name: quality.name,
+        estateValue: quality.estateValue,
+        factoryValue: quality.factoryValue,
+      })),
+    ),
+    copyNumber,
+    preparedBy: weighing.secondWeighedBy?.name ?? weighing.firstWeighedBy.name,
+    printedBy,
+    printedAt: new Date(),
+  }
+}
+
+async function presentTicket(
+  row: Awaited<ReturnType<typeof ticketable>>,
+  copyNumber: number,
+  printed: boolean,
+  operatorId: string,
+): Promise<WeighingTicket> {
+  const operator = await repository.operatorName(operatorId)
+
+  return {
+    registrationId: row.id,
+    registrationNumber: row.number,
+    weighingNumber: row.weighing.number,
+    plateNumber: row.plateNumber,
+    copyNumber,
+    printed,
+    text: ticketText(await ticketData(row, copyNumber, operator?.name ?? '')),
+    details: detailsOf(row),
+    corrections: row.weighing.corrections.map((correction): WeighingCorrection => ({
+      correctedAt: correction.correctedAt.toISOString(),
+      correctedBy: correction.correctedBy.name,
+      reason: correction.reason,
+      changes: JSON.parse(correction.changes) as WeighingCorrection['changes'],
+    })),
+  }
+}
+
+/** The header fields a correction may change, as they are now. */
+function detailsOf(row: Awaited<ReturnType<typeof ticketable>>): WeighingTicket['details'] {
+  return {
+    reportDate: row.weighing.reportDate.toISOString().slice(0, 10),
+    deliveryNote: row.deliveryNote ?? '',
+    ticketRemark: row.ticketRemark ?? '',
+    reportRemark: row.reportRemark ?? '',
+    sealNumber: row.sealNumber ?? '',
+    additionalInfo: row.additionalInfo ?? '',
+  }
+}
+
+async function tareHistoryOf(row: WeighingFormRow): Promise<WeighingTareHistory> {
+  const [rows, range] = await Promise.all([
+    repository.tareHistory(row.plateNumber, row.id, TARE_HISTORY_SIZE),
+    repository.tareRange(row.plateNumber, row.dos[0]?.commodityCode ?? null),
+  ])
+
+  const records = rows.flatMap((item) =>
+    item.tareKg && item.secondWeighedAt
+      ? [
+          {
+            weighingNumber: item.number,
+            weighedAt: item.secondWeighedAt.toISOString(),
+            tareKg: item.tareKg.toString(),
+          },
+        ]
+      : [],
+  )
+
+  const total = records.reduce((sum, item) => sum.plus(item.tareKg), ZERO)
+
+  return {
+    records,
+    averageKg: records.length
+      ? total.dividedBy(records.length).toDecimalPlaces(0).toString()
+      : null,
+    range: range
+      ? {
+          minKg: kg(range.minKg),
+          maxKg: kg(range.maxKg),
+        }
+      : null,
+  }
+}
+
+/** Fixed kg deductions of a DO, and its percentage deductions, which apply to gross less tare. */
+function deductionsOf(line: WeighingFormRow['dos'][number]) {
+  let fixedKg = ZERO
+  let percent = ZERO
+
+  for (const deduction of line.deductions) {
+    if (deduction.deductionKg) fixedKg = fixedKg.plus(deduction.deductionKg)
+    else if (deduction.percent) percent = percent.plus(deduction.percent)
+  }
+
+  return {
+    fixedKg,
+    percent,
+  }
+}
+
+/** The registration, open at the weighbridge stage the step needs, in 2X weighing. */
+async function weighable(registrationId: string, step: WeighingStep) {
+  const row = await repository.form(registrationId)
+
+  if (!row) throw new NotFoundError('Registration not found')
+
+  const stage = step === 'FIRST' ? 'wb_in' : 'wb_out'
+
+  if (row.status !== 'ACTIVE' || row.stageCode !== stage)
+    throw new CustomError(
+      `${row.number} is not waiting for the ${step === 'FIRST' ? 'first' : 'second'} weight (stage ${row.stageCode}, ${row.status.toLowerCase()})`,
+      409,
+    )
+
+  if (row.weighingType !== '2X')
+    throw new CustomError(
+      `${row.number} is ${row.weighingType} weighing; only 2X is supported`,
+      422,
+    )
+
+  return row
+}
+
+async function outstanding(row: WeighingFormRow) {
+  const doNumbers = row.dos.map((line) => line.doNumber)
+
+  const [quantities, weighed] = await Promise.all([
+    repository.doQuantities(doNumbers),
+    repository.weighedNet(doNumbers, row.id),
+  ])
+
+  return new Map(
+    doNumbers.map((doNumber) => {
+      const quantity = quantities.get(doNumber)
+
+      return [
+        doNumber,
+        {
+          quantity: quantity ?? null,
+          left: quantity ? quantity.minus(weighed.get(doNumber) ?? ZERO) : null,
+        },
+      ]
+    }),
+  )
+}
+
+async function nextStageOrFail(row: WeighingFormRow) {
+  const next = await repository.nextStage(row.flowCode, row.stageCode)
+
+  if (!next) throw new Error(`Flow ${row.flowCode} has no stage after ${row.stageCode}`)
+
+  return next
+}
+
+function header(data: WeighingFirstData) {
+  return {
+    deliveryNote: data.deliveryNote,
+    isDifferentEstate: data.isDifferentEstate,
+    ticketRemark: data.ticketRemark,
+    reportRemark: data.reportRemark,
+    sealNumber: data.sealNumber,
+    additionalInfo: data.additionalInfo,
+  }
+}
+
+const reportDateOf = (value: string) => new Date(`${value}T00:00:00.000Z`)
+
+function stillThere(error: unknown, row: WeighingFormRow): never {
+  if (error instanceof StageMovedError)
+    throw new CustomError(`${row.number} was weighed or moved by someone else; reload it`, 409)
+
+  throw error
+}
+
+// Both weights refuse multi-DO trucks until weighing out several DOs is supported.
+function singleDoOrFail<T extends { number: string; dos: unknown[] }>(row: T) {
+  const line = row.dos[0]
+
+  if (!line || row.dos.length > 1)
+    throw new CustomError(
+      `${row.number} has ${row.dos.length} DOs; weighing more than one DO is not supported yet`,
+      422,
+    )
+
+  return line as T['dos'][number]
+}
+
+export default {
+  async queue(filter: WeighingQueueFilter) {
+    return (await repository.queue(filter)).map(presentQueued)
+  },
+  /** Preview: the copy number shown is the one the next print most likely gets. */
+  async ticket(registrationId: string, operatorId: string) {
+    const row = await ticketable(registrationId)
+
+    return presentTicket(row, row.weighing.ticketPrintCount + 1, false, operatorId)
+  },
+  async printTicket(
+    registrationId: string,
+    reason: TicketReprintReason | undefined,
+    operatorId: string,
+  ) {
+    const row = await ticketable(registrationId)
+
+    const copyNumber = await repository
+      .recordTicketPrint(row.weighing.id, operatorId, reason)
+      .catch((error: unknown) => {
+        if (error instanceof ReprintReasonError)
+          throw new ValidationError({
+            reason: ['Pick why the ticket is printed again'],
+          })
+
+        throw error
+      })
+
+    return presentTicket(row, copyNumber, true, operatorId)
+  },
+  /** WB.NET "batal": only between the two weights; the card is freed as the registration is cancelled. */
+  async cancel(
+    registrationId: string,
+    reason: string,
+    operatorId: string,
+  ): Promise<WeighingCancelled> {
+    const row = await repository.form(registrationId)
+
+    if (!row) throw new NotFoundError('Registration not found')
+
+    if (row.status !== 'ACTIVE')
+      throw new CustomError(
+        `${row.number} is ${row.status.toLowerCase()}; it cannot be cancelled`,
+        409,
+      )
+
+    if (!row.weighing)
+      throw new CustomError(
+        `${row.number} has no first weight yet; there is no weighing to cancel`,
+        409,
+      )
+
+    if (row.weighing.status !== 'OPEN')
+      throw new CustomError(
+        `${row.number} was already weighed out; correct its data on the ticket instead`,
+        409,
+      )
+
+    const saved = await repository
+      .cancel({
+        registrationId: row.id,
+        operatorId,
+        reason,
+        cancelledAt: new Date(),
+      })
+      .catch((error: unknown) => stillThere(error, row))
+
+    return {
+      registrationId: row.id,
+      registrationNumber: row.number,
+      weighingNumber: saved.number,
+    }
+  },
+  /** Corrects the header after the second weight and keeps each change with its reason. */
+  async correct(registrationId: string, data: WeighingCorrectionData, operatorId: string) {
+    const row = await ticketable(registrationId)
+    const before = detailsOf(row)
+    const { reason, ...after } = data
+
+    const changes = (Object.keys(before) as WeighingCorrectionField[])
+      .filter((field) => before[field] !== after[field])
+      .map((field) => ({
+        field,
+        before: before[field] || null,
+        after: after[field] || null,
+      }))
+
+    if (!changes.length) throw new CustomError('Nothing was changed', 422)
+
+    await repository.correct({
+      registrationId: row.id,
+      weighingId: row.weighing.id,
+      operatorId,
+      reason,
+      header: {
+        deliveryNote: after.deliveryNote,
+        ticketRemark: after.ticketRemark,
+        reportRemark: after.reportRemark,
+        sealNumber: after.sealNumber,
+        additionalInfo: after.additionalInfo,
+      },
+      reportDate: reportDateOf(after.reportDate),
+      changes,
+    })
+
+    const corrected = await ticketable(registrationId)
+
+    return presentTicket(corrected, corrected.weighing.ticketPrintCount + 1, false, operatorId)
+  },
+  async form(registrationId: string): Promise<WeighingForm> {
+    const row = await repository.form(registrationId)
+
+    if (!row) throw new NotFoundError('Registration not found')
+
+    const step = STEP_OF_STAGE[row.stageCode]
+
+    if (row.status !== 'ACTIVE' || !step)
+      throw new CustomError(`${row.number} is not at the weighbridge (stage ${row.stageCode})`, 409)
+
+    const [left, tareHistory] = await Promise.all([outstanding(row), tareHistoryOf(row)])
+    const weighing = row.weighing
+
+    return {
+      registrationId: row.id,
+      registrationNumber: row.number,
+      cardNumber: row.cardNumber,
+      registeredAt: row.registeredAt.toISOString(),
+      weighingType: row.weighingType as WeighingType,
+      step,
+      plateNumber: row.plateNumber,
+      licenseNumber: row.licenseNumber,
+      driverName: row.driverName,
+      tankerNumber: row.tankerNumber,
+      transporterCode: row.transporterCode,
+      transporterName: row.transporterName,
+      deliveryNote: row.deliveryNote,
+      isDifferentEstate: row.isDifferentEstate,
+      ticketRemark: row.ticketRemark,
+      reportRemark: row.reportRemark,
+      sealNumber: row.sealNumber,
+      additionalInfo: row.additionalInfo,
+      otherParty: row.hasOtherPartyWeight
+        ? {
+            reference: row.otherPartyReference,
+            weighedAt: iso(row.otherPartyWeighedAt),
+            grossKg: kg(row.otherPartyGross),
+            tareKg: kg(row.otherPartyTare),
+            netKg: kg(row.otherPartyNet),
+          }
+        : null,
+      destinations: row.destinations,
+      weighing: weighing
+        ? {
+            number: weighing.number,
+            status: weighing.status as WeighingRecord['status'],
+            reportDate: weighing.reportDate.toISOString().slice(0, 10),
+            firstWeightKg: weighing.firstWeightKg.toString(),
+            firstWeighedAt: weighing.firstWeighedAt.toISOString(),
+            firstWeighedBy: weighing.firstWeighedBy.name,
+            secondWeightKg: kg(weighing.secondWeightKg),
+            secondWeighedAt: iso(weighing.secondWeighedAt),
+            secondWeighedBy: weighing.secondWeighedBy?.name ?? null,
+            grossKg: kg(weighing.grossKg),
+            tareKg: kg(weighing.tareKg),
+            deductionKg: kg(weighing.deductionKg),
+            netKg: kg(weighing.netKg),
+            firstWeighbridge: weighing.firstWeighbridge,
+            secondWeighbridge: weighing.secondWeighbridge,
+            isOverTare: weighing.isOverTare,
+          }
+        : null,
+      defaultReportDate: reportDayOf(new Date()),
+      weighbridges: weighbridges(),
+      tareHistory,
+      dos: row.dos.map((line): WeighingDoLine => {
+        const deduction = deductionsOf(line)
+        const quantity = left.get(line.doNumber)
+
+        return {
+          lineNumber: line.lineNumber,
+          transactionCode: line.transactionCode,
+          transactionName: line.transactionName,
+          doNumber: line.doNumber,
+          piNumber: line.piNumber,
+          commodityCode: line.commodityCode,
+          commodityName: line.commodityName,
+          contractNumber: line.contractNumber,
+          relationCode: line.relationCode,
+          relationName: line.relationName,
+          transporterCode: line.transporterCode,
+          estate: line.estate,
+          quantityKg: kg(quantity?.quantity),
+          outstandingKg: kg(quantity?.left),
+          otherPartyNet: kg(line.otherPartyNet),
+          deductions: line.deductions.map((item) => ({
+            code: item.code,
+            name: item.name,
+            percent: kg(item.percent),
+            deductionKg: kg(item.deductionKg),
+            unitQuantity: kg(item.unitQuantity),
+            isReturn: item.isReturn,
+          })),
+          deductionKg: deduction.fixedKg.toString(),
+          deductionPercent: deduction.percent.toString(),
+        }
+      }),
+      qualities: row.dos.flatMap((line) =>
+        line.qualities.map((quality) => ({
+          code: quality.code,
+          name: quality.name,
+          sapSpecification: quality.sapSpecification,
+          estateValue: quality.estateValue,
+          factoryValue: quality.factoryValue,
+          isNetDeduction: quality.isNetDeduction,
+        })),
+      ),
+    }
+  },
+  async first(
+    registrationId: string,
+    data: WeighingFirstData,
+    operatorId: string,
+  ): Promise<WeighingSaved> {
+    const row = await weighable(registrationId, 'FIRST')
+
+    if (row.weighing) throw new CustomError(`${row.number} already has its first weight`, 409)
+
+    checkWeighbridge(data.weighbridge)
+    singleDoOrFail(row)
+
+    const nextStage = await nextStageOrFail(row)
+
+    const saved = await repository
+      .saveFirst({
+        registrationId: row.id,
+        numberPrefix: env.SITE_COMPANY_CODE + env.SITE_LOCATION_CODE,
+        nextStage,
+        header: header(data),
+        reportDate: reportDateOf(data.reportDate),
+        weighbridge: data.weighbridge,
+        weightKg: new Decimal(data.weightKg),
+        weighedAt: new Date(),
+        operatorId,
+      })
+      .catch((error: unknown) => stillThere(error, row))
+
+    return {
+      registrationId: row.id,
+      registrationNumber: row.number,
+      weighingNumber: saved.number,
+      step: 'FIRST',
+      netKg: null,
+      isOverTare: false,
+      stageCode: nextStage,
+    }
+  },
+  /**
+   * Gross and tare are the larger and smaller of the two weights, so loading and unloading both work.
+   * The net may not exceed what is left on the DO, for every operator; several DOs come later.
+   */
+  async second(
+    registrationId: string,
+    data: WeighingSecondData,
+    operatorId: string,
+  ): Promise<WeighingSaved> {
+    const row = await weighable(registrationId, 'SECOND')
+    const weighing = row.weighing
+
+    if (!weighing || weighing.status !== 'OPEN')
+      throw new CustomError(`${row.number} has no first weight to complete`, 409)
+
+    checkWeighbridge(data.weighbridge)
+
+    const errors: Record<string, string[]> = {}
+    const fail = (field: string, message: string) => (errors[field] ??= []).push(message)
+
+    const line = singleDoOrFail(row)
+
+    const first = weighing.firstWeightKg
+    const second = new Decimal(data.weightKg)
+    const gross = Decimal.max(first, second)
+    const tare = Decimal.min(first, second)
+
+    if (gross.equals(tare))
+      fail(
+        'weightKg',
+        `The second weight equals the first (${first.toString()} kg); the net would be 0`,
+      )
+
+    const deduction = deductionsOf(line)
+
+    const deductionKg = deduction.fixedKg
+      .plus(gross.minus(tare).times(deduction.percent).dividedBy(100))
+      .toDecimalPlaces(3)
+
+    const net = gross.minus(tare).minus(deductionKg)
+
+    if (net.isNegative())
+      fail('weightKg', `The deduction (${deductionKg.toString()} kg) is more than gross less tare`)
+
+    const left = (await outstanding(row)).get(line.doNumber)?.left
+
+    if (left && net.greaterThan(left))
+      fail(
+        'weightKg',
+        `Net ${net.toString()} kg is more than the ${left.toString()} kg left on DO ${line.doNumber}`,
+      )
+
+    const qualityRows = new Map(line.qualities.map((quality) => [quality.code, quality]))
+
+    for (const quality of data.qualities) {
+      if (!qualityRows.has(quality.code))
+        fail('qualities', `QC ${quality.code} is not on the QC list of DO ${line.doNumber}`)
+    }
+
+    if (Object.keys(errors).length) throw new ValidationError(errors)
+
+    const isOverTare = isOutside(
+      tare,
+      await repository.tareRange(row.plateNumber, line.commodityCode),
+    )
+
+    const nextStage = await nextStageOrFail(row)
+
+    const saved = await repository
+      .saveSecond({
+        registrationId: row.id,
+        nextStage,
+        header: header(data),
+        reportDate: reportDateOf(data.reportDate),
+        weighbridge: data.weighbridge,
+        weightKg: second,
+        weighedAt: new Date(),
+        operatorId,
+        qualities: data.qualities.map((quality) => ({
+          id: qualityRows.get(quality.code)?.id ?? '',
+          factoryValue: quality.factoryValue,
+        })),
+        grossKg: gross,
+        tareKg: tare,
+        deductionKg,
+        netKg: net,
+        isOverTare,
+      })
+      .catch((error: unknown) => stillThere(error, row))
+
+    return {
+      registrationId: row.id,
+      registrationNumber: row.number,
+      weighingNumber: saved.number,
+      step: 'SECOND',
+      netKg: net.toString(),
+      isOverTare,
+      stageCode: nextStage,
+    }
+  },
+}

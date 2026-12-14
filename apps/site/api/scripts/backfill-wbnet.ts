@@ -43,7 +43,7 @@ const scope = (alias = '') => `${alias}Coy = @coy AND ${alias}Location_Code = @l
 const QUERIES = {
   transactionType: `SELECT Transaction_Code, Transaction_Name, IO, is_return, is_vessel, trx_require_internal_no, trx_require_tanker
     FROM wb_transaction_type WHERE ${scope()} AND ${notDeleted()}`,
-  commodity: `SELECT Comm_Code, Comm_Name, Unit, Tolerance, Material, SAP_Code FROM wb_commodity WHERE ${scope()} AND ${notDeleted()}`,
+  commodity: `SELECT Comm_Code, Comm_Name, Unit, Tolerance, Material, SAP_Code, check_tare FROM wb_commodity WHERE ${scope()} AND ${notDeleted()}`,
   commodityDetail: `SELECT Comm_Code, QCode, deduct FROM wb_commodity_detail WHERE ${scope()}`,
   relation: `SELECT Relation_Code, Relation_Name, Relation_Type, City, Black_List FROM wb_relation WHERE ${scope()} AND ${notDeleted()}`,
   estate: `SELECT Estate_Code, Estate_Name, City, SAP_Code FROM wb_estate WHERE ${scope()} AND ${notDeleted()}`,

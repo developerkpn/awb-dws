@@ -15,11 +15,12 @@ import { useSorting } from '@/hooks/useSorting'
 import { Button } from '@/ui/Button'
 import { PageHeader } from '@/ui/Card'
 import { FormSuccess, Input } from '@/ui/Field'
-import { Contactless, Plus, Search } from '@/ui/icons'
+import { Contactless, Plus, Printer, Search } from '@/ui/icons'
 import { Table } from '@/ui/Table'
 import { endOfDay, startOfDay } from '@/utils/date'
 import { getErrorMessage } from '@/utils/errorHandler'
 import type { PhaseTab } from '@/types/registration'
+import { CheckOutButton } from './_components/CheckOutButton'
 import { DriverPhotoButton } from './_components/DriverPhotoButton'
 import { LoadCell } from './_components/LoadCell'
 import { StageCell } from './_components/StageCell'
@@ -103,6 +104,8 @@ export default function ListRegistration() {
     setParams(next, { replace: true })
   }
 
+  const hasAction = phase === 'REGIST_OUT' || phase === 'COMPLETED'
+
   const columns: TableColumn<RegistrationListItem>[] = [
     {
       key: 'plateNumber',
@@ -152,7 +155,7 @@ export default function ListRegistration() {
     {
       key: 'load',
       header: 'Load',
-      width: '28%',
+      width: hasAction ? '19%' : '28%',
       skeleton: <SkeletonCell lines={2} width="85%" />,
       render: (row) => <LoadCell row={row} />,
     },
@@ -178,6 +181,30 @@ export default function ListRegistration() {
       skeleton: <SkeletonCell lines={2} width="60%" />,
       render: (row) => <TimeCell row={row} now={now} />,
     },
+    ...(hasAction
+      ? [
+          {
+            key: 'action',
+            header: '',
+            width: '10%',
+            skeleton: <SkeletonCell width="5rem" />,
+            render: (row: RegistrationListItem) =>
+              phase === 'REGIST_OUT' ? (
+                <CheckOutButton row={row} />
+              ) : (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  icon={<Printer className="size-4" />}
+                  onClick={() => navigate(`/weighbridge/${row.id}/ticket`)}
+                >
+                  Ticket
+                </Button>
+              ),
+          },
+        ]
+      : []),
   ]
 
   return (

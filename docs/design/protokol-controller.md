@@ -136,6 +136,10 @@ Disimpan di tabel master controller:
   - `position_input` kosong (IN4 tidak tersambung)
   - `close_travel_seconds` 5, `all_clear_hold_seconds` 2
   - `info_poll_seconds` 2, `max_open_seconds` 120, `alert_repeat_seconds` 60
+  - `reader` kosong: nomor reader (`W<n>`) baris ini; bila beberapa baris WB di satu board cocok dengan tap (sisi yang sama atau kartu bypass), baris dengan reader yang sama dipakai, selain itu baris pertama
+- **Satu board untuk dua sisi:** baris dengan `open_cmd` sama dianggap satu palang dan berbagi satu auto-close. Baris dengan perintah buka sendiri wajib punya `tracked_inputs` dan lampu sendiri; bila bentrok, palang itu dibuka tanpa auto-close dan lampu, lalu event `config_conflict` (saat start) dan `barrier_no_autoclose` (setiap dibuka) dicatat.
+- **Event koneksi:** `connecting`, `connected`, `connection_lost` (putus setelah tersambung) dan `connect_failed` (gagal menyambung).
+- **Reader stasiun (bukan WB):** peran berisi kode tahap, misalnya `sampling`; reader `loading` juga melayani `unloading`.
 
 ## Dipastikan saat survei
 

@@ -1,6 +1,13 @@
 export {
   controllerStatuses,
-  sendToController,
+  requestOpen,
+  requestSiren,
   startControllers,
+  stationAt,
 } from './controller/controller.registry'
-export type { ControllerEvent, ControllerStatus } from '../types/controller'
+export type {
+  ControllerConfig,
+  ControllerStatus,
+  GateCommandResult,
+  GateTapResult,
+} from '../types/controller'

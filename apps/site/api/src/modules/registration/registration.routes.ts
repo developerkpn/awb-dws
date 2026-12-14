@@ -47,6 +47,10 @@ router.get('/:id/driver-photo', async (req, res) => {
     .send(Buffer.from(photo.content))
 })
 
+router.post('/:id/exit', async (req, res) => {
+  res.json(success(await service.checkOut(req.params.id, currentOperator(req).id)))
+})
+
 router.post('/', async (req, res) => {
   const data = registrationCreateInput.parse(req.body)
 

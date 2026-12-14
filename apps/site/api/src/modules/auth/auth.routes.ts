@@ -2,7 +2,11 @@ import { Router } from 'express'
 import { success } from '@awb/server-core'
 import { operatorLoginInput } from '@awb/contracts'
 import { currentOperator, readToken, requireAuth, sessionCookie } from '../../middlewares/auth'
-import service from './auth.service'
+import { parseZodForMobile } from '../../lib/mobile-response'
+import { requireMobileToken } from '../../middlewares/token-auth'
+import { mobileLoginSchema } from './auth.schema'
+import service, { formatAuthUser } from './auth.service'
+import type { MobileAuthenticatedRequest } from '../../types/tcs'
 
 const router = Router()
 
@@ -34,6 +38,34 @@ router.post('/logout', async (req, res) => {
 
   res.setHeader('Set-Cookie', sessionCookie('', new Date(0)))
   res.status(204).end()
+})
+
+export const mobileAuthRouter = Router()
+
+mobileAuthRouter.post('/login', async (req, res) => {
+  const input = parseZodForMobile(mobileLoginSchema, req.body)
+
+  const result = await service.mobileLogin(
+    input.username,
+    input.password,
+    req.ip ?? 'unknown',
+    input.rememberMe,
+  )
+
+  res.json({
+    success: true,
+    message: 'Login successful',
+    data: result,
+  })
+})
+
+mobileAuthRouter.get('/me', requireMobileToken, (req: MobileAuthenticatedRequest, res) => {
+  res.json({
+    success: true,
+    data: {
+      user: formatAuthUser(req.mobileUser!),
+    },
+  })
 })
 
 export default router
