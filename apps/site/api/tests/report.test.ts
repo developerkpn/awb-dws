@@ -62,7 +62,11 @@ describe('weighing list report', () => {
     expect(created.status, JSON.stringify(created.body)).toBe(201)
 
     const id = created.body.data.id as string
-    const body = { reportDate: today, weighbridge: 'WB1' }
+
+    const body = {
+      reportDate: today,
+      weighbridge: 'WB1',
+    }
 
     const first = await agent
       .post(`/api/weighbridge/${id}/first`)

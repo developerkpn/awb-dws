@@ -688,7 +688,10 @@ export default function QcReport() {
                             const hasFactory = Boolean(cell?.factoryValue?.trim())
                             const hasEstate = Boolean(cell?.estateValue?.trim())
                             const factoryOutspec = Boolean(cell?.isOutspec && hasFactory)
-                            const estateOutspec = Boolean(cell?.isOutspec && !hasFactory && hasEstate)
+
+                            const estateOutspec = Boolean(
+                              cell?.isOutspec && !hasFactory && hasEstate,
+                            )
 
                             return [
                               <td

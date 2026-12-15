@@ -755,7 +755,10 @@ export default {
     })
 
     const uniqueDos = [...new Set(filtered.map((line) => line.doNumber.trim()).filter(Boolean))]
-    const uniquePlates = [...new Set(filtered.map((line) => line.plateNumber.trim()).filter(Boolean))]
+
+    const uniquePlates = [
+      ...new Set(filtered.map((line) => line.plateNumber.trim()).filter(Boolean)),
+    ]
 
     const [parties, priorNets, upToDateNets, yellowPlates] = await Promise.all([
       repository.contractParties(uniqueDos),
@@ -778,6 +781,7 @@ export default {
 
       return first ?? second ?? null
     }
+
     const priorNetOf = (doNumber: string) => priorNets.get(doNumber.trim().toUpperCase()) ?? ZERO
 
     const remainingOf = (doNumber: string) => {

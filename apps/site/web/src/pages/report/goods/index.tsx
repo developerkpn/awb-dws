@@ -945,6 +945,7 @@ function GoodsTableHeadRows({ columns }: { columns: GoodsColumn[] }) {
         No.
       </th>,
     ]
+
     const subCells: ReactNode[] = []
 
     for (let i = 0; i < columns.length; i++) {
@@ -994,6 +995,7 @@ function GoodsTableHeadRows({ columns }: { columns: GoodsColumn[] }) {
       No.
     </th>,
   ]
+
   const row2: ReactNode[] = []
   const row3: ReactNode[] = []
 
