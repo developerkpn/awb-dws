@@ -559,43 +559,32 @@ function GeneralTab({ data }: { data: WeighingForm }) {
 }
 
 function DeductionTab({ data }: { data: WeighingForm }) {
-  const rows = data.dos.flatMap((line) =>
-    line.deductions.map((item) => ({
-      ...item,
-      doNumber: line.doNumber,
-    })),
+  const rows = data.dos.filter(
+    (line) => Number(line.deductionKg) > 0 || Number(line.deductionPercent) > 0,
   )
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[48rem] text-sm">
+      <table className="w-full min-w-[32rem] text-sm">
         <thead className="bg-stone-50">
           <tr>
-            <th className={TH}>Code</th>
-            <th className={TH}>Name</th>
-            <th className={`${TH} text-right`}>%</th>
+            <th className={TH}>DO No.</th>
             <th className={`${TH} text-right`}>Deduction (Kg)</th>
-            <th className={`${TH} text-right`}>Qty of Unit</th>
-            <th className={TH}>Retur</th>
-            <th className={TH}>Do_No</th>
+            <th className={`${TH} text-right`}>Deduction (%)</th>
           </tr>
         </thead>
         <tbody>
-          {rows.map((item, index) => (
-            <tr key={`${item.doNumber}-${index}`} className="border-t border-stone-100">
-              <td className={`${TD} font-mono text-xs`}>{item.code}</td>
-              <td className={TD}>{item.name}</td>
-              <td className={`${TD} text-right tabular-nums`}>{item.percent ?? '—'}</td>
-              <td className={`${TD} text-right tabular-nums`}>{formatKg(item.deductionKg ?? 0)}</td>
-              <td className={`${TD} text-right tabular-nums`}>{item.unitQuantity ?? '—'}</td>
-              <td className={TD}>{item.isReturn ? 'Yes' : 'No'}</td>
-              <td className={`${TD} font-mono text-xs`}>{item.doNumber}</td>
+          {rows.map((line) => (
+            <tr key={line.lineNumber} className="border-t border-stone-100">
+              <td className={`${TD} font-mono text-xs`}>{line.doNumber}</td>
+              <td className={`${TD} text-right tabular-nums`}>{formatKg(line.deductionKg)}</td>
+              <td className={`${TD} text-right tabular-nums`}>{line.deductionPercent}</td>
             </tr>
           ))}
           {rows.length === 0 && (
             <tr>
-              <td colSpan={7} className="px-4 py-8 text-center text-stone-500">
-                No deductions entered at registration.
+              <td colSpan={3} className="px-4 py-8 text-center text-stone-500">
+                No deduction entered at registration.
               </td>
             </tr>
           )}

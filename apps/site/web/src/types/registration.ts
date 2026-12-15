@@ -101,15 +101,11 @@ export interface DoCardProps extends RegistrationSectionProps {
   onRemove: () => void
 }
 
-export type DoTextField = Exclude<keyof RegistrationDoInput, 'deductions'>
+export type DoTextField = keyof RegistrationDoInput
 
 export interface LoadingNoteFieldProps extends RegistrationSectionProps {
   index: number
   doNumber: string
-}
-
-export interface DeductionListProps extends RegistrationSectionProps {
-  doIndex: number
 }
 
 export interface QualityListProps extends RegistrationSectionProps {

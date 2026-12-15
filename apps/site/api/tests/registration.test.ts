@@ -55,14 +55,7 @@ function payload(overrides: Partial<RegistrationCreateInput> = {}): Registration
         transporterCode: 'BMS',
         estate: 'PLANT EUP KIJING',
         factoryNet: '20000',
-        deductions: [
-          {
-            code: 'SMP',
-            name: 'Sampah',
-            percent: '0.5',
-            deductionKg: '100',
-          },
-        ],
+        deductionPercent: '0.5',
       },
       {
         transactionCode: 'BEL',
@@ -140,6 +133,28 @@ describe('gate registrations', () => {
     expect(sealOnly.body.details.containerNumber).toEqual([
       'Enter the container number of this seal',
     ])
+
+    const deduction = async (deductionKg: string, deductionPercent: string) =>
+      (
+        await agent
+          .post('/api/registrations')
+          .set('Origin', ORIGIN)
+          .send(
+            payload({
+              dos: [
+                {
+                  transactionCode: 'BEL',
+                  doNumber: 'SK01II02-00139',
+                  deductionKg,
+                  deductionPercent,
+                },
+              ],
+            }),
+          )
+      ).body.details?.dos
+
+    expect(await deduction('100', '0.5')).toEqual(['Enter the deduction in kg or in %, not both'])
+    expect(await deduction('', '101')).toEqual(['The deduction cannot be more than 100%'])
 
     const notFromCamera = await agent
       .post('/api/registrations')
@@ -291,7 +306,6 @@ describe('gate registrations', () => {
         dos: {
           orderBy: { lineNumber: 'asc' },
           include: {
-            deductions: true,
             qualities: {
               orderBy: { lineNumber: 'asc' },
             },
@@ -322,12 +336,8 @@ describe('gate registrations', () => {
     expect(stored.dos.map((row) => row.transactionCode)).toEqual(['BEL', 'BEL'])
     expect(stored.dos[0]?.factoryNet?.toString()).toBe('20000')
 
-    expect(stored.dos[0]?.deductions[0]).toMatchObject({
-      code: 'SMP',
-      isReturn: false,
-    })
-
-    expect(stored.dos[0]?.deductions[0]?.percent?.toString()).toBe('0.5')
+    expect(stored.dos[0]?.deductionKg).toBeNull()
+    expect(stored.dos[0]?.deductionPercent?.toString()).toBe('0.5')
     expect(stored.dos[1]?.loadingNoteNumber).toBe('LN-1')
 
     // PI/SI defaults to the DO's but the operator may correct it; the DO quantity comes from SAP.

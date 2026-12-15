@@ -39,9 +39,6 @@ export const WEIGHING_QUEUE_INCLUDE = {
 export const WEIGHING_FORM_INCLUDE = {
   dos: {
     include: {
-      deductions: {
-        orderBy: { lineNumber: 'asc' },
-      },
       qualities: {
         orderBy: { lineNumber: 'asc' },
       },

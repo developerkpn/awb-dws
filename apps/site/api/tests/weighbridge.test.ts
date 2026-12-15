@@ -32,12 +32,7 @@ function registration(overrides: Partial<RegistrationCreateInput> = {}): Registr
       {
         transactionCode: 'BEL',
         doNumber: 'SK01II02-00139',
-        deductions: [
-          {
-            code: 'SMP',
-            deductionKg: '100',
-          },
-        ],
+        deductionKg: '100',
       },
     ],
     qualities: [

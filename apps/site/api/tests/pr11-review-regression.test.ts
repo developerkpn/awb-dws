@@ -31,7 +31,6 @@ async function cleanDatabase(): Promise<void> {
   await prisma.weighingTicketPrint.deleteMany()
   await prisma.weighing.deleteMany()
   await prisma.registrationQuality.deleteMany()
-  await prisma.registrationDeduction.deleteMany()
   await prisma.registrationDo.deleteMany()
   await prisma.registrationPhoto.deleteMany()
   await prisma.registration.deleteMany()

@@ -98,15 +98,6 @@ const decimal = z
   .regex(/^(\d{1,12}(\.\d{1,3})?)?$/, 'Enter a number (up to 3 decimals)')
   .default('')
 
-export const registrationDeductionInput = z.object({
-  code: requiredCode(20, 'Enter the deduction code'),
-  name: text(100),
-  percent: decimal,
-  deductionKg: decimal,
-  unitQuantity: decimal,
-  isReturn: z.boolean().default(false),
-})
-
 /** QC values are short numbers in WB.NET (at most 10 characters). */
 const qcValue = z
   .string()
@@ -135,9 +126,25 @@ export const registrationDoInput = z
     estate: text(100),
     factoryNet: decimal,
     loadingNoteNumber: text(20),
-    deductions: z.array(registrationDeductionInput).max(50).default([]),
+    // One deduction amount per DO, in kg or in % of gross less tare; WB.NET keeps no deduction codes.
+    deductionKg: decimal,
+    deductionPercent: decimal,
   })
   .superRefine((value, ctx) => {
+    if (value.deductionKg && value.deductionPercent) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Enter the deduction in kg or in %, not both',
+        path: ['deductionPercent'],
+      })
+    } else if (Number(value.deductionPercent || 0) > 100) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'The deduction cannot be more than 100%',
+        path: ['deductionPercent'],
+      })
+    }
+
     // A sale cannot be registered without its SAP loading note.
     if (value.transactionCode.toUpperCase() === 'JUL' && !value.loadingNoteNumber) {
       ctx.addIssue({
@@ -310,7 +317,6 @@ export const registrationCreateInput = z
 export type RegistrationCreateInput = z.input<typeof registrationCreateInput>
 export type RegistrationCreateData = z.output<typeof registrationCreateInput>
 export type RegistrationDoInput = z.input<typeof registrationDoInput>
-export type RegistrationDeductionInput = z.input<typeof registrationDeductionInput>
 export type RegistrationQualityInput = z.input<typeof registrationQualityInput>
 
 export const registrationSortFields = [

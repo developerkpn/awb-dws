@@ -282,19 +282,11 @@ async function tareHistoryOf(row: WeighingFormRow): Promise<WeighingTareHistory>
   }
 }
 
-/** Fixed kg deductions of a DO, and its percentage deductions, which apply to gross less tare. */
+/** The DO's fixed deduction in kg and its percentage, which applies to gross less tare. */
 function deductionsOf(line: WeighingFormRow['dos'][number]) {
-  let fixedKg = ZERO
-  let percent = ZERO
-
-  for (const deduction of line.deductions) {
-    if (deduction.deductionKg) fixedKg = fixedKg.plus(deduction.deductionKg)
-    else if (deduction.percent) percent = percent.plus(deduction.percent)
-  }
-
   return {
-    fixedKg,
-    percent,
+    fixedKg: line.deductionKg ?? ZERO,
+    percent: line.deductionPercent ?? ZERO,
   }
 }
 
@@ -600,14 +592,6 @@ export default {
           quantityKg: kg(quantity?.quantity),
           outstandingKg: kg(quantity?.left),
           otherPartyNet: kg(line.otherPartyNet),
-          deductions: line.deductions.map((item) => ({
-            code: item.code,
-            name: item.name,
-            percent: kg(item.percent),
-            deductionKg: kg(item.deductionKg),
-            unitQuantity: kg(item.unitQuantity),
-            isReturn: item.isReturn,
-          })),
           deductionKg: deduction.fixedKg.toString(),
           deductionPercent: deduction.percent.toString(),
         }

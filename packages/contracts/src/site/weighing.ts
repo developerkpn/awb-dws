@@ -59,14 +59,7 @@ export interface WeighingDoLine {
   quantityKg: string | null
   outstandingKg: string | null
   otherPartyNet: string | null
-  deductions: {
-    code: string
-    name: string | null
-    percent: string | null
-    deductionKg: string | null
-    unitQuantity: string | null
-    isReturn: boolean
-  }[]
+  /** Fixed deduction in kg, from the registration. */
   deductionKg: string
   /** Percentage deductions; they apply to gross less tare at the second weight. */
   deductionPercent: string

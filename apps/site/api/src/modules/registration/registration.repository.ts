@@ -365,17 +365,8 @@ export default {
               loadingNoteNumber: blank(line.loadingNoteNumber),
               quantityKg: decimal(line.quantityKg),
               stoNumber: blank(line.stoNumber),
-              deductions: {
-                create: line.deductions.map((deduction, deductionIndex) => ({
-                  lineNumber: deductionIndex + 1,
-                  code: deduction.code,
-                  name: blank(deduction.name),
-                  percent: decimal(deduction.percent),
-                  deductionKg: decimal(deduction.deductionKg),
-                  unitQuantity: decimal(deduction.unitQuantity),
-                  isReturn: deduction.isReturn,
-                })),
-              },
+              deductionKg: decimal(line.deductionKg),
+              deductionPercent: decimal(line.deductionPercent),
               qualities: {
                 create: line.qualities.map((quality, qualityIndex) => ({
                   lineNumber: qualityIndex + 1,

@@ -317,6 +317,8 @@ model RegistrationDo {
   estate                    String?  @db.NVarChar(100)
   otherPartyNet             Decimal? @map("other_party_net") @db.Decimal(15, 3)
   factoryNet                Decimal? @map("factory_net") @db.Decimal(15, 3)
+  deductionKg               Decimal? @map("deduction_kg") @db.Decimal(15, 3)
+  deductionPercent          Decimal? @map("deduction_percent") @db.Decimal(9, 3)
   loadingQuantity           Decimal? @map("loading_quantity") @db.Decimal(15, 3)
   otherPartyLoadingQuantity Decimal? @map("other_party_loading_quantity") @db.Decimal(15, 3)
   soItem                    String?  @map("so_item") @db.NVarChar(10)
@@ -335,8 +337,7 @@ model RegistrationDo {
   createdAt                 DateTime @default(now()) @map("created_at")
   updatedAt                 DateTime @updatedAt @map("updated_at")
 
-  registration Registration            @relation(fields: [registrationId], references: [id], onDelete: Cascade)
-  deductions   RegistrationDeduction[]
+  registration Registration          @relation(fields: [registrationId], references: [id], onDelete: Cascade)
   qualities    RegistrationQuality[]
 
   @@unique([registrationId, lineNumber])
@@ -345,25 +346,6 @@ model RegistrationDo {
 }
 
 // Deduction (potongan) per WB DO.
-model RegistrationDeduction {
-  id               String   @id @default(uuid(7))
-  registrationDoId String   @map("registration_do_id")
-  lineNumber       Int      @map("line_number")
-  code             String   @db.NVarChar(20)
-  name             String?  @db.NVarChar(100)
-  percent          Decimal? @map("percentage") @db.Decimal(15, 3)
-  deductionKg      Decimal? @map("deduction_kg") @db.Decimal(15, 3)
-  unitQuantity     Decimal? @map("unit_quantity") @db.Decimal(15, 3)
-  isReturn         Boolean  @default(false) @map("is_return")
-  createdAt        DateTime @default(now()) @map("created_at")
-  updatedAt        DateTime @updatedAt @map("updated_at")
-
-  registrationDo RegistrationDo @relation(fields: [registrationDoId], references: [id], onDelete: Cascade)
-
-  @@unique([registrationDoId, lineNumber])
-  @@map("awb_registration_deduction")
-}
-
 // QC of a truck, kept on its first DO: one row per item on that DO's commodity QC list. Estate value at
 // registration, mill value at weigh-out; text, since a QC item is either a character or a number type.
 model RegistrationQuality {

@@ -1,5 +1,5 @@
 import { useWatch } from 'react-hook-form'
-import { registrationDeductionInput, type ContractMaster } from '@awb/contracts'
+import type { ContractMaster } from '@awb/contracts'
 import { DecimalInput } from '@/components/DecimalInput'
 import LookupField from '@/components/LookupField'
 import { useMasterList } from '@/hooks/master'
@@ -9,7 +9,6 @@ import { Field, Input } from '@/ui/Field'
 import { Lock, Pencil, Trash } from '@/ui/icons'
 import { transactionRule } from '@/utils/registration'
 import type { DoCardProps, DoTextField } from '@/types/registration'
-import { DeductionList } from './DeductionList'
 import { formatKg } from './defaults'
 import { Disclosure } from './Disclosure'
 import { LoadingNoteField } from './LoadingNoteField'
@@ -78,9 +77,11 @@ export function DoCard({ form, index, expanded, onExpand, onCollapse, onRemove }
   const sharedType = others.find((line) => line.transactionCode)?.transactionCode?.toUpperCase()
   const taken = new Set(others.map((line) => line.doNumber?.trim().toUpperCase()))
 
-  const deductionCount = (value?.deductions ?? []).filter(
-    (deduction) => registrationDeductionInput.safeParse(deduction).success,
-  ).length
+  const deduction = value?.deductionKg
+    ? `${formatKg(Number(value.deductionKg))} kg`
+    : value?.deductionPercent
+      ? `${value.deductionPercent}%`
+      : null
 
   if (!expanded) {
     return (
@@ -100,7 +101,7 @@ export function DoCard({ form, index, expanded, onExpand, onCollapse, onRemove }
             <span>{value?.commodityName || value?.commodityCode || 'No commodity'}</span>
             {value?.relationName && <span>· {value.relationName}</span>}
             {value?.factoryNet && <span>· mill net {formatKg(Number(value.factoryNet))} kg</span>}
-            {deductionCount > 0 && <span>· {deductionCount} deduction(s)</span>}
+            {deduction && <span>· deduction {deduction}</span>}
           </p>
           {errors && <p className="mt-1 text-xs text-brand-700">Some fields need fixing.</p>}
         </div>
@@ -240,12 +241,19 @@ export function DoCard({ form, index, expanded, onExpand, onCollapse, onRemove }
         </div>
       )}
 
-      <Disclosure
-        title="Deductions"
-        summary={deductionCount ? `${deductionCount} deduction(s)` : 'None yet'}
-        defaultOpen={deductionCount > 0}
-      >
-        <DeductionList form={form} doIndex={index} />
+      <Disclosure title="Deduction" summary={deduction ?? 'None'} defaultOpen={!!deduction}>
+        <div className="grid items-start gap-4 sm:grid-cols-2">
+          <Field label="Deduction (kg)" error={errors?.deductionKg?.message}>
+            <DecimalInput form={form} name={`dos.${index}.deductionKg`} />
+          </Field>
+          <Field
+            label="Deduction (%)"
+            hint="Of gross less tare. Fill in kg or %, not both."
+            error={errors?.deductionPercent?.message}
+          >
+            <DecimalInput form={form} name={`dos.${index}.deductionPercent`} />
+          </Field>
+        </div>
       </Disclosure>
 
       <div className="flex justify-end">
