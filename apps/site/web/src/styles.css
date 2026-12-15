@@ -104,3 +104,32 @@ textarea {
 [data-theme='dark'] .ui-input {
   color-scheme: dark;
 }
+
+/* Reports print as plain pages: only the report, no menu, filters or scroll areas. */
+@media print {
+  #app-sidebar,
+  header,
+  .no-print {
+    display: none !important;
+  }
+  .h-dvh {
+    height: auto !important;
+  }
+  .overflow-hidden,
+  .overflow-y-auto,
+  .overflow-x-auto,
+  .overflow-auto,
+  .print-unbounded {
+    overflow: visible !important;
+    max-height: none !important;
+  }
+  main {
+    border: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+  }
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+}

@@ -52,15 +52,15 @@ const QUERIES = {
   destination: `SELECT Source_Code, Description, Storage_Loc FROM wb_source WHERE ${scope()} AND ${notDeleted()}`,
   destinationMapping: `SELECT source_code AS Source_Code FROM wb_source_mapping WHERE coy = @coy AND location_code = @loc`,
   tanker: `SELECT Tanker_No, Truck_Number, Capacity, Check_Tanker, CheckTankerTol, CheckTankerKG FROM wb_tanker WHERE ${scope()} AND ${notDeleted()}`,
-  vehicle: `SELECT t.Truck_Number, t.Transporter_Code, tr.Transporter_Name, t.Tanker_No, t.Min_Tare, t.Max_Tare, t.Black_List
+  vehicle: `SELECT t.Truck_Number, t.Tipe, t.Transporter_Code, tr.Transporter_Name, t.Tanker_No, t.Min_Tare, t.Max_Tare, t.Black_List
     FROM wb_truck t
     LEFT JOIN wb_transporter tr ON tr.Coy = t.Coy AND tr.Location_Code = t.Location_Code
       AND tr.Transporter_Code = t.Transporter_Code AND ${notDeleted('tr.')}
     WHERE ${scope('t.')} AND ${notDeleted('t.')}`,
-  driver: `SELECT License_No, Name, Address, Phone, Birth_Place, Birth_Date, Truck_Number, Black_List
+  driver: `SELECT License_No, Name, Address, Phone, Birth_Place, Birth_Date, Truck_Number, Black_List, Reason, Change_Date
     FROM wb_driver WHERE ${scope()} AND ${notDeleted()}`,
   contract: `SELECT Do_No, Do_Date, Contract, Transaction_Code, Comm_Code, Relation_Code, Transporter_Code, Estate1_Code, PI_No,
-      Quantity, Tolerance, Franco, SO, SO_Item, STO, closed, closed_date
+      Quantity, Tolerance, Franco, SO, SO_Item, PO, PO_Item, STO, closed, closed_date
     FROM wb_contract WHERE ${scope()} AND ${notDeleted()}`,
   contractDetail: `SELECT Do_No, SAP_Code, SAP_Value FROM wb_contract_detail WHERE ${scope()}`,
 }

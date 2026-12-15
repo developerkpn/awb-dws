@@ -5,9 +5,11 @@ import {
   ChevronDown,
   ClipboardList,
   Database,
+  FileText,
   LayoutDashboard,
   LogOut,
   Profile,
+  Report,
   Scale,
   Settings,
   Truck,
@@ -15,6 +17,7 @@ import {
 import { useAuth } from '@/hooks/auth'
 import { getErrorMessage } from '@/utils/errorHandler'
 import { MASTER_INFO, MASTER_ORDER } from '@/utils/master'
+import { REPORT_LIST } from '@/utils/report'
 import type { NavGroup, NavItem, NavSubItem } from '@/types/layout'
 
 function NavItemLink({ item, collapsed }: { item: NavItem; collapsed: boolean }) {
@@ -160,6 +163,17 @@ export default function SideBar({ collapsed }: { collapsed: boolean }) {
           label: 'Dashboard',
           icon: <LayoutDashboard className="size-4.5" />,
           show: true,
+        },
+        {
+          to: '/reports',
+          label: 'Reports',
+          icon: <Report className="size-4.5" />,
+          show: true,
+          children: REPORT_LIST.map((report) => ({
+            to: report.to,
+            label: report.label,
+            icon: <FileText className="size-4!" />,
+          })),
         },
         {
           to: '/admin',
