@@ -160,6 +160,10 @@ model Registration {
   ticketRemark           String?   @map("ticket_remark") @db.NVarChar(250)
   reportRemark           String?   @map("report_remark") @db.NVarChar(250)
   additionalInfo         String?   @map("additional_info") @db.NVarChar(250)
+  destinationCode        String?   @map("destination_code") @db.NVarChar(20)
+  destinationName        String?   @map("destination_name") @db.NVarChar(100)
+  containerNumber        String?   @map("container_number") @db.NVarChar(30)
+  containerSealNumber    String?   @map("container_seal_number") @db.NVarChar(50)
   needsContainerCheck    Boolean   @default(false) @map("needs_container_check")
   hasOtherPartyWeight    Boolean   @default(false) @map("has_other_party_weight")
   otherPartyReference    String?   @map("other_party_reference") @db.NVarChar(50)
@@ -200,8 +204,6 @@ model Registration {
   holdStage        FlowStage? @relation("RegistrationHoldStage", fields: [flowCode, holdStageCode], references: [flowCode, stageCode], onDelete: NoAction, onUpdate: NoAction)
   randomCheckStage FlowStage? @relation("RegistrationRandomStage", fields: [flowCode, randomCheckStageCode], references: [flowCode, stageCode], onDelete: NoAction, onUpdate: NoAction)
 
-  destinations     RegistrationDestination[]
-  containers       RegistrationContainer[]
   dos              RegistrationDo[]
   photos           RegistrationPhoto[]
   weighing         Weighing?
@@ -295,36 +297,6 @@ model WeighingCorrection {
 
   @@index([weighingId, correctedAt])
   @@map("awb_weighing_correction")
-}
-
-model RegistrationDestination {
-  id             String   @id @default(uuid(7))
-  registrationId String   @map("registration_id")
-  lineNumber     Int      @map("line_number")
-  code           String   @db.NVarChar(20)
-  name           String?  @db.NVarChar(100)
-  createdAt      DateTime @default(now()) @map("created_at")
-  updatedAt      DateTime @updatedAt @map("updated_at")
-
-  registration Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
-
-  @@unique([registrationId, lineNumber])
-  @@map("awb_registration_destination")
-}
-
-model RegistrationContainer {
-  id              String   @id @default(uuid(7))
-  registrationId  String   @map("registration_id")
-  lineNumber      Int      @map("line_number")
-  containerNumber String   @map("container_number") @db.NVarChar(30)
-  sealNumber      String?  @map("seal_number") @db.NVarChar(50)
-  createdAt       DateTime @default(now()) @map("created_at")
-  updatedAt       DateTime @updatedAt @map("updated_at")
-
-  registration Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
-
-  @@unique([registrationId, lineNumber])
-  @@map("awb_registration_container")
 }
 
 // One WB DO (contract/DO line) of a registration, with its SAP DO, loading note and STO.

@@ -74,7 +74,7 @@ function present(row: ListedRegistration): RegistrationListItem {
       steps: row.flow._count.stages,
     },
     dos: row.dos,
-    destinations: row.destinations.map((destination) => destination.code),
+    destinationCode: row.destinationCode,
   }
 }
 
@@ -118,7 +118,7 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
       licenseNumber: data.licenseNumber || null,
       transporterCode: data.transporterCode || null,
       tankerNumber: data.tankerNumber || null,
-      destinations: data.destinations.map((destination) => destination.code),
+      destinationCode: data.destinationCode || null,
       doNumbers,
     }),
     masterService.qualityLists(firstDo ? [firstDo] : []),
@@ -171,12 +171,11 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
   if (data.tankerNumber && !masters.tanker)
     fail('tankerNumber', 'Tanker is not in the SAP tanker master')
 
-  const destinations = new Map(masters.destinations.map((row) => [row.code, row]))
-
-  for (const destination of data.destinations) {
-    if (!destinations.has(destination.code))
-      fail('destinations', `Destination ${destination.code} is not in the SAP destination master`)
-  }
+  if (data.destinationCode && !masters.destination)
+    fail(
+      'destinationCode',
+      `Destination ${data.destinationCode} is not in the SAP destination master`,
+    )
 
   const contracts = new Map(masters.contracts.map((row) => [row.doNumber, row]))
   const { names } = masters
@@ -266,10 +265,7 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
     plateNumber,
     driverName: masters.driver?.name ?? data.driverName,
     transporterName: masters.transporter?.name ?? data.transporterName,
-    destinations: data.destinations.map((destination) => ({
-      ...destination,
-      name: destinations.get(destination.code)?.name ?? destination.name,
-    })),
+    destinationName: masters.destination?.name ?? data.destinationName,
     dos,
   }
 }

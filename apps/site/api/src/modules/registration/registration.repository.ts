@@ -51,10 +51,6 @@ export const REGISTRATION_LIST_INCLUDE = {
     },
     orderBy: { lineNumber: 'asc' },
   },
-  destinations: {
-    select: { code: true },
-    orderBy: { lineNumber: 'asc' },
-  },
   photos: {
     select: { kind: true },
   },
@@ -342,24 +338,14 @@ export default {
           ticketRemark: blank(data.ticketRemark),
           reportRemark: blank(data.reportRemark),
           additionalInfo: blank(data.additionalInfo),
+          destinationCode: blank(data.destinationCode),
+          destinationName: blank(data.destinationName),
+          containerNumber: blank(data.containerNumber),
+          containerSealNumber: blank(data.containerSealNumber),
           needsContainerCheck: data.needsContainerCheck,
           hasOtherPartyWeight: data.hasOtherPartyWeight,
           ...otherParty,
           createdById,
-          destinations: {
-            create: data.destinations.map((destination, index) => ({
-              lineNumber: index + 1,
-              code: destination.code,
-              name: blank(destination.name),
-            })),
-          },
-          containers: {
-            create: data.containers.map((container, index) => ({
-              lineNumber: index + 1,
-              containerNumber: container.containerNumber,
-              sealNumber: blank(container.sealNumber),
-            })),
-          },
           dos: {
             create: data.dos.map((line, index) => ({
               lineNumber: index + 1,

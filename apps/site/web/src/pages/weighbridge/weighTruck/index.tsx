@@ -547,9 +547,11 @@ function GeneralTab({ data }: { data: WeighingForm }) {
     <div className="grid gap-4 p-5 sm:grid-cols-3">
       <Info
         label="Storage"
-        value={data.destinations
-          .map((item) => [item.code, item.name].filter(Boolean).join(' · '))
-          .join(', ')}
+        value={
+          data.destination
+            ? [data.destination.code, data.destination.name].filter(Boolean).join(' · ')
+            : null
+        }
         className="sm:col-span-3"
       />
     </div>

@@ -181,10 +181,12 @@ async function ticketData(
       transporterName: row.transporterName,
       sealNumber: row.sealNumber,
     },
-    containers: row.containers.map((container) => ({
-      containerNumber: container.containerNumber,
-      sealNumber: container.sealNumber,
-    })),
+    container: row.containerNumber
+      ? {
+          containerNumber: row.containerNumber,
+          sealNumber: row.containerSealNumber,
+        }
+      : null,
     qualities: row.dos.flatMap((item) =>
       item.qualities.map((quality) => ({
         code: quality.code,
@@ -548,7 +550,12 @@ export default {
             netKg: kg(row.otherPartyNet),
           }
         : null,
-      destinations: row.destinations,
+      destination: row.destinationCode
+        ? {
+            code: row.destinationCode,
+            name: row.destinationName,
+          }
+        : null,
       weighing: weighing
         ? {
             number: weighing.number,

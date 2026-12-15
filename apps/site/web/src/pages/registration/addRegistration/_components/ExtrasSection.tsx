@@ -1,7 +1,4 @@
-import { useFieldArray } from 'react-hook-form'
-import { Button } from '@/ui/Button'
 import { Field, Input } from '@/ui/Field'
-import { Plus, Trash } from '@/ui/icons'
 import type { GroupProps, RegistrationSectionProps } from '@/types/registration'
 import { Section } from './Section'
 
@@ -22,69 +19,26 @@ function Group({ title, children }: GroupProps) {
 }
 
 export function ExtrasSection({ form }: RegistrationSectionProps) {
-  const { control, register, formState } = form
+  const { register, formState } = form
   const errors = formState.errors
-
-  const containers = useFieldArray({
-    control,
-    name: 'containers',
-  })
 
   return (
     <Section
       id="extras"
       title="Extras (optional)"
-      description="Containers, delivery note, seal, remarks and flags. Fill in when present."
-      invalid={!!errors.containers}
+      description="Container, delivery note, seal, remarks and flags. Fill in when present."
+      invalid={!!errors.containerNumber}
     >
       <div className="space-y-6">
-        <Group title="Containers">
-          {containers.fields.map((field, index) => (
-            <div key={field.id} className="grid items-start gap-2 sm:grid-cols-[1fr_1fr_auto]">
-              <div>
-                <Input
-                  aria-label={`Container number ${index + 1}`}
-                  placeholder="Container number *"
-                  className="uppercase"
-                  aria-invalid={!!errors.containers?.[index]?.containerNumber}
-                  {...register(`containers.${index}.containerNumber`)}
-                />
-                {errors.containers?.[index]?.containerNumber && (
-                  <p className="mt-1 text-xs text-brand-700">
-                    {errors.containers[index].containerNumber.message}
-                  </p>
-                )}
-              </div>
-              <Input
-                aria-label={`Container seal ${index + 1}`}
-                placeholder="Seal"
-                {...register(`containers.${index}.sealNumber`)}
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                aria-label={`Remove container ${index + 1}`}
-                onClick={() => containers.remove(index)}
-              >
-                <Trash className="size-4 text-rose-600" />
-              </Button>
-            </div>
-          ))}
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() =>
-              containers.append({
-                containerNumber: '',
-                sealNumber: '',
-              })
-            }
-          >
-            <Plus className="size-4" />
-            Add container
-          </Button>
+        <Group title="Container">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Container number" error={errors.containerNumber?.message}>
+              <Input className="uppercase" {...register('containerNumber')} />
+            </Field>
+            <Field label="Container seal">
+              <Input {...register('containerSealNumber')} />
+            </Field>
+          </div>
         </Group>
 
         <Group title="Documents">

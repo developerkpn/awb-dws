@@ -167,8 +167,11 @@ export function ticketText(ticket: TicketData) {
   field('Driver Name', transport.driverName)
   field('Seal', transport.sealNumber)
 
-  for (const container of ticket.containers)
-    field('Container', [container.containerNumber, container.sealNumber].filter(Boolean).join(' '))
+  if (ticket.container)
+    field(
+      'Container',
+      [ticket.container.containerNumber, ticket.container.sealNumber].filter(Boolean).join(' '),
+    )
 
   rule()
 

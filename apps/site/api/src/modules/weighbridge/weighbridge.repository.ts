@@ -48,13 +48,6 @@ export const WEIGHING_FORM_INCLUDE = {
     },
     orderBy: { lineNumber: 'asc' },
   },
-  destinations: {
-    select: {
-      code: true,
-      name: true,
-    },
-    orderBy: { lineNumber: 'asc' },
-  },
   weighing: {
     include: {
       firstWeighedBy: operatorName,
@@ -70,9 +63,6 @@ export const TICKET_INCLUDE = {
         orderBy: { lineNumber: 'asc' },
       },
     },
-    orderBy: { lineNumber: 'asc' },
-  },
-  containers: {
     orderBy: { lineNumber: 'asc' },
   },
   weighing: {

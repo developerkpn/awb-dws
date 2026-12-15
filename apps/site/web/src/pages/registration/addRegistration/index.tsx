@@ -121,13 +121,13 @@ const SECTION_OF: [keyof RegistrationCreateInput, SectionId][] = [
   ['passengerCount', 'truck'],
   ['dos', 'load'],
   ['qualities', 'load'],
-  ['destinations', 'destination'],
+  ['destinationCode', 'destination'],
   ['hasOtherPartyWeight', 'otherParty'],
   ['otherPartyGross', 'otherParty'],
   ['otherPartyTare', 'otherParty'],
   ['otherPartyReference', 'otherParty'],
   ['otherPartyWeighedAt', 'otherParty'],
-  ['containers', 'extras'],
+  ['containerNumber', 'extras'],
 ]
 
 export default function AddRegistration() {

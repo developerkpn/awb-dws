@@ -29,25 +29,13 @@ function payload(overrides: Partial<RegistrationCreateInput> = {}): Registration
     tankerNumber: '',
     passengerCount: 1,
     passengerNames: 'Kernet',
-    destinations: [
-      {
-        code: 'REF',
-        name: 'REFINERY',
-      },
-      {
-        code: 'KCP',
-        name: '',
-      },
-    ],
+    destinationCode: 'REF',
+    destinationName: 'REFINERY',
     deliveryNote: 'SJ-001',
     sealNumber: 'S-1, S-2',
     ticketRemark: 'PENERIMAAN CPO',
-    containers: [
-      {
-        containerNumber: 'TEMU1234567',
-        sealNumber: 'SEAL-9',
-      },
-    ],
+    containerNumber: 'TEMU1234567',
+    containerSealNumber: 'SEAL-9',
     needsContainerCheck: true,
     hasOtherPartyWeight: true,
     otherPartyReference: 'OP-77',
@@ -132,11 +120,25 @@ describe('gate registrations', () => {
     expect(empty.body.details.plateNumber).toEqual(['Enter the truck plate'])
     expect(empty.body.details.licenseNumber).toEqual(['Pick the driver'])
     expect(empty.body.details.dos).toEqual(['Add at least one DO'])
-    expect(empty.body.details.destinations).toEqual(['Add at least one destination'])
+    expect(empty.body.details.destinationCode).toEqual(['Pick the destination'])
     expect(empty.body.details.driverPhoto).toEqual(['Take a photo of the driver'])
 
     expect(empty.body.details.cardNumber).toEqual([
       'Tap the RFID card on the reader or type its number',
+    ])
+
+    const sealOnly = await agent
+      .post('/api/registrations')
+      .set('Origin', ORIGIN)
+      .send(
+        payload({
+          containerNumber: '',
+          containerSealNumber: 'SEAL-9',
+        }),
+      )
+
+    expect(sealOnly.body.details.containerNumber).toEqual([
+      'Enter the container number of this seal',
     ])
 
     const notFromCamera = await agent
@@ -286,10 +288,6 @@ describe('gate registrations', () => {
       where: { id: first.body.data.id },
       include: {
         createdBy: true,
-        destinations: {
-          orderBy: { lineNumber: 'asc' },
-        },
-        containers: true,
         dos: {
           orderBy: { lineNumber: 'asc' },
           include: {
@@ -311,21 +309,15 @@ describe('gate registrations', () => {
       referenceNumber: null,
       needsContainerCheck: true,
       otherPartyReference: 'OP-77',
+      destinationCode: 'REF',
+      destinationName: 'REFINERY',
+      containerNumber: 'TEMU1234567',
+      containerSealNumber: 'SEAL-9',
     })
 
     expect(stored.createdBy.username).toBe('regtest_gate')
     expect(stored.otherPartyNet?.toString()).toBe('19999.5')
     expect(stored.otherPartyWeighedAt?.toISOString()).toBe('2026-11-11T01:30:00.000Z')
-
-    expect(stored.destinations.map((row) => [row.code, row.name])).toEqual([
-      ['REF', 'REFINERY'],
-      ['KCP', null],
-    ])
-
-    expect(stored.containers[0]).toMatchObject({
-      containerNumber: 'TEMU1234567',
-      sealNumber: 'SEAL-9',
-    })
 
     expect(stored.dos.map((row) => row.transactionCode)).toEqual(['BEL', 'BEL'])
     expect(stored.dos[0]?.factoryNet?.toString()).toBe('20000')
@@ -538,7 +530,7 @@ describe('gate registrations', () => {
       relationName: 'PT. SAWIT MAKMUR SEJAHTERA',
     })
 
-    expect(waiting.body.data.items[0].destinations.length).toBeGreaterThan(0)
+    expect(waiting.body.data.items[0].destinationCode).toBe('REF')
 
     expect(waiting.body.data.counts).toEqual({
       all: 5,
@@ -655,12 +647,7 @@ describe('gate registrations', () => {
           licenseNumber: '999999',
           transporterCode: 'NOPE',
           tankerNumber: 'TK-X',
-          destinations: [
-            {
-              code: 'XXX',
-              name: '',
-            },
-          ],
+          destinationCode: 'XXX',
           dos: [
             {
               transactionCode: 'BEL',
@@ -681,7 +668,7 @@ describe('gate registrations', () => {
       licenseNumber: ['Driver licence is not in the SAP driver master'],
       transporterCode: ['Transporter is not in the SAP transporter master'],
       tankerNumber: ['Tanker is not in the SAP tanker master'],
-      destinations: ['Destination XXX is not in the SAP destination master'],
+      destinationCode: ['Destination XXX is not in the SAP destination master'],
       dos: ['DO NOT-A-DO is not in the SAP DO register', 'DO DO-CLOSED is closed'],
     })
 

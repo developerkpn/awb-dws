@@ -162,11 +162,11 @@ export default function ListRegistration() {
       render: (row) => <LoadCell row={row} />,
     },
     {
-      key: 'destinations',
+      key: 'destinationCode',
       header: 'Destination',
       width: '9%',
       skeleton: <SkeletonCell width="3rem" />,
-      render: (row) => row.destinations.join(', ') || '—',
+      render: (row) => row.destinationCode ?? '—',
     },
     {
       key: 'stage',

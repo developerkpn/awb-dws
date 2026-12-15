@@ -25,8 +25,6 @@ async function cleanDatabase(): Promise<void> {
   await prisma.registrationQuality.deleteMany()
   await prisma.registrationDeduction.deleteMany()
   await prisma.registrationDo.deleteMany()
-  await prisma.registrationDestination.deleteMany()
-  await prisma.registrationContainer.deleteMany()
   await prisma.registrationPhoto.deleteMany()
   await prisma.registration.deleteMany()
   await prisma.hole.deleteMany()
@@ -452,7 +450,7 @@ function registrationPayload(overrides: {
     plateNumber: overrides.plateNumber ?? 'B 9005 SDC',
     licenseNumber: overrides.licenseNumber,
     transporterCode: 'BMS',
-    destinations: [{ code: 'REF' }],
+    destinationCode: 'REF',
     deliveryNote: 'SJ-001',
     hasOtherPartyWeight: true,
     otherPartyReference: 'EXT-01',

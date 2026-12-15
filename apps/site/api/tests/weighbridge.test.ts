@@ -26,7 +26,7 @@ function registration(overrides: Partial<RegistrationCreateInput> = {}): Registr
     transporterCode: 'BMS',
     licenseNumber: '000815290110',
     driverName: 'AGIL HASAN',
-    destinations: [{ code: 'REF' }],
+    destinationCode: 'REF',
     hasOtherPartyWeight: false,
     dos: [
       {
@@ -310,7 +310,12 @@ describe('weighbridge', () => {
 
   it('checks a weighed-out truck out, frees its card and prints numbered ticket copies', async () => {
     const card = `WB-CARD-${++cards}`
-    const { id, number } = await register({ cardNumber: card })
+
+    const { id, number } = await register({
+      cardNumber: card,
+      containerNumber: 'TEMU1234567',
+      containerSealNumber: 'SEAL-9',
+    })
 
     expect((await agent.get(`/api/weighbridge/${id}/ticket`)).status).toBe(409)
 
@@ -347,6 +352,7 @@ describe('weighbridge', () => {
     expect(text).toContain('WEIGHBRIDGE TICKET')
     expect(text).toContain(`Document   : ${second.body.data.weighingNumber}`)
     expect(text).toContain('GROSS      :     25,000 KG.')
+    expect(text).toContain('Container  : TEMU1234567 SEAL-9')
 
     const weighed = await prisma.weighing.findUniqueOrThrow({
       where: { registrationId: id },

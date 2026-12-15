@@ -1199,10 +1199,10 @@ export default {
     licenseNumber: string | null
     transporterCode: string | null
     tankerNumber: string | null
-    destinations: string[]
+    destinationCode: string | null
     doNumbers: string[]
   }) {
-    const [vehicle, driver, transporter, tanker, destinations, contracts] = await Promise.all([
+    const [vehicle, driver, transporter, tanker, destination, contracts] = await Promise.all([
       prisma.vehicle.findFirst({
         where: {
           ...sapActive,
@@ -1233,12 +1233,14 @@ export default {
             },
           })
         : null,
-      prisma.destination.findMany({
-        where: {
-          ...sapActive,
-          code: { in: refs.destinations },
-        },
-      }),
+      refs.destinationCode
+        ? prisma.destination.findFirst({
+            where: {
+              ...sapActive,
+              code: refs.destinationCode,
+            },
+          })
+        : null,
       prisma.contract.findMany({
         where: {
           ...sapActive,
@@ -1252,7 +1254,7 @@ export default {
       driver,
       transporter,
       tanker,
-      destinations,
+      destination,
       contracts,
     }
   },

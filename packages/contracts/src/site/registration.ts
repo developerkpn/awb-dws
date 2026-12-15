@@ -98,16 +98,6 @@ const decimal = z
   .regex(/^(\d{1,12}(\.\d{1,3})?)?$/, 'Enter a number (up to 3 decimals)')
   .default('')
 
-export const registrationDestinationInput = z.object({
-  code: requiredCode(20, 'Enter the destination code'),
-  name: text(100),
-})
-
-export const registrationContainerInput = z.object({
-  containerNumber: requiredCode(30, 'Enter the container number'),
-  sealNumber: text(50),
-})
-
 export const registrationDeductionInput = z.object({
   code: requiredCode(20, 'Enter the deduction code'),
   name: text(100),
@@ -176,7 +166,9 @@ export const registrationCreateInput = z
     passengerCount: z.coerce.number().int().min(0).max(99).default(0),
     passengerNames: text(500),
     needsLastWeighingCheck: z.boolean().default(false),
-    destinations: z.array(registrationDestinationInput).max(20).default([]),
+    // One destination and at most one container per truck, as in WB.NET's data.
+    destinationCode: code(20),
+    destinationName: text(100),
     deliveryNote: text(50),
     isDifferentEstate: z.boolean().default(false),
     isReturn: z.boolean().default(false),
@@ -184,7 +176,8 @@ export const registrationCreateInput = z
     ticketRemark: text(250),
     reportRemark: text(250),
     additionalInfo: text(250),
-    containers: z.array(registrationContainerInput).max(50).default([]),
+    containerNumber: code(30),
+    containerSealNumber: text(50),
     needsContainerCheck: z.boolean().default(false),
     hasOtherPartyWeight: z.boolean().default(false),
     otherPartyReference: text(50),
@@ -240,11 +233,19 @@ export const registrationCreateInput = z
       }
     }
 
-    if (!value.destinations.length) {
+    if (!value.destinationCode) {
       ctx.addIssue({
         code: 'custom',
-        message: 'Add at least one destination',
-        path: ['destinations'],
+        message: 'Pick the destination',
+        path: ['destinationCode'],
+      })
+    }
+
+    if (value.containerSealNumber && !value.containerNumber) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Enter the container number of this seal',
+        path: ['containerNumber'],
       })
     }
 
@@ -311,8 +312,6 @@ export type RegistrationCreateData = z.output<typeof registrationCreateInput>
 export type RegistrationDoInput = z.input<typeof registrationDoInput>
 export type RegistrationDeductionInput = z.input<typeof registrationDeductionInput>
 export type RegistrationQualityInput = z.input<typeof registrationQualityInput>
-export type RegistrationDestinationInput = z.input<typeof registrationDestinationInput>
-export type RegistrationContainerInput = z.input<typeof registrationContainerInput>
 
 export const registrationSortFields = [
   'registeredAt',
@@ -424,7 +423,7 @@ export interface RegistrationListItem {
   flow: RegistrationFlow
   stage: RegistrationStage
   dos: RegistrationListDo[]
-  destinations: string[]
+  destinationCode: string | null
 }
 
 export interface RegistrationFlow {

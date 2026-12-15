@@ -33,8 +33,6 @@ async function cleanDatabase(): Promise<void> {
   await prisma.registrationQuality.deleteMany()
   await prisma.registrationDeduction.deleteMany()
   await prisma.registrationDo.deleteMany()
-  await prisma.registrationDestination.deleteMany()
-  await prisma.registrationContainer.deleteMany()
   await prisma.registrationPhoto.deleteMany()
   await prisma.registration.deleteMany()
   await prisma.rfidCard.deleteMany()
@@ -127,7 +125,7 @@ async function register(agent: TestAgent, overrides: Record<string, unknown> = {
       transporterCode: 'BMS',
       licenseNumber: '000815290110',
       driverName: 'AGIL HASAN',
-      destinations: [{ code: 'REF' }],
+      destinationCode: 'REF',
       hasOtherPartyWeight: false,
       dos: [
         {
@@ -581,7 +579,7 @@ describe('PR #11 review fixes', () => {
         transporterCode: 'BMS',
         licenseNumber: '000815290110',
         driverName: 'AGIL HASAN',
-        destinations: [{ code: 'REF' }],
+        destinationCode: 'REF',
         hasOtherPartyWeight: false,
         dos: [
           {

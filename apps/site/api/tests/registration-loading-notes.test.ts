@@ -79,7 +79,7 @@ describe('SAP loading notes of a JUL DO', () => {
         driverPhoto: DRIVER_PHOTO,
         plateNumber: 'B 9005 SDC',
         licenseNumber: '000815290110',
-        destinations: [{ code: 'REF' }],
+        destinationCode: 'REF',
         hasOtherPartyWeight: false,
         dos: [
           {

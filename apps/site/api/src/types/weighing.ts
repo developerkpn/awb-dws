@@ -121,10 +121,10 @@ export interface TicketData {
     transporterName: string | null
     sealNumber: string | null
   }
-  containers: {
+  container: {
     containerNumber: string
     sealNumber: string | null
-  }[]
+  } | null
   qualities: {
     code: string
     name: string | null
