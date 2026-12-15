@@ -35,15 +35,36 @@ const ZERO = new Decimal(0)
 const iso = (value: Date | null | undefined) => (value ? value.toISOString() : null)
 const kg = (value: Kg | null | undefined) => value?.toString() ?? null
 
-const TARE_HISTORY_SIZE = 5
+const TARE_HISTORY_SIZE = 10
 
 const weighbridges = () => env.SITE_WEIGHBRIDGES.split(',')
 
-function checkWeighbridge(code: string) {
-  if (!weighbridges().includes(code))
+/** The weighbridge of this PC by `mst_controller.pc_ip`, or the plant's only one; null when unclear. */
+async function weighbridgeOfPc(pcIp: string) {
+  const listed = weighbridges()
+
+  const matches = (pcIp ? await repository.weighbridgesOfPc(pcIp) : []).filter((code) =>
+    listed.includes(code),
+  )
+
+  if (matches.length === 1) return matches[0] ?? null
+
+  if (!matches.length && listed.length === 1) return listed[0] ?? null
+
+  return null
+}
+
+async function weighbridgeOrFail(pcIp: string) {
+  const code = await weighbridgeOfPc(pcIp)
+
+  if (!code)
     throw new ValidationError({
-      weighbridge: [`Weighbridge ${code} is not set up at this plant`],
+      weighbridge: [
+        `This PC (${pcIp || 'unknown address'}) is not set up for one weighbridge; set it as pc_ip on its weighbridge controllers`,
+      ],
     })
+
+  return code
 }
 
 /** Outside the truck's min/max tare; a bound of 0 or none is not checked. */
@@ -217,11 +238,9 @@ function detailsOf(row: Awaited<ReturnType<typeof ticketable>>): WeighingTicket[
   }
 }
 
-async function tareHistoryOf(row: WeighingFormRow): Promise<WeighingTareHistory> {
-  const [rows, range] = await Promise.all([
-    repository.tareHistory(row.plateNumber, row.id, TARE_HISTORY_SIZE),
-    repository.tareRange(row.plateNumber, row.dos[0]?.commodityCode ?? null),
-  ])
+/** The plate's last completed tares, newest first, and their average in whole kg. */
+async function lastTares(plateNumber: string, exceptRegistrationId: string) {
+  const rows = await repository.tareHistory(plateNumber, exceptRegistrationId, TARE_HISTORY_SIZE)
 
   const records = rows.flatMap((item) =>
     item.tareKg && item.secondWeighedAt
@@ -239,9 +258,19 @@ async function tareHistoryOf(row: WeighingFormRow): Promise<WeighingTareHistory>
 
   return {
     records,
-    averageKg: records.length
-      ? total.dividedBy(records.length).toDecimalPlaces(0).toString()
-      : null,
+    averageKg: records.length ? total.dividedBy(records.length).toDecimalPlaces(0) : null,
+  }
+}
+
+async function tareHistoryOf(row: WeighingFormRow): Promise<WeighingTareHistory> {
+  const [{ records, averageKg }, range] = await Promise.all([
+    lastTares(row.plateNumber, row.id),
+    repository.tareRange(row.plateNumber, row.dos[0]?.commodityCode ?? null),
+  ])
+
+  return {
+    records,
+    averageKg: kg(averageKg),
     range: range
       ? {
           minKg: kg(range.minKg),
@@ -333,6 +362,16 @@ function header(data: WeighingFirstData) {
 }
 
 const reportDateOf = (value: string) => new Date(`${value}T00:00:00.000Z`)
+
+/** A weight is saved now, on the report day of now. */
+function weighedNow() {
+  const weighedAt = new Date()
+
+  return {
+    weighedAt,
+    reportDate: reportDateOf(reportDayOf(weighedAt)),
+  }
+}
 
 function stillThere(error: unknown, row: WeighingFormRow): never {
   if (error instanceof StageMovedError)
@@ -463,7 +502,7 @@ export default {
 
     return presentTicket(corrected, corrected.weighing.ticketPrintCount + 1, false, operatorId)
   },
-  async form(registrationId: string): Promise<WeighingForm> {
+  async form(registrationId: string, pcIp = ''): Promise<WeighingForm> {
     const row = await repository.form(registrationId)
 
     if (!row) throw new NotFoundError('Registration not found')
@@ -473,7 +512,12 @@ export default {
     if (row.status !== 'ACTIVE' || !step)
       throw new CustomError(`${row.number} is not at the weighbridge (stage ${row.stageCode})`, 409)
 
-    const [left, tareHistory] = await Promise.all([outstanding(row), tareHistoryOf(row)])
+    const [left, tareHistory, weighbridge] = await Promise.all([
+      outstanding(row),
+      tareHistoryOf(row),
+      weighbridgeOfPc(pcIp),
+    ])
+
     const weighing = row.weighing
 
     return {
@@ -525,8 +569,9 @@ export default {
             isOverTare: weighing.isOverTare,
           }
         : null,
-      defaultReportDate: reportDayOf(new Date()),
-      weighbridges: weighbridges(),
+      reportDate: reportDayOf(new Date()),
+      weighbridge,
+      pcIp,
       tareHistory,
       dos: row.dos.map((line): WeighingDoLine => {
         const deduction = deductionsOf(line)
@@ -576,15 +621,20 @@ export default {
     registrationId: string,
     data: WeighingFirstData,
     operatorId: string,
+    pcIp: string,
   ): Promise<WeighingSaved> {
     const row = await weighable(registrationId, 'FIRST')
 
     if (row.weighing) throw new CustomError(`${row.number} already has its first weight`, 409)
 
-    checkWeighbridge(data.weighbridge)
+    const weighbridge = await weighbridgeOrFail(pcIp)
+
     singleDoOrFail(row)
 
-    const nextStage = await nextStageOrFail(row)
+    const [nextStage, tares] = await Promise.all([
+      nextStageOrFail(row),
+      lastTares(row.plateNumber, row.id),
+    ])
 
     const saved = await repository
       .saveFirst({
@@ -592,10 +642,13 @@ export default {
         numberPrefix: env.SITE_COMPANY_CODE + env.SITE_LOCATION_CODE,
         nextStage,
         header: header(data),
-        reportDate: reportDateOf(data.reportDate),
-        weighbridge: data.weighbridge,
+        ...weighedNow(),
+        weighbridge,
         weightKg: new Decimal(data.weightKg),
-        weighedAt: new Date(),
+        averageTare: {
+          kg: tares.averageKg,
+          count: tares.records.length,
+        },
         operatorId,
       })
       .catch((error: unknown) => stillThere(error, row))
@@ -618,6 +671,7 @@ export default {
     registrationId: string,
     data: WeighingSecondData,
     operatorId: string,
+    pcIp: string,
   ): Promise<WeighingSaved> {
     const row = await weighable(registrationId, 'SECOND')
     const weighing = row.weighing
@@ -625,7 +679,7 @@ export default {
     if (!weighing || weighing.status !== 'OPEN')
       throw new CustomError(`${row.number} has no first weight to complete`, 409)
 
-    checkWeighbridge(data.weighbridge)
+    const weighbridge = await weighbridgeOrFail(pcIp)
 
     const errors: Record<string, string[]> = {}
     const fail = (field: string, message: string) => (errors[field] ??= []).push(message)
@@ -691,10 +745,9 @@ export default {
         registrationId: row.id,
         nextStage,
         header: header(data),
-        reportDate: reportDateOf(data.reportDate),
-        weighbridge: data.weighbridge,
+        ...weighedNow(),
+        weighbridge,
         weightKg: second,
-        weighedAt: new Date(),
         operatorId,
         qualities: data.qualities.map((quality) => ({
           id: qualityRows.get(quality.code)?.id ?? '',

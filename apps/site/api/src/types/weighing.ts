@@ -33,15 +33,20 @@ export interface FirstWeightSave {
   registrationId: string
   numberPrefix: string
   nextStage: string
-  header: Omit<WeighingFirstData, 'weightKg' | 'reportDate' | 'weighbridge'>
+  header: Omit<WeighingFirstData, 'weightKg'>
   reportDate: Date
   weighbridge: string
   weightKg: Prisma.Decimal
   weighedAt: Date
   operatorId: string
+  /** Average of the plate's last tares when the weighing starts, the reference for the tare tolerance. */
+  averageTare: {
+    kg: Prisma.Decimal | null
+    count: number
+  }
 }
 
-export interface SecondWeightSave extends Omit<FirstWeightSave, 'numberPrefix'> {
+export interface SecondWeightSave extends Omit<FirstWeightSave, 'numberPrefix' | 'averageTare'> {
   qualities: {
     id: string
     factoryValue: string

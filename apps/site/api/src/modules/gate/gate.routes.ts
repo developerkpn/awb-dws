@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { success } from '@awb/server-core'
 import { gateSirenInput, gateTapInput, type GateTapResponse } from '@awb/contracts'
 import { z } from 'zod'
+import { clientIp } from '../../lib/client-ip'
 import { requireAuth, sameOrigin } from '../../middlewares/auth'
 import service from './gate.service'
 
@@ -11,8 +12,7 @@ const controllerId = z.coerce.number().int().positive()
 /** Readers post from their own IP, so the caller's address names the controller. */
 router.post('/tap', async (req, res) => {
   const { card_no: cardNumber } = gateTapInput.parse(req.body)
-  const ip = (req.ip ?? req.socket.remoteAddress ?? '').replace(/^::ffff:/, '')
-  const result = await service.tapOverHttp(ip, cardNumber)
+  const result = await service.tapOverHttp(clientIp(req), cardNumber)
 
   const body: GateTapResponse = {
     success: result.outcome !== 'rejected',

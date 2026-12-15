@@ -14,7 +14,7 @@ import ErrorState from '@/components/ErrorState'
 import { serverFieldErrors } from '@/hooks/registration'
 import { useSaveWeight, useWeighingForm } from '@/hooks/weighbridge'
 import { Button } from '@/ui/Button'
-import { Field, FormError, Input, Select } from '@/ui/Field'
+import { Field, FormError, Input } from '@/ui/Field'
 import {
   AlertTriangle,
   ArrowLeft,
@@ -27,7 +27,7 @@ import {
   Truck,
 } from '@/ui/icons'
 import { getErrorMessage } from '@/utils/errorHandler'
-import { formatKg, rememberedWeighbridge, rememberWeighbridge } from '@/utils/weighbridge'
+import { formatKg } from '@/utils/weighbridge'
 import type { WeighForm, WeighTab } from '@/types/weighbridge'
 import { CancelWeighingButton } from './_components/CancelWeighingButton'
 import { TareHistoryCard } from './_components/TareHistoryCard'
@@ -318,20 +318,23 @@ function WeighPanel({
 
       <div className="space-y-4 p-5">
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Report Date" required error={errors.reportDate?.message}>
-            <Input type="date" {...form.register('reportDate')} />
+          <Field label="Report Date">
+            <Input type="date" value={data.reportDate} readOnly disabled />
           </Field>
-          <Field label="Weighbridge" required error={errors.weighbridge?.message}>
-            <Select {...form.register('weighbridge')}>
-              <option value="">Pick…</option>
-              {data.weighbridges.map((code) => (
-                <option key={code} value={code}>
-                  {code}
-                </option>
-              ))}
-            </Select>
+          <Field label="Weighbridge">
+            <Input value={data.weighbridge ?? 'Not set up'} readOnly disabled />
           </Field>
         </div>
+        {!data.weighbridge && (
+          <p
+            role="alert"
+            className="flex items-start gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800"
+          >
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+            This PC ({data.pcIp || 'unknown address'}) is not set up for a weighbridge. Ask an admin
+            to set it as the PC IP of its weighbridge controllers.
+          </p>
+        )}
 
         <div className="rounded-xl bg-[#0f172a] p-4 text-white">
           <div className="flex items-center justify-between text-xs text-slate-300">
@@ -438,6 +441,7 @@ function WeighPanel({
             size="lg"
             fullWidth
             isLoading={isSaving}
+            disabled={!data.weighbridge}
             icon={<Save className="size-5" />}
             onClick={onSave}
           >
@@ -660,8 +664,6 @@ function WeighTruckForm({ data }: { data: WeighingForm }) {
       data.step === 'FIRST' ? weighingFirstInput : weighingSecondInput,
     ) as never,
     defaultValues: {
-      reportDate: data.defaultReportDate,
-      weighbridge: rememberedWeighbridge(data.weighbridges),
       weightKg: '',
       deliveryNote: data.deliveryNote ?? '',
       isDifferentEstate: data.isDifferentEstate,
@@ -681,8 +683,6 @@ function WeighTruckForm({ data }: { data: WeighingForm }) {
 
     try {
       const saved = await save.mutateAsync(values)
-
-      rememberWeighbridge(values.weighbridge)
 
       navigate(`/weighbridge?step=${data.step}`, {
         state: {

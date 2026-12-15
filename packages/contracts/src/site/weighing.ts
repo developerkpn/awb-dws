@@ -133,10 +133,12 @@ export interface WeighingForm {
     name: string | null
   }[]
   weighing: WeighingRecord | null
-  /** The report day of now: weighings before the plant's day start belong to the day before. */
-  defaultReportDate: string
-  /** Weighbridges of the plant; the operator picks the one the truck stands on. */
-  weighbridges: string[]
+  /** The report day a save now gets: before the plant's day start it is the day before. Not editable. */
+  reportDate: string
+  /** The weighbridge of this PC (`mst_controller.pc_ip`), which a save records; null when the PC is not set up. */
+  weighbridge: string | null
+  /** This PC's address as the API sees it, to set as `pc_ip` when the PC is not set up. */
+  pcIp: string
   tareHistory: WeighingTareHistory
   dos: WeighingDoLine[]
   qualities: WeighingQualityLine[]
@@ -172,9 +174,10 @@ const qcValue = z
   .regex(/^(\d{1,6}(\.\d{1,3})?)?$/, 'Enter a number (up to 3 decimals)')
   .default('')
 
+const reportDate = z.iso.date('Enter the report date')
+
 /** Header fields the weight-transaction form lets the operator correct. */
 const headerInput = {
-  reportDate: z.iso.date('Enter the report date'),
   deliveryNote: text(50),
   isDifferentEstate: z.boolean().default(false),
   ticketRemark: text(250),
@@ -183,11 +186,9 @@ const headerInput = {
   additionalInfo: text(250),
 }
 
-const weighbridge = z.string().trim().toUpperCase().min(1, 'Pick the weighbridge').max(20)
-
+/** The report date and weighbridge are set by the API from the time and the operator's PC. */
 export const weighingFirstInput = z.object({
   ...headerInput,
-  weighbridge,
   weightKg,
 })
 export type WeighingFirstInput = z.input<typeof weighingFirstInput>
@@ -201,7 +202,6 @@ export const weighingQualityInput = z.object({
 
 export const weighingSecondInput = z.object({
   ...headerInput,
-  weighbridge,
   weightKg,
   qualities: z.array(weighingQualityInput).max(30).default([]),
 })
@@ -234,7 +234,7 @@ export interface WeighingCancelled {
 
 /** Header fields that can be corrected after the second weight; the weights cannot. */
 export const weighingCorrectionInput = z.object({
-  reportDate: headerInput.reportDate,
+  reportDate,
   deliveryNote: headerInput.deliveryNote,
   ticketRemark: headerInput.ticketRemark,
   reportRemark: headerInput.reportRemark,

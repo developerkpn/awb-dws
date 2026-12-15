@@ -248,6 +248,9 @@ model Weighing {
   netKg             Decimal?  @map("net_kg") @db.Decimal(15, 3)
   // Tare outside the truck's min/max tare on a commodity that checks it (WB.NET OVER_TARE); saved, not blocked.
   isOverTare        Boolean   @default(false) @map("is_over_tare")
+  // Average of the plate's last 10 completed tares when the weighing starts; the tare tolerance checks against it.
+  averageTareKg     Decimal?  @map("average_tare_kg") @db.Decimal(15, 3)
+  averageTareCount  Int       @default(0) @map("average_tare_count")
   ticketPrintCount  Int       @default(0) @map("ticket_print_count")
   createdAt         DateTime  @default(now()) @map("created_at")
   updatedAt         DateTime  @updatedAt @map("updated_at")

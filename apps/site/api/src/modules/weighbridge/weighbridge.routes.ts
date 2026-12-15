@@ -8,6 +8,7 @@ import {
   weighingSecondInput,
   weighingTicketPrintInput,
 } from '@awb/contracts'
+import { clientIp } from '../../lib/client-ip'
 import { currentOperator, requireAuth } from '../../middlewares/auth'
 import service from './weighbridge.service'
 
@@ -20,19 +21,27 @@ router.get('/queue', async (req, res) => {
 })
 
 router.get('/:registrationId', async (req, res) => {
-  res.json(success(await service.form(req.params.registrationId)))
+  res.json(success(await service.form(req.params.registrationId, clientIp(req))))
 })
 
 router.post('/:registrationId/first', async (req, res) => {
   const data = weighingFirstInput.parse(req.body)
 
-  res.json(success(await service.first(req.params.registrationId, data, currentOperator(req).id)))
+  res.json(
+    success(
+      await service.first(req.params.registrationId, data, currentOperator(req).id, clientIp(req)),
+    ),
+  )
 })
 
 router.post('/:registrationId/second', async (req, res) => {
   const data = weighingSecondInput.parse(req.body)
 
-  res.json(success(await service.second(req.params.registrationId, data, currentOperator(req).id)))
+  res.json(
+    success(
+      await service.second(req.params.registrationId, data, currentOperator(req).id, clientIp(req)),
+    ),
+  )
 })
 
 router.get('/:registrationId/ticket', async (req, res) => {

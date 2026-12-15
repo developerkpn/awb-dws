@@ -3,7 +3,9 @@ import type { RegistrationCreateInput } from '@awb/contracts'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type TestAgent from 'supertest/lib/agent'
 import app from '../src/app'
+import { env } from '../src/config/env'
 import { prisma } from '../src/config/prisma'
+import { reportDayOf } from '../src/lib/plant-time'
 import {
   createOperator,
   DRIVER_PHOTO,
@@ -49,9 +51,7 @@ function registration(overrides: Partial<RegistrationCreateInput> = {}): Registr
 }
 
 const header = {
-  reportDate: '2026-12-07',
   ticketRemark: 'CPO MASUK',
-  weighbridge: 'WB1',
 }
 
 describe('weighbridge', () => {
@@ -302,7 +302,6 @@ describe('weighbridge', () => {
     ])
 
     const invalid = await post(id, 'second', {
-      reportDate: 'today',
       weightKg: '-5',
     })
 
@@ -498,8 +497,12 @@ describe('weighbridge', () => {
     const correct = (body: object) =>
       agent.put(`/api/weighbridge/${id}/correction`).set('Origin', ORIGIN).send(body)
 
+    const weighed = await prisma.weighing.findUniqueOrThrow({
+      where: { registrationId: id },
+    })
+
     const details = {
-      reportDate: '2026-12-07',
+      reportDate: weighed.reportDate.toISOString().slice(0, 10),
       deliveryNote: 'SJ-1',
       ticketRemark: 'CPO MASUK',
       reportRemark: '',
@@ -536,7 +539,7 @@ describe('weighbridge', () => {
         changes: [
           {
             field: 'reportDate',
-            before: '2026-12-07',
+            before: details.reportDate,
             after: '2026-12-06',
           },
           {
@@ -558,34 +561,54 @@ describe('weighbridge', () => {
     expect(weighing.netKg?.toString()).toBe('19900')
   })
 
-  it('shows the last tares of the plate and filters the queue by registration day', async () => {
+  it('averages the last 10 tares of the plate, saves it at the first weight and filters the queue', async () => {
     const plateNumber = 'DA 5555 ZZ'
 
-    for (const weightKg of ['9000', '9200']) {
+    // The oldest trip is the 11th from now, so its tare is left out of the average.
+    const trips = [
+      ['30000', '20000'],
+      ...Array.from({ length: 10 }, (_, i) => ['10000', i % 2 ? '9200' : '9000']),
+    ]
+
+    const weighed: string[] = []
+
+    for (const [firstKg, secondKg] of trips) {
       const { id } = await register({ plateNumber })
 
       await post(id, 'first', {
         ...header,
-        weightKg: '30000',
+        weightKg: firstKg,
       })
 
       await toWeighOut(id)
 
-      await post(id, 'second', {
-        ...header,
-        weightKg,
-      })
+      expect(
+        (
+          await post(id, 'second', {
+            ...header,
+            weightKg: secondKg,
+          })
+        ).status,
+      ).toBe(200)
+
+      weighed.push(id)
     }
+
+    const firstTrip = await prisma.weighing.findUniqueOrThrow({
+      where: { registrationId: weighed[0] },
+    })
+
+    expect(firstTrip.averageTareKg).toBeNull()
+    expect(firstTrip.averageTareCount).toBe(0)
 
     const { id, number } = await register({ plateNumber })
     const form = await agent.get(`/api/weighbridge/${id}`)
 
-    expect(form.body.data.tareHistory).toMatchObject({
-      averageKg: '9100',
-      records: [{ tareKg: '9200' }, { tareKg: '9000' }],
-    })
+    expect(form.body.data.tareHistory.averageKg).toBe('9100')
+    expect(form.body.data.tareHistory.records).toHaveLength(10)
+    expect(form.body.data.tareHistory.records[0]).toMatchObject({ tareKg: '9200' })
 
-    expect(form.body.data.defaultReportDate).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    expect(form.body.data.reportDate).toMatch(/^\d{4}-\d{2}-\d{2}$/)
 
     const day = (offset: number) => {
       const date = new Date()
@@ -601,6 +624,18 @@ describe('weighbridge', () => {
     expect((await queue(`from=${day(1)}`)).body.data).toHaveLength(0)
     expect((await queue(`to=${day(-1)}`)).body.data).toHaveLength(0)
     expect((await queue(`from=${day(1)}&to=${day(0)}`)).status).toBe(422)
+
+    await post(id, 'first', {
+      ...header,
+      weightKg: '30000',
+    })
+
+    const started = await prisma.weighing.findUniqueOrThrow({
+      where: { registrationId: id },
+    })
+
+    expect(started.averageTareKg?.toString()).toBe('9100')
+    expect(started.averageTareCount).toBe(10)
   })
 
   it('records the weighbridge and marks a tare outside the truck range as over tare', async () => {
@@ -623,16 +658,6 @@ describe('weighbridge', () => {
       const weighOut = async (tareKg: string) => {
         const { id } = await register({ plateNumber })
 
-        expect(
-          (
-            await post(id, 'first', {
-              ...header,
-              weighbridge: 'WB9',
-              weightKg: '20000',
-            })
-          ).body.details.weighbridge,
-        ).toEqual(['Weighbridge WB9 is not set up at this plant'])
-
         await post(id, 'first', {
           ...header,
           weightKg: '20000',
@@ -642,7 +667,7 @@ describe('weighbridge', () => {
 
         const form = await agent.get(`/api/weighbridge/${id}`)
 
-        expect(form.body.data.weighbridges).toEqual(['WB1'])
+        expect(form.body.data.weighbridge).toBe('WB1')
 
         expect(form.body.data.tareHistory.range).toEqual({
           minKg: '4000',
@@ -681,6 +706,95 @@ describe('weighbridge', () => {
         data: {
           tareMinKg: null,
           tareMaxKg: null,
+        },
+      })
+    }
+  })
+
+  it('takes the weighbridge from the PC by pc_ip and the report date from the time', async () => {
+    const { id } = await register()
+    const previous = env.SITE_WEIGHBRIDGES
+
+    const formWeighbridge = async () =>
+      (await agent.get(`/api/weighbridge/${id}`)).body.data.weighbridge
+
+    const wbRow = (controllerIp: string, usage: string, pcIp: string) => ({
+      controllerIp,
+      usage,
+      wbSide: 'side_a',
+      isWbController: true,
+      pcIp,
+    })
+
+    env.SITE_WEIGHBRIDGES = 'WB1,WB2'
+
+    try {
+      expect(await formWeighbridge()).toBeNull()
+
+      const unmapped = await post(id, 'first', {
+        ...header,
+        weightKg: '20000',
+      })
+
+      expect(unmapped.status).toBe(422)
+      expect(unmapped.body.details.weighbridge[0]).toContain('This PC (127.0.0.1) is not set up')
+
+      await prisma.controller.createMany({
+        data: [
+          wbRow('10.98.0.1', 'WB2', '127.0.0.1'),
+          {
+            ...wbRow('10.98.0.2', 'WB2', '127.0.0.1'),
+            wbSide: 'side_b',
+          },
+          wbRow('10.98.0.3', 'WB1', '10.98.9.9'),
+        ],
+      })
+
+      expect(await formWeighbridge()).toBe('WB2')
+
+      // Whatever the body says, the PC's weighbridge and today's report day are saved.
+      const saved = await post(id, 'first', {
+        ...header,
+        reportDate: '2020-01-01',
+        weighbridge: 'WB1',
+        weightKg: '20000',
+      })
+
+      expect(saved.status).toBe(200)
+
+      const weighing = await prisma.weighing.findUniqueOrThrow({
+        where: { registrationId: id },
+      })
+
+      expect(weighing.firstWeighbridge).toBe('WB2')
+      expect(weighing.reportDate.toISOString().slice(0, 10)).toBe(reportDayOf(new Date()))
+
+      // Mapped to two weighbridges: none, unless the plant lists only one of them.
+      await prisma.controller.create({
+        data: wbRow('10.98.0.4', 'WB1', '127.0.0.1'),
+      })
+
+      await toWeighOut(id)
+
+      expect(await formWeighbridge()).toBeNull()
+
+      env.SITE_WEIGHBRIDGES = 'WB1'
+
+      expect(await formWeighbridge()).toBe('WB1')
+
+      await prisma.controller.deleteMany({
+        where: {
+          controllerIp: { startsWith: '10.98.' },
+        },
+      })
+
+      expect(await formWeighbridge()).toBe('WB1')
+    } finally {
+      env.SITE_WEIGHBRIDGES = previous
+
+      await prisma.controller.deleteMany({
+        where: {
+          controllerIp: { startsWith: '10.98.' },
         },
       })
     }

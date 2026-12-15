@@ -55,18 +55,3 @@ export function downloadText(fileName: string, text: string) {
   link.click()
   URL.revokeObjectURL(url)
 }
-
-const WEIGHBRIDGE_KEY = 'awb.weighbridge'
-
-/** The weighbridge this PC weighs on, as picked last time; the only one when the plant has one. */
-export function rememberedWeighbridge(options: string[]) {
-  const saved = localStorage.getItem(WEIGHBRIDGE_KEY)
-
-  if (saved && options.includes(saved)) return saved
-
-  return options.length === 1 ? (options[0] ?? '') : ''
-}
-
-export function rememberWeighbridge(code: string) {
-  localStorage.setItem(WEIGHBRIDGE_KEY, code)
-}

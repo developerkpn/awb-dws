@@ -353,6 +353,20 @@ export default {
       })
     })
   },
+  /** Weighbridges (controller usage) whose WB controllers are set up for this operator PC. */
+  async weighbridgesOfPc(pcIp: string) {
+    const rows = await prisma.controller.findMany({
+      where: {
+        pcIp,
+        isWbController: true,
+        isActive: true,
+      },
+      select: { usage: true },
+      distinct: ['usage'],
+    })
+
+    return rows.flatMap((row) => (row.usage ? [row.usage] : []))
+  },
   form(registrationId: string) {
     return prisma.registration.findUnique({
       where: { id: registrationId },
@@ -453,6 +467,8 @@ export default {
           firstWeighedById: save.operatorId,
           firstIsManual: true,
           firstWeighbridge: save.weighbridge,
+          averageTareKg: save.averageTare.kg,
+          averageTareCount: save.averageTare.count,
         },
         select: { number: true },
       })

@@ -150,9 +150,7 @@ async function register(agent: TestAgent, overrides: Record<string, unknown> = {
 }
 
 const weighHeader = {
-  reportDate: '2026-12-10',
   ticketRemark: 'CPO MASUK',
-  weighbridge: 'WB1',
 }
 
 async function weighIn(agent: TestAgent, id: string) {
@@ -1024,7 +1022,7 @@ describe('PR #11 review fixes', () => {
         const now = new Date()
 
         expect(form.status).toBe(200)
-        expect(form.body.data.defaultReportDate, label).toBe(expected)
+        expect(form.body.data.reportDate, label).toBe(expected)
         expect(currentMillReportDate(), label).toBe(expected)
         expect(now >= mill.start && now <= mill.end, label).toBe(true)
       }
