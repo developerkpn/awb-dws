@@ -17,13 +17,20 @@ import {
 const LANE = 'WB1'
 const CARD_A = '7800000001'
 const CARD_B = '7800000002'
+const CARD_C = '7800000003'
 
-/** supertest calls from 127.0.0.1; reader 2 of that board is the WB1 kiosk. */
-const kioskTap = (cardNo: string) =>
+/** supertest calls from 127.0.0.1; a tap without a reader is the entry barrier of the truck's side. */
+const entryTap = (cardNo: string) => request(app).post('/api/gate/tap').send({ card_no: cardNo })
+
+/** Reader 2 of that board is the WB1 data reader, reader 5 its capture reader. */
+const kioskTap = (cardNo: string, reader: number) =>
   request(app).post('/api/gate/tap').send({
     card_no: cardNo,
-    reader: 2,
+    reader,
   })
+
+const dataTap = (cardNo: string) => kioskTap(cardNo, 2)
+const captureTap = (cardNo: string) => kioskTap(cardNo, 5)
 
 /** Puts a weight on the WB1 indicator that has held for 3 s (stable) or is still moving. */
 function weigh(kg: number, stable = true) {
@@ -143,18 +150,13 @@ describe('unmanned weighbridge lane', () => {
         transporterCode: 'BMS',
         licenseNumber: '000815290110',
         driverName: 'AGIL HASAN',
-        destinations: [{ code: 'REF' }],
+        destinationCode: 'REF',
         hasOtherPartyWeight: false,
         dos: [
           {
             transactionCode: 'BEL',
             doNumber: 'SK01II02-00139',
-            deductions: [
-              {
-                code: 'SMP',
-                deductionKg: '100',
-              },
-            ],
+            deductionKg: '100',
           },
         ],
         qualities: [
@@ -187,7 +189,7 @@ describe('unmanned weighbridge lane', () => {
         usage: LANE,
         wbSide,
         isWbController: true,
-        gateConfig: wbSide === 'side_a' ? '{"kiosk_reader":2}' : null,
+        gateConfig: wbSide === 'side_a' ? '{"kiosk_reader":2,"capture_reader":5}' : null,
       })),
     })
   })
@@ -200,8 +202,62 @@ describe('unmanned weighbridge lane', () => {
     await resetOperators('lanetest_')
   })
 
-  it('tap 1 shows the truck and holds the lane; another card waits', async () => {
-    const res = await kioskTap(CARD_A)
+  it('a kiosk tap before the entry barrier is refused', async () => {
+    const res = await dataTap(CARD_A)
+
+    expect(res.status).toBe(403)
+    expect(res.body.message).toContain('palang masuk')
+  })
+
+  it('the entry tap opens the barrier and holds the lane; another truck stays out', async () => {
+    const res = await entryTap(CARD_A)
+
+    expect(res.status).toBe(200)
+
+    expect(res.body).toMatchObject({
+      outcome: 'opened',
+      data: {
+        registration_id: truckA,
+        wb_usage: LANE,
+        wb_side: 'side_a',
+      },
+    })
+
+    expect(res.body.data.lane_phase).toBeUndefined()
+
+    expect(
+      await prisma.wbLane.findUniqueOrThrow({
+        where: { lane: LANE },
+      }),
+    ).toMatchObject({
+      phase: 'ENTRY_ALLOWED',
+      cardNumber: CARD_A,
+    })
+
+    const busy = await entryTap(CARD_B)
+
+    expect(busy.status).toBe(403)
+    expect(busy.body.message).toContain('dipakai truk lain')
+
+    expect(
+      await prisma.tapRecord.count({
+        where: { registrationId: truckB },
+      }),
+    ).toBe(0)
+
+    expect((await dataTap(CARD_B)).body.message).toContain('dipakai truk lain')
+  })
+
+  it('the capture reader is refused before the data reader', async () => {
+    const res = await captureTap(CARD_A)
+
+    expect(res.status).toBe(403)
+    expect(res.body.message).toContain('reader data')
+    expect(res.body.data.lane_phase).toBe('ENTRY_ALLOWED')
+  })
+
+  it('the data reader shows the truck; nothing is weighed', async () => {
+    const res = await dataTap(CARD_A)
 
     expect(res.status).toBe(200)
 
@@ -210,30 +266,29 @@ describe('unmanned weighbridge lane', () => {
       data: {
         lane_phase: 'TAP1_VERIFIED',
         registration_id: truckA,
-        wb_usage: LANE,
       },
     })
 
     expect(await prisma.weighing.count()).toBe(0)
 
-    const busy = await kioskTap(CARD_B)
+    const again = await dataTap(CARD_A)
 
-    expect(busy.status).toBe(403)
-    expect(busy.body.message).toContain('dipakai truk lain')
+    expect(again.body.message).toContain('reader timbang')
+    expect(await prisma.weighing.count()).toBe(0)
   })
 
-  it('tap 2 refuses a missing, empty or moving weight and keeps the session', async () => {
-    const none = await kioskTap(CARD_A)
+  it('the capture reader refuses a missing, empty or moving weight and keeps the session', async () => {
+    const none = await captureTap(CARD_A)
 
     expect(none.status).toBe(403)
     expect(none.body.message).toContain('tidak terbaca')
 
     weigh(100)
-    expect((await kioskTap(CARD_A)).body.message).toContain('belum berada di atas')
+    expect((await captureTap(CARD_A)).body.message).toContain('belum berada di atas')
 
     weigh(30_000, false)
 
-    const moving = await kioskTap(CARD_A)
+    const moving = await captureTap(CARD_A)
 
     expect(moving.body).toMatchObject({
       success: false,
@@ -243,10 +298,10 @@ describe('unmanned weighbridge lane', () => {
     expect(await prisma.weighing.count()).toBe(0)
   })
 
-  it('tap 2 saves the stable weight as the first weight, not typed, and releases the lane', async () => {
+  it('the capture reader saves the stable weight, not typed, and releases the lane', async () => {
     weigh(30_000)
 
-    const res = await kioskTap(CARD_A)
+    const res = await captureTap(CARD_A)
 
     expect(res.status).toBe(200)
 
@@ -273,18 +328,23 @@ describe('unmanned weighbridge lane', () => {
       isActive: false,
     })
 
-    const repeat = await kioskTap(CARD_A)
+    const repeat = await captureTap(CARD_A)
 
     expect(repeat.body.data.weighing_number).toBe(res.body.data.weighing_number)
     expect(await prisma.weighing.count()).toBe(1)
 
-    expect((await kioskTap(CARD_B)).body.data).toMatchObject({
+    expect((await entryTap(CARD_B)).body.message).toContain('dipakai truk lain')
+
+    clearReadings()
+    expect((await entryTap(CARD_B)).status).toBe(200)
+
+    expect((await dataTap(CARD_B)).body.data).toMatchObject({
       lane_phase: 'TAP1_VERIFIED',
       registration_id: truckB,
     })
   })
 
-  it('weighs out at wb_out with the same rules as the console', async () => {
+  it('weighs out at wb_out from side B with the same rules as the console', async () => {
     await prisma.wbLane.update({
       where: { lane: LANE },
       data: {
@@ -297,11 +357,12 @@ describe('unmanned weighbridge lane', () => {
       data: { stageCode: 'wb_out' },
     })
 
-    expect((await kioskTap(CARD_A)).body.data.lane_phase).toBe('TAP1_VERIFIED')
+    expect((await entryTap(CARD_A)).body.data.wb_side).toBe('side_b')
+    expect((await dataTap(CARD_A)).body.data.lane_phase).toBe('TAP1_VERIFIED')
 
     weigh(10_000)
 
-    const res = await kioskTap(CARD_A)
+    const res = await captureTap(CARD_A)
 
     expect(res.status).toBe(200)
 
@@ -317,9 +378,57 @@ describe('unmanned weighbridge lane', () => {
     expect(weighing.netKg?.toString()).toBe('19900')
   })
 
-  it('a reader that is not the kiosk still goes to the gate', async () => {
-    const res = await request(app).post('/api/gate/tap').send({ card_no: CARD_B })
+  it('an entry that is not followed by a kiosk tap in time must tap at the barrier again', async () => {
+    await prisma.wbLane.deleteMany({})
+    expect((await entryTap(CARD_B)).status).toBe(200)
 
-    expect(res.body.data.lane_phase).toBeUndefined()
+    await prisma.wbLane.update({
+      where: { lane: LANE },
+      data: {
+        expiresAt: new Date(Date.now() - 1_000),
+      },
+    })
+
+    expect((await dataTap(CARD_B)).body.message).toContain('palang masuk')
+  })
+
+  it('a timed-out session still keeps the lane while a truck is on the bridge', async () => {
+    await prisma.wbLane.deleteMany({})
+    expect((await entryTap(CARD_B)).status).toBe(200)
+
+    await prisma.wbLane.update({
+      where: { lane: LANE },
+      data: {
+        expiresAt: new Date(Date.now() - 1_000),
+      },
+    })
+
+    const truckC = await register(CARD_C)
+
+    weigh(30_000)
+    expect((await entryTap(CARD_C)).body.message).toContain('dipakai truk lain')
+
+    clearReadings()
+    expect((await entryTap(CARD_C)).status).toBe(200)
+
+    await prisma.registration.update({
+      where: { id: truckC },
+      data: { status: 'CANCELLED' },
+    })
+  })
+
+  it('a lane with one kiosk reader takes both kiosk taps on it', async () => {
+    await prisma.controller.updateMany({
+      where: { wbSide: 'side_a' },
+      data: { gateConfig: '{"kiosk_reader":2}' },
+    })
+
+    await prisma.wbLane.deleteMany({})
+    expect((await entryTap(CARD_B)).status).toBe(200)
+    expect((await dataTap(CARD_B)).body.data.lane_phase).toBe('TAP1_VERIFIED')
+
+    weigh(28_000)
+
+    expect((await dataTap(CARD_B)).body.data.lane_phase).toBe('EXIT_AUTHORIZED')
   })
 })

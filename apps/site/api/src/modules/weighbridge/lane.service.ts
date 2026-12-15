@@ -13,7 +13,7 @@ import { lastScreenOf, publishScreen } from '../../realtime/lane-hub'
 import gateRepository from '../gate/gate.repository'
 import repository, { OPEN_PHASES } from './lane.repository'
 import weighbridge from './weighbridge.service'
-import type { LaneTapInput, LaneTapResult } from '../../types/lane'
+import type { KioskReader, LaneCheck, LaneTapInput, LaneTapResult } from '../../types/lane'
 
 /** A repeated tap 2 within this time returns the weight already saved instead of starting a new session. */
 const REPEAT_MS = 60_000
@@ -63,58 +63,123 @@ const result = (
   ...extra,
 })
 
-/** Tap 1: checks card, journey and stage, then holds the lane for this card. Nothing is weighed yet. */
-async function verify(lane: string, cardNumber: string, now: Date): Promise<LaneTapResult> {
+const ENTRY_MESSAGE = 'Matikan mesin, turun, lalu tap kartu di reader data kiosk.'
+const BUSY = 'Timbangan sedang dipakai truk lain. Tunggu sampai selesai.'
+
+/** Card, journey and stage of a truck about to use the lane. */
+async function check(lane: string, cardNumber: string): Promise<LaneCheck> {
+  const refuse = (message: string): LaneCheck => ({
+    ok: false,
+    result: result(false, lane, 'IDLE', message),
+  })
+
   const registration = await gateRepository.findActiveRegistration(cardNumber)
 
-  if (!registration)
-    return result(false, lane, 'IDLE', 'Kartu tidak dikenal atau perjalanan sudah selesai.')
+  if (!registration) return refuse('Kartu tidak dikenal atau perjalanan sudah selesai.')
 
   let form: WeighingForm
 
   try {
     form = await weighbridge.form(registration.id)
   } catch {
-    return result(
-      false,
-      lane,
-      'IDLE',
-      `Truk belum waktunya ditimbang (tahap ${registration.stageCode}).`,
-    )
+    return refuse(`Truk belum waktunya ditimbang (tahap ${registration.stageCode}).`)
   }
 
   if (form.step === 'SECOND' && form.dos.length !== 1)
-    return result(false, lane, 'IDLE', 'Truk dengan lebih dari satu DO ditimbang oleh petugas.')
+    return refuse('Truk dengan lebih dari satu DO ditimbang oleh petugas.')
 
-  const expiresAt = new Date(now.getTime() + env.WB_TAP2_TIMEOUT_SECONDS * 1000)
+  return {
+    ok: true,
+    registrationId: registration.id,
+    form,
+  }
+}
+
+/** Tap at the entry barrier: holds the lane for this card until its kiosk taps. Nothing is weighed yet. */
+async function enter(lane: string, cardNumber: string): Promise<LaneTapResult> {
+  const now = new Date()
+  const checked = await check(lane, cardNumber)
+
+  if (!checked.ok) return checked.result
+
+  const { registrationId, form } = checked
+  const held = await repository.lane(lane)
+  const onBridge = (currentReading(lane, now.getTime())?.kg ?? 0) >= env.WB_MIN_CAPTURE_KG
+
+  // A truck still on the bridge keeps the lane even after its session timed out.
+  if (onBridge && held?.cardNumber !== cardNumber) return result(false, lane, 'IDLE', BUSY)
+
+  const expiresAt = new Date(now.getTime() + env.WB_ENTRY_TIMEOUT_SECONDS * 1000)
 
   const claimed = await repository.claim(
     lane,
     {
-      registrationId: registration.id,
+      registrationId,
       cardNumber,
       step: form.step,
       expiresAt,
     },
+    'ENTRY_ALLOWED',
     now,
   )
 
-  if (!claimed)
-    return result(false, lane, 'IDLE', 'Timbangan sedang dipakai truk lain. Tunggu sampai selesai.')
+  if (!claimed) return result(false, lane, 'IDLE', BUSY)
 
-  const message = 'Periksa data truk. Tap kartu sekali lagi untuk menimbang.'
+  const message = ENTRY_MESSAGE
 
-  screen(lane, 'TAP1_VERIFIED', {
-    journeyId: registration.id,
+  screen(lane, 'ENTRY_ALLOWED', {
+    journeyId: registrationId,
     truck: truckOf(form),
     message,
     expiresAt: expiresAt.toISOString(),
   })
 
-  return result(true, lane, 'TAP1_VERIFIED', message, { registrationId: registration.id })
+  return result(true, lane, 'ENTRY_ALLOWED', message, { registrationId })
 }
 
-/** Tap 2: captures the stable indicator weight and saves it with the same rules as the console. */
+/** First kiosk tap: checks the truck again and shows its data. Nothing is weighed yet. */
+async function verify(
+  lane: string,
+  cardNumber: string,
+  reader: KioskReader,
+  now: Date,
+): Promise<LaneTapResult> {
+  const checked = await check(lane, cardNumber)
+
+  if (!checked.ok) {
+    await repository.update(lane, {
+      phase: 'FAULT',
+      expiresAt: now,
+      message: checked.result.message,
+    })
+
+    screen(lane, 'FAULT', { message: `${checked.result.message} Hubungi petugas timbang.` })
+
+    return checked.result
+  }
+
+  const { registrationId, form } = checked
+  const expiresAt = new Date(now.getTime() + env.WB_TAP2_TIMEOUT_SECONDS * 1000)
+
+  if (!(await repository.move(lane, cardNumber, 'ENTRY_ALLOWED', 'TAP1_VERIFIED', { expiresAt })))
+    return result(false, lane, 'IDLE', BUSY)
+
+  const message =
+    reader === 'both'
+      ? 'Periksa data truk. Tap kartu sekali lagi untuk menimbang.'
+      : 'Periksa data truk, lalu tap kartu di reader timbang untuk menimbang.'
+
+  screen(lane, 'TAP1_VERIFIED', {
+    journeyId: registrationId,
+    truck: truckOf(form),
+    message,
+    expiresAt: expiresAt.toISOString(),
+  })
+
+  return result(true, lane, 'TAP1_VERIFIED', message, { registrationId })
+}
+
+/** Second kiosk tap: captures the stable indicator weight and saves it with the same rules as the console. */
 async function capture(
   input: LaneTapInput,
   session: { registrationId: string; expiresAt: Date },
@@ -244,9 +309,12 @@ async function capture(
 }
 
 export default {
+  enter,
+
   /**
-   * A card tap on the lane's kiosk reader (FR-048). The first tap of a card holds the lane and shows its data;
-   * the same card again within WB_TAP2_TIMEOUT_SECONDS captures the weight. Another card waits.
+   * A card tap on a kiosk reader of the lane (FR-048), after the same card was let in at the entry barrier.
+   * The data reader shows the truck; then the capture reader, within WB_TAP2_TIMEOUT_SECONDS, captures the weight.
+   * A lane with one kiosk reader takes both taps on it.
    */
   async tap(input: LaneTapInput): Promise<LaneTapResult> {
     const { lane, cardNumber } = input
@@ -269,7 +337,21 @@ export default {
 
     const open = row && OPEN_PHASES.includes(row.phase) && row.expiresAt && row.expiresAt > now
 
-    if (open && mine && row.registrationId && row.expiresAt)
+    if (open && mine && row.registrationId && row.expiresAt) {
+      if (row.phase === 'ENTRY_ALLOWED')
+        return input.reader === 'capture'
+          ? result(false, lane, 'ENTRY_ALLOWED', 'Tap kartu di reader data dulu.')
+          : verify(lane, cardNumber, input.reader, now)
+
+      if (input.reader === 'data')
+        return result(
+          true,
+          lane,
+          'TAP1_VERIFIED',
+          'Data truk sudah tampil. Tap kartu di reader timbang untuk menimbang.',
+          { registrationId: row.registrationId },
+        )
+
       return capture(
         input,
         {
@@ -278,8 +360,11 @@ export default {
         },
         now,
       )
+    }
 
-    return verify(lane, cardNumber, now)
+    if (open) return result(false, lane, 'IDLE', BUSY)
+
+    return result(false, lane, 'IDLE', 'Tap kartu di palang masuk dulu.')
   },
 
   /** What the kiosk shows on connect: the last event, or the lane's saved state after a restart. */
@@ -292,17 +377,22 @@ export default {
     const now = new Date()
     const open = row && OPEN_PHASES.includes(row.phase) && row.expiresAt && row.expiresAt > now
 
+    if (!open || !row.expiresAt)
+      return {
+        laneId: lane,
+        phase: 'IDLE',
+        at: now.toISOString(),
+      }
+
+    const entry = row.phase === 'ENTRY_ALLOWED'
+
     return {
       laneId: lane,
-      phase: open ? 'TAP1_VERIFIED' : 'IDLE',
+      phase: entry ? 'ENTRY_ALLOWED' : 'TAP1_VERIFIED',
       at: now.toISOString(),
-      ...(open && row.expiresAt
-        ? {
-            journeyId: row.registrationId ?? undefined,
-            expiresAt: row.expiresAt.toISOString(),
-            message: 'Tap kartu sekali lagi untuk menimbang.',
-          }
-        : {}),
+      journeyId: row.registrationId ?? undefined,
+      expiresAt: row.expiresAt.toISOString(),
+      message: entry ? ENTRY_MESSAGE : 'Tap kartu sekali lagi untuk menimbang.',
     }
   },
 }

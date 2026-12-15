@@ -48,6 +48,9 @@ describe('board serving both WB sides', () => {
       controller: controllers[1]!,
       command: open(controllers[1]!),
     }),
+    onKioskTap: async () => {
+      throw new Error('no kiosk taps here')
+    },
     onEvent: () => {},
   }
 
@@ -182,6 +185,9 @@ describe('board over a real TCP connection', () => {
       onTap: async () => {
         throw new Error('no taps here')
       },
+      onKioskTap: async () => {
+        throw new Error('no kiosk taps here')
+      },
       onEvent: ({ eventType }) => events.push(eventType),
     })
 
@@ -295,6 +301,9 @@ describe('board over a real TCP connection', () => {
     const handlers = {
       onTap: async () => {
         throw new Error('no taps here')
+      },
+      onKioskTap: async () => {
+        throw new Error('no kiosk taps here')
       },
       onEvent: ({ eventType }: { eventType: string }) => events.push(eventType),
     }

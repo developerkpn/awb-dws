@@ -12,7 +12,8 @@ import type {
   GateTapResult,
   TapSource,
 } from '../../types/controller'
-import type { LaneTapResult } from '../../types/lane'
+import { kioskReaderAt } from '../../config/controllers'
+import type { KioskReader, LaneTapResult } from '../../types/lane'
 
 const TAP_DEBOUNCE_MS = 3_000
 
@@ -156,11 +157,16 @@ export class GateStation {
     return result
   }
 
-  /** Tap on a lane's kiosk reader: tap 1 / tap 2 of the unmanned weighing; buzzes when refused. */
-  async handleKioskTap(controller: ControllerConfig, cardNumber: string): Promise<LaneTapResult> {
+  /** Tap on a lane's kiosk reader (data or capture) of the unmanned weighing; buzzes when refused. */
+  async handleKioskTap(
+    controller: ControllerConfig,
+    cardNumber: string,
+    reader: KioskReader,
+  ): Promise<LaneTapResult> {
     const result = await this.handlers.onKioskTap({
       controller,
       cardNumber,
+      reader,
       open: () => this.open(controller.id),
     })
 
@@ -228,12 +234,10 @@ export class GateStation {
       at: now,
     }
 
-    const kiosk = this.controllers.find(
-      (c) => c.isWbController && c.usage?.startsWith('WB') && c.gate.kioskReader === message.reader,
-    )
+    const kiosk = kioskReaderAt(this.controllers, message.reader)
 
     const handled = kiosk
-      ? this.handleKioskTap(kiosk, message.cardNumber)
+      ? this.handleKioskTap(kiosk.controller, message.cardNumber, kiosk.kind)
       : this.handleTap(message.cardNumber, 'controller', message.reader)
 
     handled.catch((err: unknown) => {

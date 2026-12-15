@@ -62,7 +62,11 @@ function useNow() {
 function phaseOf(screen: LaneScreenEvent | null, now: number) {
   if (!screen) return 'IDLE'
 
-  if (screen.phase === 'TAP1_VERIFIED' && screen.expiresAt && Date.parse(screen.expiresAt) < now)
+  if (
+    ['ENTRY_ALLOWED', 'TAP1_VERIFIED'].includes(screen.phase) &&
+    screen.expiresAt &&
+    Date.parse(screen.expiresAt) < now
+  )
     return 'IDLE'
 
   if (
@@ -85,7 +89,10 @@ function LiveWeight({ weight, now }: { weight: LaneWeightEvent | null; now: numb
   )
 }
 
-/** Unmanned weighing kiosk (UI-08/UI-19): open with ?lane=WB1. Tap 1 shows the truck, tap 2 records the weight. */
+/**
+ * Unmanned weighing kiosk (UI-08/UI-19): open with ?lane=WB1. After the truck is let in at the entry barrier,
+ * the first kiosk tap shows the truck and the second records the weight.
+ */
 export default function WeighingScreen() {
   const lane = (new URLSearchParams(window.location.search).get('lane') ?? 'WB1').toUpperCase()
   const { screen, weight, online } = useLane(lane)
@@ -94,7 +101,7 @@ export default function WeighingScreen() {
   const truck = screen?.truck
 
   const secondsLeft =
-    screen?.expiresAt && phase === 'TAP1_VERIFIED'
+    screen?.expiresAt && (phase === 'ENTRY_ALLOWED' || phase === 'TAP1_VERIFIED')
       ? Math.max(0, Math.ceil((Date.parse(screen.expiresAt) - now) / 1000))
       : null
 
@@ -109,9 +116,19 @@ export default function WeighingScreen() {
 
       {phase === 'IDLE' && (
         <div className="kiosk-body">
-          <p className="kiosk-title">Silakan tap kartu</p>
-          <p>Naikkan truk ke timbangan, matikan mesin, turun, lalu tap kartu di sini.</p>
+          <p className="kiosk-title">Timbangan siap</p>
+          <p>Tap kartu di palang masuk untuk naik ke timbangan.</p>
           <LiveWeight weight={weight} now={now} />
+        </div>
+      )}
+
+      {phase === 'ENTRY_ALLOWED' && (
+        <div className="kiosk-body">
+          <p className="kiosk-title">Silakan naik ke timbangan</p>
+          {truck && <p className="kiosk-big">{truck.plateNumber}</p>}
+          <p>{screen?.message ?? 'Matikan mesin, turun, lalu tap kartu di kiosk.'}</p>
+          <LiveWeight weight={weight} now={now} />
+          {secondsLeft !== null && <p className="kiosk-muted">Sisa waktu {secondsLeft} detik</p>}
         </div>
       )}
 

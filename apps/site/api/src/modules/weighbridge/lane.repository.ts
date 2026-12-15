@@ -4,7 +4,7 @@ import { hashPassword } from '../../lib/password'
 import { Prisma } from '../../generated/prisma/client'
 
 /** Phases in which a session holds the lane for its card. */
-export const OPEN_PHASES = ['TAP1_VERIFIED', 'CAPTURED']
+export const OPEN_PHASES = ['ENTRY_ALLOWED', 'TAP1_VERIFIED', 'CAPTURED']
 
 export default {
   lane(lane: string) {
@@ -17,6 +17,7 @@ export default {
   async claim(
     lane: string,
     session: { registrationId: string; cardNumber: string; step: string; expiresAt: Date },
+    phase: string,
     now: Date,
   ): Promise<boolean> {
     await prisma.wbLane
@@ -44,7 +45,7 @@ export default {
       },
       data: {
         ...session,
-        phase: 'TAP1_VERIFIED',
+        phase,
         tap1At: now,
         weighingNumber: null,
         weightKg: null,
@@ -57,14 +58,23 @@ export default {
   },
 
   /** Moves an open session of this card from one phase to the next; false when it was not there. */
-  async move(lane: string, cardNumber: string, from: string, to: string): Promise<boolean> {
+  async move(
+    lane: string,
+    cardNumber: string,
+    from: string,
+    to: string,
+    data: Prisma.WbLaneUpdateManyMutationInput = {},
+  ): Promise<boolean> {
     const { count } = await prisma.wbLane.updateMany({
       where: {
         lane,
         cardNumber,
         phase: from,
       },
-      data: { phase: to },
+      data: {
+        ...data,
+        phase: to,
+      },
     })
 
     return count === 1

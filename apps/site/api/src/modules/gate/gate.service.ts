@@ -1,5 +1,5 @@
 import { CustomError } from '@awb/server-core'
-import { loadControllers } from '../../config/controllers'
+import { kioskReaderAt, loadControllers } from '../../config/controllers'
 import { requestOpen, requestSiren, stationAt } from '../../devices'
 import laneService from '../weighbridge/lane.service'
 import repository from './gate.repository'
@@ -25,6 +25,11 @@ function isWbStage(stageCode: string, stageType: string): boolean {
 /** WB IN is tapped on side A, WB OUT on side B. */
 function tapInSide(stageCode: string): string {
   return stageCode.trim().toLowerCase() === 'wb_out' ? 'side_b' : 'side_a'
+}
+
+/** A WB lane is unmanned when one of its rows on this board has a kiosk reader. */
+function isUnmannedLane(controllers: ControllerConfig[], usage: string | null) {
+  return controllers.some((c) => c.usage === usage && c.gate.kioskReader !== null)
 }
 
 /** Of several matching rows on one board, the one whose gate_config.reader is the tapped reader. */
@@ -125,6 +130,17 @@ async function handleTap({
     return reply('rejected', message, context)
   }
 
+  // An unmanned lane lets one truck onto the bridge at a time; a refused truck stays behind a closed barrier.
+  if (wbStage && isUnmannedLane(controllers, controller.usage)) {
+    const lane = await laneService.enter(controller.usage ?? '', cardNumber)
+
+    if (!lane.ok)
+      return reply('rejected', lane.message, {
+        ...context,
+        controller,
+      })
+  }
+
   await repository.recordTap({
     registrationId: registration.id,
     flowCode: registration.flowCode,
@@ -153,21 +169,22 @@ async function handleTap({
 }
 
 /** Kiosk reader of a WB lane: the tap goes to the lane session; the truck leaves by `exit_controller_id` if set. */
-function handleKioskTap({ controller, cardNumber, open }: KioskTapInput): Promise<LaneTapResult> {
+function handleKioskTap({
+  controller,
+  cardNumber,
+  reader,
+  open,
+}: KioskTapInput): Promise<LaneTapResult> {
   const exitId = controller.gate.exitControllerId
   const release = (): GateCommandResult => (exitId ? requestOpen(exitId) : open())
 
   return laneService.tap({
     lane: controller.usage ?? '',
     cardNumber,
+    reader,
     release,
   })
 }
-
-const kioskAt = (controllers: ControllerConfig[], reader: number) =>
-  controllers.find(
-    (c) => c.isWbController && c.usage?.startsWith('WB') && c.gate.kioskReader === reader,
-  )
 
 function recordEvent({ controller, eventType, detail }: Parameters<GateHandlers['onEvent']>[0]) {
   console.log(
@@ -204,20 +221,21 @@ export default {
 
     if (!first) throw new CustomError(`Unknown controller IP: ${ip}`, 403)
 
-    const kiosk = reader === undefined ? undefined : kioskAt([first, ...rest], reader)
+    const kiosk = reader === undefined ? undefined : kioskReaderAt([first, ...rest], reader)
 
     if (kiosk) {
       const lane = station
-        ? await station.handleKioskTap(kiosk, cardNumber)
+        ? await station.handleKioskTap(kiosk.controller, cardNumber, kiosk.kind)
         : await handleKioskTap({
-            controller: kiosk,
+            controller: kiosk.controller,
             cardNumber,
+            reader: kiosk.kind,
             open: () => 'not_connected',
           })
 
       return {
         lane,
-        controller: kiosk,
+        controller: kiosk.controller,
       }
     }
 

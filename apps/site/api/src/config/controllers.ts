@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { prisma } from './prisma'
 import type { ControllerConfig } from '../types/controller'
+import type { KioskReader } from '../types/lane'
 
 const whole = (fallback: number, min = 1) => z.coerce.number().int().min(min).catch(fallback)
 
@@ -25,6 +26,7 @@ export const gateConfigSchema = z
     alert_repeat_seconds: whole(60),
     reader: z.coerce.number().int().min(1).max(9).nullable().catch(null),
     kiosk_reader: z.coerce.number().int().min(1).max(9).nullable().catch(null),
+    capture_reader: z.coerce.number().int().min(1).max(9).nullable().catch(null),
     exit_controller_id: z.coerce.number().int().positive().nullable().catch(null),
   })
   .transform((c) => ({
@@ -47,6 +49,7 @@ export const gateConfigSchema = z
     alertRepeatSeconds: c.alert_repeat_seconds,
     reader: c.reader,
     kioskReader: c.kiosk_reader,
+    captureReader: c.capture_reader,
     exitControllerId: c.exit_controller_id,
   }))
 
@@ -79,4 +82,31 @@ export async function loadControllers(): Promise<ControllerConfig[]> {
     sensorCount: row.sensorCount,
     gate: parseGateConfig(row.gateConfig),
   }))
+}
+
+/**
+ * The kiosk reader of a WB lane on this board: `kiosk_reader` shows the truck, `capture_reader` weighs it.
+ * Without a `capture_reader` both kiosk taps go to `kiosk_reader`.
+ */
+export function kioskReaderAt(
+  controllers: ControllerConfig[],
+  reader: number,
+): { controller: ControllerConfig; kind: KioskReader } | undefined {
+  for (const c of controllers) {
+    if (!c.isWbController || !c.usage?.startsWith('WB')) continue
+
+    if (c.gate.kioskReader === reader)
+      return {
+        controller: c,
+        kind: c.gate.captureReader === null ? 'both' : 'data',
+      }
+
+    if (c.gate.captureReader === reader)
+      return {
+        controller: c,
+        kind: 'capture',
+      }
+  }
+
+  return undefined
 }
