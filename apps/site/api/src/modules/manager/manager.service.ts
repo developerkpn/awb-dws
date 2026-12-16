@@ -1051,6 +1051,17 @@ export default {
       throw new MobileApiError('Not authorized for this stage.', 403)
     }
 
+    // At a weighbridge an approval moves the truck on, so it needs a CCTV failure held at that stage.
+    if (decision === 'approve' && ['wb_in', 'wb_out'].includes(currentStage?.stageCode ?? '')) {
+      const failed =
+        currentStage?.stageCode === 'wb_out'
+          ? reg.cctvValidationOut === false
+          : reg.cctvValidation === false
+
+      if (!failed || reg.cctvOverrideApproved)
+        throw new MobileApiError('Tidak ada hasil CCTV yang menunggu keputusan di tahap ini.', 409)
+    }
+
     const manager = user.username || user.name || 'manager'
     const cleanNotes = notes?.trim() || null
     const now = new Date()
@@ -1121,8 +1132,11 @@ export default {
     })
 
     if (currentStage && ['wb_in', 'wb_out'].includes(currentStage.stageCode)) {
-      await cctvService.afterDecision(reg.id, currentStage.stageCode, decision)
-      await laneService.afterCctvDecision(reg.id, decision)
+      try {
+        await cctvService.afterDecision(reg.id, currentStage.stageCode, decision)
+      } finally {
+        await laneService.afterCctvDecision(reg.id, decision)
+      }
     }
 
     if (decision === 'reject') {

@@ -8,8 +8,6 @@ export type LaneTapInput = {
   lane: string
   cardNumber: string
   reader: KioskReader
-  /** Opens the exit barrier once the weight is committed. */
-  release: () => GateCommandResult
 }
 
 export type LaneTapResult = {

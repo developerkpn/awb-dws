@@ -75,8 +75,6 @@ export type KioskTapInput = {
   controller: ControllerConfig
   cardNumber: string
   reader: import('./lane').KioskReader
-  /** Opens this board's barrier; used to release the truck when no `exit_controller_id` is set. */
-  open: () => GateCommandResult
 }
 
 export type GateCommandResult = 'sent' | 'not_connected' | 'not_found' | 'not_applicable'

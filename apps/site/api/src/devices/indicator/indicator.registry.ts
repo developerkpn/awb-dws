@@ -10,6 +10,8 @@ import type {
 } from '../../types/indicator'
 
 const FRESH_MS = 3_000
+/** A continuous-output indicator that sends nothing this long is treated as gone and reconnected. */
+const SILENT_MS = 10_000
 const RETRY_MIN_MS = 3_000
 const RETRY_MAX_MS = 60_000
 
@@ -88,6 +90,9 @@ function connect({ lane, host, port }: IndicatorConfig): () => void {
 
     socket = current
     current.setEncoding('latin1')
+    current.setKeepAlive(true, 5_000)
+    // A power-cycled indicator sends no FIN; silence ends the socket so it is opened again.
+    current.setTimeout(SILENT_MS, () => current.destroy())
 
     current.on('connect', () => {
       delay = RETRY_MIN_MS

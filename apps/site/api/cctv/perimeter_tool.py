@@ -1,16 +1,5 @@
-"""
-Perimeter calibration tool — drag a polygon over a live camera and get its coordinates.
-
-Companion to cctvtes.py. Opens ONE camera's RTSP stream, serves a page with the
-live frame and a draggable polygon on top, and prints the normalised points in
-the exact form CAMERA_PERIMETERS expects. Paste the emitted line into cctvtes.py.
-
-    python perimeter_tool.py --camera 192.168.1.64 --key wb1:side_a
-    # open http://127.0.0.1:8799 , drag the handles, hit Copy
-
-Points are normalised (0.0-1.0 of frame width/height) so they stay correct if the
-stream resolution changes. This tool only reads the camera; it writes nothing.
-"""
+"""Drag a polygon over one live camera and copy its normalised points into CAMERA_PERIMETERS in cctvtes.py.
+Read-only towards the camera; see README.md for usage."""
 
 import argparse
 import json

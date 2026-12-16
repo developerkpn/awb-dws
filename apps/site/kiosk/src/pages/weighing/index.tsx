@@ -5,6 +5,7 @@ import {
   type LaneScreenEvent,
   type LaneWeightEvent,
 } from '@awb/contracts'
+import type { Received } from '../../types/lane'
 import './weighing.css'
 
 /** A finished or failed weighing stays on screen this long before the kiosk goes back to idle. */
@@ -14,8 +15,8 @@ const kg = (value: string | null | undefined) =>
   value ? `${Number(value).toLocaleString('id-ID')} kg` : '-'
 
 function useLane(lane: string) {
-  const [screen, setScreen] = useState<LaneScreenEvent | null>(null)
-  const [weight, setWeight] = useState<LaneWeightEvent | null>(null)
+  const [screen, setScreen] = useState<Received<LaneScreenEvent> | null>(null)
+  const [weight, setWeight] = useState<Received<LaneWeightEvent> | null>(null)
   const [online, setOnline] = useState(false)
 
   useEffect(() => {
@@ -27,13 +28,21 @@ function useLane(lane: string) {
     source.addEventListener('screen', (event) => {
       const parsed = laneScreenEvent.safeParse(JSON.parse(event.data))
 
-      if (parsed.success) setScreen(parsed.data)
+      if (parsed.success)
+        setScreen({
+          ...parsed.data,
+          receivedAt: Date.now(),
+        })
     })
 
     source.addEventListener('weight', (event) => {
       const parsed = laneWeightEvent.safeParse(JSON.parse(event.data))
 
-      if (parsed.success) setWeight(parsed.data)
+      if (parsed.success)
+        setWeight({
+          ...parsed.data,
+          receivedAt: Date.now(),
+        })
     })
 
     return () => source.close()
@@ -58,28 +67,33 @@ function useNow() {
   return now
 }
 
+/** When an open session ends on the kiosk's clock: its length on the server, from when it arrived. */
+const expiryOf = (screen: Received<LaneScreenEvent>) =>
+  screen.expiresAt ? screen.receivedAt + Date.parse(screen.expiresAt) - Date.parse(screen.at) : null
+
 /** What the lane shows now: a session past its expiry, or a result shown long enough, is idle again. */
-function phaseOf(screen: LaneScreenEvent | null, now: number) {
+function phaseOf(screen: Received<LaneScreenEvent> | null, now: number) {
   if (!screen) return 'IDLE'
 
-  if (
-    ['ENTRY_ALLOWED', 'TAP1_VERIFIED'].includes(screen.phase) &&
-    screen.expiresAt &&
-    Date.parse(screen.expiresAt) < now
-  )
+  // A CCTV hold stays until the manager decides: the truck is still on the bridge.
+  if (screen.held) return 'FAULT'
+
+  const expiry = expiryOf(screen)
+
+  if (['ENTRY_ALLOWED', 'TAP1_VERIFIED'].includes(screen.phase) && expiry !== null && expiry < now)
     return 'IDLE'
 
   if (
     ['EXIT_AUTHORIZED', 'COMMITTED', 'FAULT'].includes(screen.phase) &&
-    now - Date.parse(screen.at) > RESULT_MS
+    now - screen.receivedAt > RESULT_MS
   )
     return 'IDLE'
 
   return screen.phase
 }
 
-function LiveWeight({ weight, now }: { weight: LaneWeightEvent | null; now: number }) {
-  const fresh = weight && now - Date.parse(weight.at) < 3_000
+function LiveWeight({ weight, now }: { weight: Received<LaneWeightEvent> | null; now: number }) {
+  const fresh = weight && now - weight.receivedAt < 3_000
 
   return (
     <div className={`kiosk-weight ${fresh && weight.stable ? 'is-stable' : ''}`}>
@@ -100,9 +114,11 @@ export default function WeighingScreen() {
   const phase = phaseOf(screen, now)
   const truck = screen?.truck
 
+  const expiry = screen ? expiryOf(screen) : null
+
   const secondsLeft =
-    screen?.expiresAt && (phase === 'ENTRY_ALLOWED' || phase === 'TAP1_VERIFIED')
-      ? Math.max(0, Math.ceil((Date.parse(screen.expiresAt) - now) / 1000))
+    expiry !== null && (phase === 'ENTRY_ALLOWED' || phase === 'TAP1_VERIFIED')
+      ? Math.max(0, Math.ceil((expiry - now) / 1000))
       : null
 
   return (
@@ -171,7 +187,10 @@ export default function WeighingScreen() {
 
       {phase === 'FAULT' && (
         <div className="kiosk-body kiosk-fault">
-          <p className="kiosk-title">Perlu bantuan petugas</p>
+          <p className="kiosk-title">
+            {screen?.held ? 'Menunggu keputusan manajer' : 'Perlu bantuan petugas'}
+          </p>
+          {screen?.held && screen.weightKg && <p className="kiosk-big">{kg(screen.weightKg)}</p>}
           <p className="kiosk-message">{screen?.message}</p>
         </div>
       )}

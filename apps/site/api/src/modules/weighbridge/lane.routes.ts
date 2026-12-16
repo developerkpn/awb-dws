@@ -27,8 +27,6 @@ router.get('/:lane/events', async (req, res) => {
   const send = (type: string, data: unknown) =>
     res.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`)
 
-  send('screen', await service.screenOf(lane))
-
   const unsubscribe = subscribeLane(lane, (event) => send(event.type, event.data))
   const ping = setInterval(() => res.write(': ping\n\n'), 25_000)
 
@@ -36,6 +34,10 @@ router.get('/:lane/events', async (req, res) => {
     clearInterval(ping)
     unsubscribe()
   })
+
+  const first = await service.screenOf(lane)
+
+  if (!res.writableEnded) send('screen', first)
 })
 
 export default router

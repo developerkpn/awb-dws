@@ -181,10 +181,10 @@ const headerInput = {
   additionalInfo: text(250),
 }
 
-/** The report date and weighbridge are set by the API from the time and the operator's PC. */
 /** Why a weight is typed at the console on a weighbridge that normally weighs unmanned; required there. */
 const manualReason = z.string().trim().max(200).default('')
 
+/** The report date and weighbridge are set by the API from the time and the operator's PC. */
 export const weighingFirstInput = z.object({
   ...headerInput,
   weightKg,

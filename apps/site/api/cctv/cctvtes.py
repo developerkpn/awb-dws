@@ -1,16 +1,5 @@
-"""
-Hikvision CCTV Object Counter — multi-camera.
-
-One process serves ALL cameras of a single weighbridge (e.g. WB1 side_a + side_b):
-- Opens an RTSP stream per camera (TCP, low-latency)
-- Detects people/cars with a single shared YOLO11 model (ultralytics)
-- Serves a per-camera MJPEG stream at /stream/<label>.mjpg
-- Exposes a combined /health with per-camera counts + detection logs
-
-Cameras are passed as --cameras label=ip,label=ip (e.g. side_a=192.168.0.64,
-side_b=192.168.0.65). The site API (cctv.service.ts) launches ONE streamer per WB usage
-and reads /health to validate the ±window around the weigh instant per side.
-"""
+"""CCTV streamer for every camera of one weighbridge: RTSP in, YOLO counts, MJPEG and /health out.
+How the site API runs it and what the tuning knobs are for: README.md next to this file."""
 
 import argparse
 import cv2
@@ -30,7 +19,7 @@ from typing import Optional
 from ultralytics import YOLO
 
 # ---------- CONFIG ----------
-# The camera login comes from the site API (--rtsp-user/--rtsp-password) or these env vars.
+# Camera login: --rtsp-user/--rtsp-password, else these env vars (the site API sets them).
 DEFAULT_USER = os.environ.get("CCTV_RTSP_USER", "admin")
 DEFAULT_PASSWORD = os.environ.get("CCTV_RTSP_PASSWORD", "")
 RTSP_STREAM_ID = "101"
@@ -42,24 +31,12 @@ FRAME_DROP_GRABS = 4
 # MJPEG HTTP listener is still answering /health and /stream requests.
 STREAM_STALE_AFTER_SECONDS = max(3.0, float(os.environ.get("CCTV_STALE_AFTER_SECONDS", "5")))
 
-# Hard cap on StreamState.detection_log (see its own comment). At
-# DETECTION_EVERY_N_FRAMES=3 / TARGET_FPS=12 that's ~4 detections/sec/camera,
-# so 4800 covers a generous 20 minutes of history — validateWbWeighing() only
-# ever needs a ±5s window around one past weigh instant, this is margin for
-# how long that can realistically lag behind the actual weighing, not an
-# estimate of how much history is "enough" to keep forever. Was an unbounded
-# list before 2026-09-04 — grew to 18,000+ entries / 10MB+ per /health
-# response after ~11h of always-on operation, which is what made /health
-# itself slow (JSON-encoding megabytes on every single call) independent of
-# any RTSP/GIL contention.
+# ~20 minutes at ~4 detections/s per camera; keeps /health small (see README).
 DETECTION_LOG_MAXLEN = 4800
 
 ENABLE_PEOPLE_COUNT = True
 DETECTION_EVERY_N_FRAMES = 3
-YOLO_CONF_THRESHOLD = 0.5  # lowered from 0.75 2026-08-29 — front-angle trucks weren't
-# clearing 0.75 on some cameras (see TRUCK_CLASS_IDS history below). Shared with the
-# person-in-zone check too, not truck-only — expect somewhat more sensitive/noisier
-# person detections as a side effect.
+YOLO_CONF_THRESHOLD = 0.5  # also gates people; head-on trucks often score well below 0.75
 YOLO_NMS_THRESHOLD = 0.65
 COUNT_STABLE_FRAMES = 2
 SHOW_DIAGNOSTIC_OVERLAY = True
@@ -68,25 +45,8 @@ ENABLE_CENTER_ROI = True
 ROI_WIDTH_RATIO = 0.70
 ROI_HEIGHT_RATIO = 0.50
 
-# Per-camera perimeter polygon, keyed "<WB_STATION>:<camera_label>" (lowercased).
-# WB_STATION here is whatever the site API actually passes as
-# --wb-station at runtime — 'wb_' + the controller usage slug (e.g. usage "WB1"
-# -> "wb_wb1"), NOT the bare "wb1". Found 2026-08-29: every key in this dict was
-# missing that "wb_" prefix, so _get_perimeter() never matched anything and every
-# real session silently fell back to the centred ROI rectangle no matter what was
-# calibrated here. Keys below are now "wb_wb1:side_a" etc. — keep it that way.
-#
-# Points are NORMALISED (0.0–1.0 of frame width/height) so they survive a
-# resolution or sub-stream change; they are scaled to pixels per frame. Order
-# matters — the points are joined in sequence, so list them going around the
-# shape, not criss-cross. Minimum 3 points.
-#
-# An entry left as None (or missing) falls back to the centred ROI rectangle,
-# which is the pre-perimeter behaviour.
-#
-# To obtain these numbers, run the calibration tool against a live camera:
-#   python perimeter_tool.py --camera 192.168.1.64 --key wb_wb1:side_a
-# then drag the points over the truck bay and paste the emitted line here.
+# Zone per "<--wb-station>:<label>", e.g. "wb_wb1:side_a": normalised points in order around the shape.
+# A missing key falls back to the centred ROI; perimeter_tool.py emits these lines (see README).
 CAMERA_PERIMETERS = {
     "wb_wb1:side_a": [
         (0.3304, 0.5123),
@@ -126,10 +86,7 @@ CAMERA_PERIMETERS = {
     ],
 }
 
-# Resolved next to this file rather than by bare name, which ultralytics would
-# look up against the *working directory* and then try to download. In Docker
-# WORKDIR is /app, so the image's pre-downloaded weights are already here; run
-# natively, this keeps the lookup independent of who spawned the process.
+# Next to this file: a bare name is resolved against the working directory and downloaded if missing.
 YOLO_MODEL = os.environ.get(
     "CCTV_YOLO_MODEL",
     os.path.join(os.path.dirname(os.path.abspath(__file__)), "yolo11s.pt"),
@@ -137,32 +94,11 @@ YOLO_MODEL = os.environ.get(
 PERSON_CLASS_ID = 0  # COCO person
 
 ENABLE_TRUCK_COUNT = True
-# Diagnosed 2026-08-29: this model does NOT reliably call these tankers "truck".
-# A raw all-class dump on a truck squarely on the WB1 deck classified it as
-# "train" (conf 0.49) — meanwhile two actual "truck" hits at 0.81/0.77 confidence
-# were OTHER trucks queued in the background, nowhere near the zone. Single-class
-# ping-ponging (7 -> 2 -> 7) never fixed this because the real issue is the model
-# splits its opinion across car/train/truck depending on angle — so all three are
-# accepted as "truck-in-zone" now, unioned across detections (see _dedupe_boxes
-# below, which merges the same physical object seen under multiple classes).
+# The model calls a tanker car, train or truck depending on the angle; _dedupe_boxes merges them.
 TRUCK_CLASS_IDS = [2, 6, 7]  # COCO car, train, truck
 
-# ---------- JERRYCAN (dirijen) DETECTION ----------
-# SOP: a fuel/gas jerrycan carried on the outside of the truck must be left at
-# registration and never reach the weighbridge or the stations. This counts them
-# so the WB IN validation can flag a truck that brought one in.
-#
-# COCO has NO jerrycan class, so the stock yolo11x.pt CANNOT do this. The class
-# is resolved BY NAME, never by a hardcoded id, in this order:
-#
-#   1. the primary model, if it has been fine-tuned to include the class
-#      (add `2: jerrycan` to dataset.yaml and retrain — nothing here changes)
-#   2. a dedicated model at JERRYCAN_MODEL, if that file exists
-#   3. otherwise the feature stays OFF
-#
-# When OFF the count is reported as None, NOT 0. That distinction matters: 0
-# means "we looked and the truck was clean", None means "nobody looked". the site API
-# must never read a missing detector as a pass.
+# ---------- JERRYCAN (dirigen) DETECTION ----------
+# Class found by name: primary model, else JERRYCAN_MODEL, else off (count None, never 0; see README).
 JERRYCAN_MODEL = os.environ.get(
     "CCTV_JERRYCAN_MODEL",
     os.path.join(os.path.dirname(os.path.abspath(__file__)), "jerrycan.pt"),
@@ -176,80 +112,40 @@ JERRYCAN_CLASS_NAMES = {
     "gas can", "gas_can", "fuel can", "fuel_can", "fuel container",
 }
 
-# The SOP gate: a detection at >= this confidence counts, anything below is
-# ignored. One or more counted jerrycans makes the weighing invalid.
-#
-# Deliberately below YOLO_CONF_THRESHOLD (0.75) — a jerrycan strapped to a
-# chassis rail is small and partly occluded, and at 0.75 it is invisible.
-# This value is the single knob that trades false alarms against missed cans;
-# re-measure precision/recall AT THIS EXACT VALUE after any retrain.
+# One counted jerrycan invalidates the weighing; re-measure precision/recall at this value after a retrain.
 JERRYCAN_CONF_THRESHOLD = float(os.environ.get("CCTV_JERRYCAN_CONF", "0.5"))
 
-# Inference resolution for the jerrycan pass ONLY. Unset = inherit ultralytics'
-# default (640).
-#
-# This matters more than the model here. The cameras deliver 2688x1520; at 640
-# the frame is downscaled ~4.2x, so a jerrycan roughly 100px tall in the original
-# lands at ~24px — around the floor of what YOLO can hold on to. Expect to need
-# 1280 (or 1536) before this class detects anything reliably.
-#
-# It is NOT raised by default on purpose: a bigger imgsz costs GPU per frame, and
-# this box has a documented habit of falling over under sustained GPU load. Raise
-# it deliberately during testing and watch temperatures:
-#     setx CCTV_JERRYCAN_IMGSZ 1280
+# Inference size for the jerrycan pass only; unset means 640. Read the README before raising it.
 _jc_imgsz = os.environ.get("CCTV_JERRYCAN_IMGSZ", "").strip()
 JERRYCAN_IMGSZ = int(_jc_imgsz) if _jc_imgsz.isdigit() else None
 
 STREAM_JPEG_QUALITY = 85
 STREAM_BOUNDARY = "frame"
 
-# Cameras here deliver ~2688x1520 full-res frames (~1MB each at Q85). At
-# TARGET_FPS that is ~11-12MB/s PER CAMERA — two cameras on one operator page
-# is ~24MB/s sustained, which is what was showing up as multi-second frame
-# jumps in the browser. Detection still runs on the full-res `frame`; only the
-# copy handed to update_frame() (the live MJPEG preview) is downscaled. Saved
-# evidence photos get their own, separate downscale — see SAVE_FRAME_MAX_WIDTH.
+# Only the live preview is downscaled: full-res frames (~1 MB each) at TARGET_FPS stall the browser.
 STREAM_MAX_WIDTH = 960
 
 # Append a timestamped detection at least this often (seconds) even when the
 # count is unchanged, so the ±window validation always has an in-window sample.
 PERIODIC_LOG_SECONDS = 5.0
 
-# ---------- SAVED EVIDENCE FRAMES ----------
-# The six knobs below exist because of the 2026-09-06 disk-full incident: the
-# always-on services (--idle-timeout 0 --max-runtime 0, 2 cameras each) saved a
-# full-res ~1.5MB JPEG on every count change, and truck bbox flicker made that
-# fire every 2-3s per camera — ~8GB/hour, and C: reached 0 bytes free.
+# ---------- SAVED EVIDENCE FRAMES (sizes and clean-up: see README) ----------
 
-# Floor between two evidence saves on ONE camera. The trigger itself is
-# unchanged (the detection log still records every count change); only the
-# imwrite is throttled, since that is what filled the disk on 2026-09-06.
+# Throttles only the file write; the detection log still records every count change.
 SAVE_FRAME_MIN_INTERVAL_SECONDS = float(os.environ.get("CCTV_SAVE_FRAME_MIN_INTERVAL", "5"))
 
-# Evidence frames used to be written at cv2's default JPEG quality (95), which
-# is ~1.5MB per full-res frame. 80 is still plainly readable for a manager
-# checking a truck at roughly a third of the bytes (2026-09-06 incident).
 SAVE_FRAME_JPEG_QUALITY = int(os.environ.get("CCTV_SAVE_FRAME_JPEG_QUALITY", "80"))
 
-# Evidence frames are downscaled to this width before saving — the cameras
-# deliver 2688x1520, which is far more than the proof needs. Detection and the
-# live MJPEG preview still see the full frame (2026-09-06 incident).
+# Saved copies only; detection and the live preview keep the full frame.
 SAVE_FRAME_MAX_WIDTH = int(os.environ.get("CCTV_SAVE_FRAME_MAX_WIDTH", "1280"))
 
-# How long a saved frame survives before reap_old_frames() removes it. Nothing
-# ever deleted these before 2026-09-06, so they simply accumulated until the
-# disk was full. the site API copies the ~6 frames a session actually needs under an
-# `evidence` directory, which the reaper never touches.
+# reap_old_frames() deletes older frames; the site API's copies under `evidence` are never touched.
 SAVE_FRAME_RETENTION_HOURS = float(os.environ.get("CCTV_SAVE_FRAME_RETENTION_HOURS", "12"))
 
-# The evidence copies the site API keeps for a manager (≤6 frames per camera) were
-# never deleted — ~1.4 GB/day, so 90 days ≈ 125 GB steady state (decided
-# 2026-09-06). They are copies: mtime is the COPY time, so the clock starts there.
+# Counted from the copy time (the copy's mtime), not from when the frame was taken.
 EVIDENCE_RETENTION_DAYS = float(os.environ.get("CCTV_EVIDENCE_RETENTION_DAYS", "90"))
 
-# How often the reaper thread wakes. Deliberately not env-overridable: 10
-# minutes is far below any sane retention window and the walk is cheap, so
-# there is nothing to tune per station.
+# Not an env var: the walk is cheap and far shorter than any retention window.
 SAVE_FRAME_REAP_EVERY_SECONDS = 600
 
 # -----------------------------
@@ -268,10 +164,7 @@ class CameraConfig:
         self.ip = ip
         self.user = user
         self.password = password
-        # Station root only (".../public/hasil_deteksi/<wb_station>"). The date
-        # folder is NOT baked in here: it used to be resolved once at process
-        # start, so an always-on service launched on 09-04 was still writing
-        # into the 09-04 folder two days later.
+        # ".../public/hasil_deteksi/<wb_station>"; the date folder is resolved per save.
         self.save_root = save_root
         # The part of the path below the date folder:
         # "<commodity>/<gate_pass>/<gate>/<label>".
@@ -328,11 +221,7 @@ def _load_yolo():
 
 
 def _class_ids_for_names(model, wanted_names: set):
-    """Class ids in `model` whose name matches any of `wanted_names`.
-
-    Resolved by name so a fine-tuned model can put the class at whatever index it
-    likes — dataset.yaml ordering is not our business.
-    """
+    """Class ids in `model` whose name matches `wanted_names`, so a retrained model may use any index."""
     try:
         names = model.names or {}
     except Exception:
@@ -347,11 +236,8 @@ def _class_ids_for_names(model, wanted_names: set):
 
 
 def _resolve_jerrycan_detector(primary_model, label: str):
-    """(model, class_ids) to use for jerrycans, or (None, []) when unavailable.
-
-    Prefers the primary model so a fine-tuned yolo11x costs no extra GPU memory;
-    falls back to a dedicated weights file; otherwise the feature stays off.
-    """
+    """(model, class_ids) for jerrycans: the primary model if it has the class (no extra memory),
+    else JERRYCAN_MODEL, else (None, [])."""
     ids = _class_ids_for_names(primary_model, JERRYCAN_CLASS_NAMES)
     if ids:
         _log(f"[{label}] jerrycan: using primary model, class ids {ids}")
@@ -451,10 +337,7 @@ def _iou(a, b) -> float:
 
 
 def _dedupe_boxes(boxes, iou_thresh=0.4):
-    """Merge overlapping boxes from a multi-class union (e.g. TRUCK_CLASS_IDS)
-    down to one per physical object — the model can call the SAME tanker
-    "truck" and "train" in the same frame at nearly the same bbox, and without
-    this a single truck would count as two."""
+    """One box per object when the same tanker is detected under several TRUCK_CLASS_IDS."""
     kept = []
     for box in sorted(boxes, key=lambda b: b[4], reverse=True):
         if not any(_iou(box, k) > iou_thresh for k in kept):
@@ -480,20 +363,13 @@ class StreamState:
         self.frame_generation = 0
         self.people_count = 0
         self.truck_count = 0
-        # Normalised (0-1) {x,y,w,h} of the debounced truck box, or None when
-        # no truck currently holds the debounced count — the position-lock
-        # baseline and the weigh-instant tolerance check both read this via
-        # /health (see update_truck_bbox).
+        # Normalised {x,y,w,h} of the debounced truck box, or None; the site API's position check reads it.
         self.truck_bbox: Optional[dict] = None
         # None until a jerrycan-capable model actually runs. Never default to 0 —
         # see the JERRYCAN config block: 0 is a clean truck, None is no detector.
         self.jerrycan_count: Optional[int] = None
         self.started_at = time.time()
         self.last_frame_at: Optional[float] = None
-        # Fixed-size ring buffer, not a plain list — appending past maxlen
-        # automatically evicts the oldest entry, so this structurally cannot
-        # grow unbounded regardless of how long the process runs. See
-        # DETECTION_LOG_MAXLEN.
         self.detection_log: deque = deque(maxlen=DETECTION_LOG_MAXLEN)
         self.error: Optional[str] = None
 
@@ -549,7 +425,7 @@ class StreamState:
                 "person_count": self.people_count,
                 "people_count": self.people_count,  # alias (the site API reads people_count)
                 "truck_count": self.truck_count,
-                "chair_count": self.truck_count,  # alias (the site API/DB column still named chair_count)
+                "chair_count": self.truck_count,  # alias (the site API reads the truck count as chair_count)
                 "truck_bbox": self.truck_bbox,
                 "jerrycan_count": self.jerrycan_count,
                 "last_frame_at": self.last_frame_at,
@@ -581,8 +457,7 @@ class StreamState:
 
 
 class CameraStreamServer:
-    """Owns every camera of one weighbridge: shared YOLO model, per-camera state,
-    a single stop signal, and combined client-activity tracking."""
+    """Owns every camera of one weighbridge: per-camera state, one stop signal and client activity."""
 
     def __init__(self, cameras: list):
         self.cameras = cameras
@@ -667,8 +542,6 @@ def run_camera_loop(srv: CameraStreamServer, cfg: CameraConfig, state: StreamSta
 
     detect_ms = 0.0
     last_log_time = 0.0
-    # Per-camera imwrite throttle, separate from last_log_time — see
-    # SAVE_FRAME_MIN_INTERVAL_SECONDS and the 2026-09-06 disk-full incident.
     last_frame_saved_at = 0.0
     data: Optional[dict] = None
 
@@ -687,12 +560,6 @@ def run_camera_loop(srv: CameraStreamServer, cfg: CameraConfig, state: StreamSta
                     break
                 continue
 
-            # `model` is the per-thread instance loaded once above the loop —
-            # do NOT reassign it here. This used to read `model = srv.model`,
-            # but CameraStreamServer never set that attribute, so every frame
-            # of every session raised AttributeError before a single frame
-            # reached update_frame(): permanent black stream, ready=false,
-            # with the real cause buried in /health's per-camera "error" field.
             if model is not None:
                 frame_idx += 1
                 # A configured perimeter polygon wins; otherwise fall back to the
@@ -748,10 +615,7 @@ def run_camera_loop(srv: CameraStreamServer, cfg: CameraConfig, state: StreamSta
                         if truck_candidate_hits >= COUNT_STABLE_FRAMES:
                             truck_count = craw
                             truck_candidate, truck_candidate_hits = None, 0
-                            # Debounced (not per-frame-noisy) truck position, in
-                            # zone-normalised coordinates — this is what the
-                            # position-lock baseline and the weigh-instant
-                            # tolerance check both read via /health.
+                            # Debounced position of the largest truck, normalised to the frame.
                             if truck_count >= 1 and last_truck_boxes:
                                 bx, by, bw, bh, _ = max(last_truck_boxes, key=lambda b: b[2] * b[3])
                                 state.update_truck_bbox({
@@ -762,9 +626,7 @@ def run_camera_loop(srv: CameraStreamServer, cfg: CameraConfig, state: StreamSta
                                 state.update_truck_bbox(None)
 
                     if jerrycan_enabled:
-                        # Its own pass: a separate, much lower confidence floor,
-                        # and possibly a separate model. Same zone filter and same
-                        # stability debounce as the other two counts.
+                        # Own pass (own confidence, maybe own model); same zone filter and debounce.
                         jdet = _detect_yolo(
                             frame, jerrycan_model, jerrycan_class_ids,
                             conf=JERRYCAN_CONF_THRESHOLD, imgsz=JERRYCAN_IMGSZ,
@@ -799,25 +661,15 @@ def run_camera_loop(srv: CameraStreamServer, cfg: CameraConfig, state: StreamSta
                     if ENABLE_TRUCK_COUNT:
                         data["truck_count"] = truck_count
                         data["chair_count"] = truck_count  # alias, see StreamState.snapshot
-                        # Snapshotted alongside the count change, not read live off
-                        # `state` here, so this entry's bbox always matches this
-                        # entry's count — the site API's weigh-instant validation reads
-                        # the closest-in-time entry from detection_log.
+                        # Stored per entry so its bbox matches its count; the site API reads the nearest entry.
                         with state.lock:
                             data["truck_bbox"] = state.truck_bbox
                     if jerrycan_enabled:
-                        # Only emitted when a detector is actually running, so an
-                        # absent key in the log reads as "not watched", matching the
-                        # null in the snapshot.
+                        # Absent when no detector runs, so a missing key means "not watched".
                         data["jerrycan_count"] = jerrycan_count
                     data["timestamp"] = datetime.now().astimezone().isoformat(timespec="milliseconds")
                     state.append_detection(data)
-                    # Save an evidence frame every 5 s (periodic) or whenever the
-                    # count changes — this gives the operator a timestamped visual
-                    # record regardless of whether anyone is in the cab. The write
-                    # is additionally rate-limited per camera: the detection entry
-                    # above is cheap, but bbox flicker fires "count changed" every
-                    # 2-3s and the resulting imwrite storm filled C: on 2026-09-06.
+                    # Evidence frame with each log entry, at most once per SAVE_FRAME_MIN_INTERVAL_SECONDS.
                     save_frame_trigger = (now - last_frame_saved_at) >= SAVE_FRAME_MIN_INTERVAL_SECONDS
 
                 if people_changed:
@@ -874,9 +726,7 @@ def run_camera_loop(srv: CameraStreamServer, cfg: CameraConfig, state: StreamSta
                     last_frame_saved_at = now
                     ts = time.strftime("%Y%m%d_%H%M%S")
                     img_filename = f"deteksi_{ts}_count_{people_count}.jpg"
-                    # Date resolved per save, not once at process start — an
-                    # always-on service runs for days, and the old code kept
-                    # filing every frame under the day it happened to boot on.
+                    # Resolved per save: an always-on streamer runs across midnight.
                     date_str = time.strftime("%Y-%m-%d")
                     safe_wb = os.path.basename(cfg.save_root)
                     save_dir = os.path.join(cfg.save_root, date_str, *cfg.rel_tail.split("/"))
@@ -887,10 +737,7 @@ def run_camera_loop(srv: CameraStreamServer, cfg: CameraConfig, state: StreamSta
                             os.chmod(save_dir, 0o777)
                         except Exception:
                             pass
-                        # Save a downscaled, re-compressed COPY: the full-res
-                        # frame at cv2's default quality was ~1.5MB a shot, which
-                        # is what filled C: on 2026-09-06. update_frame() below
-                        # still receives the untouched full-res frame.
+                        # A smaller copy is saved; update_frame() below still gets the full-res frame.
                         save_frame = frame
                         if fw > SAVE_FRAME_MAX_WIDTH:
                             scale = SAVE_FRAME_MAX_WIDTH / fw
@@ -955,7 +802,11 @@ class MjpegStreamingHandler(server.BaseHTTPRequestHandler):
             self._handle_stream(label)
             return
 
-        if path.startswith("/shutdown"):
+        self.send_error(404, "Not Found")
+
+    def do_POST(self):
+        # Shutdown is a POST, so a link or an image tag on some page cannot stop the cameras.
+        if self.path.split("?", 1)[0] == "/shutdown":
             self._handle_shutdown()
             return
 
@@ -1037,15 +888,8 @@ def _under_evidence_dir(path: str) -> bool:
 
 
 def reap_old_frames(root: str, retention_seconds: float, now: float, dry_run: bool = False) -> tuple[int, int]:
-    """Delete saved evidence frames under `root` older than `retention_seconds`.
-
-    Nothing deleted these before 2026-09-06, when they filled C: to 0 bytes
-    free. Only `deteksi_*.jpg` is touched, and never anything under a directory
-    named `evidence` — that is where the site API copies the ~6 frames a session
-    actually points at, and those must outlive the retention window so a manager
-    can still see the proof. Returns (deleted_count, deleted_bytes); every error
-    is logged and swallowed, so the reaper thread can never take the process down.
-    """
+    """Delete `deteksi_*.jpg` under `root` older than `retention_seconds`, skipping `evidence` dirs.
+    Returns (deleted_count, deleted_bytes); errors are logged, never raised."""
     cutoff = now - retention_seconds
     deleted_count = 0
     deleted_bytes = 0
@@ -1084,15 +928,8 @@ def reap_old_frames(root: str, retention_seconds: float, now: float, dry_run: bo
 
 
 def reap_old_evidence(evidence_root: str, retention_seconds: float, now: float, dry_run: bool = False) -> tuple[int, int]:
-    """Delete evidence copies under `evidence_root` older than `retention_seconds`.
-
-    The counterpart to reap_old_frames: those keep the filler frames for hours,
-    this keeps the frames a session actually points at for months. Every `.jpg`
-    is fair game here (not just `deteksi_*.jpg`) because the first migration
-    wrote unprefixed names too, and everything under this tree is evidence by
-    definition. Returns (deleted_count, deleted_bytes); every error is logged and
-    swallowed, so the reaper thread can never take the process down.
-    """
+    """Delete every `.jpg` under `evidence_root` older than `retention_seconds` (copies are renamed).
+    Returns (deleted_count, deleted_bytes); errors are logged, never raised."""
     # Nothing has been copied here yet on a fresh station — not an error.
     if not os.path.isdir(evidence_root):
         return 0, 0
@@ -1166,10 +1003,7 @@ def serve_mjpeg(host: str, port: int, idle_timeout_seconds: int, max_runtime_sec
     watchdog_thread = threading.Thread(target=idle_watchdog, daemon=True)
     watchdog_thread.start()
 
-    # Every camera in this process belongs to one weighbridge station, so a
-    # single root covers them all — and only that station's root is reaped,
-    # since each NSSM service owns exactly one. Added after 2026-09-06, when
-    # never-deleted frames filled C:.
+    # All cameras here share one station root, and only that root is reaped.
     reaper_root = srv.cameras[0].save_root if srv.cameras else None
 
     def frame_reaper():
@@ -1177,10 +1011,7 @@ def serve_mjpeg(host: str, port: int, idle_timeout_seconds: int, max_runtime_sec
         while not srv.stop_event.is_set():
             deleted, freed = reap_old_frames(reaper_root, retention_seconds, time.time())
             _log(f"[reaper] deleted {deleted} files, {freed / (1024 * 1024):.1f} MB under {reaper_root}")
-            # The station root is ".../hasil_deteksi/<wb>", so its parent holds
-            # the one `evidence` dir every station shares. All three services
-            # therefore reap it — that is fine, deleting by mtime is idempotent
-            # and whoever gets there first just leaves less for the others.
+            # Every station's streamer reaps the shared `evidence` dir; deleting by mtime is idempotent.
             evidence_root = os.path.join(os.path.dirname(reaper_root), "evidence")
             ev_deleted, ev_freed = reap_old_evidence(evidence_root, EVIDENCE_RETENTION_DAYS * 86400, time.time())
             _log(f"[reaper] evidence: deleted {ev_deleted} files, {ev_freed / (1024 * 1024):.1f} MB under {evidence_root}")
@@ -1230,16 +1061,11 @@ def parse_cameras(raw: str, user: str, password: str, *, wb_station, commodity, 
     safe_gate = _sanitize_segment(gate, "in")
     safe_pass = _sanitize_segment(gate_pass, "no_gate_pass")
 
-    # In Docker WORKDIR is /app (cctvtes.py at /app/cctvtes.py) → SCRIPT_DIR=/app,
-    # ROOT_DIR=/ → frames save under /public/hasil_deteksi, which is the path
-    # the site API mounts the host's public/hasil_deteksi onto. Outside Docker the
-    # parent of cctv/ is apps/site/api, which is also correct.
+    # Parent of this folder: "/" in Docker (the site API mounts /public/hasil_deteksi), apps/site/api natively.
     script_dir = os.path.dirname(os.path.abspath(__file__))
     root_dir = os.path.dirname(script_dir)
 
-    # Only the station root is created here. The dated leaf below it is made at
-    # save time instead, because the date has to be re-read per frame — see
-    # CameraConfig.save_root.
+    # Only the station root; the dated folders below it are made per save.
     save_root = os.path.join(root_dir, "public", "hasil_deteksi", safe_wb)
     os.makedirs(save_root, exist_ok=True)
     try:

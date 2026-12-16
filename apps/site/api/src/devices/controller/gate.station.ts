@@ -167,7 +167,6 @@ export class GateStation {
       controller,
       cardNumber,
       reader,
-      open: () => this.open(controller.id),
     })
 
     if (!result.ok) this.sound(BUZZER_MS)

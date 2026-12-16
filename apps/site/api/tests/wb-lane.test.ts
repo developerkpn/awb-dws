@@ -3,9 +3,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type TestAgent from 'supertest/lib/agent'
 import app from '../src/app'
 import { env } from '../src/config/env'
+import { barriersOf, bridgeSides, loadControllers } from '../src/config/controllers'
 import { prisma } from '../src/config/prisma'
 import { clearReadings, currentReading, noteFrame } from '../src/devices'
 import { LineReader, parseIndicatorLine } from '../src/devices/indicator/indicator.protocol'
+import { serialByKey } from '../src/lib/serial'
+import { gateHandlers } from '../src/modules/gate/gate.service'
 import laneService from '../src/modules/weighbridge/lane.service'
 import {
   createOperator,
@@ -27,6 +30,11 @@ const CARD_G = '7800000007'
 const CARD_H = '7800000008'
 const CARD_I = '7800000009'
 const CARD_J = '7800000010'
+const CARD_K = '7800000011'
+const CARD_L = '7800000012'
+const CARD_M = '7800000013'
+const CARD_N = '7800000014'
+const CARD_O = '7800000015'
 
 /**
  * supertest calls from 127.0.0.1; a tap without a reader is the entry barrier of the truck's side.
@@ -91,6 +99,15 @@ describe('indicator readings', () => {
     expect(parseIndicatorLine('ERR')).toBeNull()
   })
 
+  it('skips net frames and takes the number with a unit as the weight', () => {
+    expect(parseIndicatorLine('ST,NT,+0002340kg')).toBeNull()
+
+    expect(parseIndicatorLine('01,ST,GS,+0012340kg')).toEqual({
+      kg: 12340,
+      flag: 'stable',
+    })
+  })
+
   it('splits a stream into lines', () => {
     const reader = new LineReader()
 
@@ -146,6 +163,37 @@ describe('indicator readings', () => {
         start + 6_000,
       ).stable,
     ).toBe(false)
+  })
+})
+
+describe('lane helpers', () => {
+  it('leaves WB IN by side B and WB OUT by side A', async () => {
+    expect(bridgeSides('FIRST')).toEqual({
+      entry: 'side_a',
+      exit: 'side_b',
+    })
+
+    expect(bridgeSides('SECOND')).toEqual({
+      entry: 'side_b',
+      exit: 'side_a',
+    })
+  })
+
+  it('runs saves of one truck one after another, other trucks side by side', async () => {
+    const oneAtATime = serialByKey()
+    const order: string[] = []
+
+    const step = (key: string, name: string, ms: number) =>
+      oneAtATime(key, async () => {
+        order.push(`${name} start`)
+        await new Promise((done) => setTimeout(done, ms))
+        order.push(`${name} end`)
+      })
+
+    await Promise.all([step('a', 'a1', 30), step('a', 'a2', 0), step('b', 'b1', 0)])
+
+    expect(order.indexOf('a1 end')).toBeLessThan(order.indexOf('a2 start'))
+    expect(order.indexOf('b1 end')).toBeLessThan(order.indexOf('a1 end'))
   })
 })
 
@@ -720,5 +768,156 @@ describe('unmanned weighbridge lane', () => {
       firstIsManual: true,
       firstManualReason: 'Kiosk mati',
     })
+  })
+
+  it('a failed weighing is not retried by tapping in again while the truck is on the bridge', async () => {
+    await prisma.wbLane.deleteMany({})
+    await register(CARD_K)
+    await onBridge(CARD_K)
+
+    const later = Date.now() + 5_000
+
+    noteFrame(
+      LANE,
+      {
+        kg: 30_000,
+        flag: 'stable',
+      },
+      later,
+    )
+
+    noteFrame(
+      LANE,
+      {
+        kg: 30_000,
+        flag: 'stable',
+      },
+      later + 3_000,
+    )
+
+    expect((await captureTap(CARD_K)).body.data.lane_phase).toBe('FAULT')
+
+    const again = await entryTap(CARD_K)
+
+    expect(again.status).toBe(403)
+    expect(again.body.message).toContain('Hubungi petugas')
+
+    // Off the bridge and back on, the truck starts a new weighing.
+    clearReadings()
+    expect((await entryTap(CARD_K)).status).toBe(200)
+  })
+
+  it('a truck tapping in again on a timed-out session keeps its first entry time', async () => {
+    await prisma.wbLane.deleteMany({})
+    await register(CARD_L)
+    expect((await entryTap(CARD_L)).status).toBe(200)
+
+    const entered = await prisma.wbLane.findUniqueOrThrow({
+      where: { lane: LANE },
+    })
+
+    await prisma.wbLane.update({
+      where: { lane: LANE },
+      data: {
+        expiresAt: new Date(Date.now() - 1_000),
+      },
+    })
+
+    weigh(30_000)
+    expect((await entryTap(CARD_L)).status).toBe(200)
+
+    expect(
+      (
+        await prisma.wbLane.findUniqueOrThrow({
+          where: { lane: LANE },
+        })
+      ).tap1At,
+    ).toEqual(entered.tap1At)
+  })
+
+  it('a CCTV hold of a truck that no longer waits for a manager frees the lane', async () => {
+    await prisma.wbLane.deleteMany({})
+
+    const truckM = await register(CARD_M)
+
+    await register(CARD_N)
+
+    await prisma.registration.update({
+      where: { id: truckM },
+      data: { cctvValidation: false },
+    })
+
+    await prisma.wbLane.create({
+      data: {
+        lane: LANE,
+        phase: 'CCTV_HOLD',
+        registrationId: truckM,
+        cardNumber: CARD_M,
+        step: 'FIRST',
+      },
+    })
+
+    clearReadings()
+    expect((await entryTap(CARD_N)).body.message).toContain('dipakai truk lain')
+
+    await prisma.registration.update({
+      where: { id: truckM },
+      data: { status: 'CANCELLED' },
+    })
+
+    expect((await entryTap(CARD_N)).status).toBe(200)
+  })
+
+  it('a lane is unmanned when any board of the weighbridge has the kiosk reader', async () => {
+    await prisma.wbLane.deleteMany({})
+    await register(CARD_O)
+
+    await prisma.controller.updateMany({
+      where: { wbSide: 'side_a' },
+      data: { gateConfig: null },
+    })
+
+    await prisma.controller.updateMany({
+      where: { wbSide: 'side_b' },
+      data: { gateConfig: '{"kiosk_reader":2,"capture_reader":5}' },
+    })
+
+    try {
+      const [sideA, ...rest] = barriersOf(await loadControllers(), LANE, 'side_a')
+
+      if (!sideA) throw new Error('WB1 side A is missing')
+
+      weigh(0)
+
+      // The side A board alone, as when each side has its own controller.
+      const tapped = await gateHandlers.onTap({
+        controllers: [sideA, ...rest],
+        cardNumber: CARD_O,
+        source: 'controller',
+        reader: null,
+        open: () => 'not_connected',
+      })
+
+      expect(tapped.outcome).toBe('opened')
+
+      expect(
+        await prisma.wbLane.findUniqueOrThrow({
+          where: { lane: LANE },
+        }),
+      ).toMatchObject({
+        phase: 'ENTRY_ALLOWED',
+        cardNumber: CARD_O,
+      })
+    } finally {
+      await prisma.controller.updateMany({
+        where: { wbSide: 'side_a' },
+        data: { gateConfig: '{"kiosk_reader":2,"capture_reader":5}' },
+      })
+
+      await prisma.controller.updateMany({
+        where: { wbSide: 'side_b' },
+        data: { gateConfig: null },
+      })
+    }
   })
 })

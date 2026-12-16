@@ -128,22 +128,35 @@ export default {
 
     return new Set(rows.flatMap((row) => (row.streamPort ? [row.streamPort] : [])))
   },
+  async configuredPorts() {
+    const rows = await prisma.controller.findMany({
+      where: {
+        cctvStreamPort: { not: null },
+      },
+      select: { cctvStreamPort: true },
+    })
+
+    return new Set(rows.flatMap((row) => (row.cctvStreamPort ? [row.cctvStreamPort] : [])))
+  },
+  closeRunningOnPort(port: number, before: Date) {
+    return prisma.cctvLog.updateMany({
+      where: {
+        streamPort: port,
+        sessionStatus: 'running',
+        sessionStartedAt: { lt: before },
+      },
+      data: {
+        sessionStatus: 'completed',
+        sessionStoppedAt: before,
+        errorMessage: 'Replaced by a newer session on this bridge.',
+      },
+    })
+  },
   /** Ports the stream proxy may reach: those configured on a controller or used by a running session. */
   async knownPorts() {
-    const [controllers, running] = await Promise.all([
-      prisma.controller.findMany({
-        where: {
-          cctvStreamPort: { not: null },
-        },
-        select: { cctvStreamPort: true },
-      }),
-      this.runningPorts(),
-    ])
+    const [configured, running] = await Promise.all([this.configuredPorts(), this.runningPorts()])
 
-    return new Set([
-      ...running,
-      ...controllers.flatMap((row) => (row.cctvStreamPort ? [row.cctvStreamPort] : [])),
-    ])
+    return new Set([...running, ...configured])
   },
   setResult(
     registrationId: string,

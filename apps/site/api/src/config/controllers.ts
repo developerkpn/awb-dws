@@ -1,3 +1,4 @@
+import type { WeighingStep } from '@awb/contracts'
 import { z } from 'zod'
 import { prisma } from './prisma'
 import type { ControllerConfig } from '../types/controller'
@@ -27,7 +28,6 @@ export const gateConfigSchema = z
     reader: z.coerce.number().int().min(1).max(9).nullable().catch(null),
     kiosk_reader: z.coerce.number().int().min(1).max(9).nullable().catch(null),
     capture_reader: z.coerce.number().int().min(1).max(9).nullable().catch(null),
-    exit_controller_id: z.coerce.number().int().positive().nullable().catch(null),
   })
   .transform((c) => ({
     terminator: c.terminator,
@@ -50,7 +50,6 @@ export const gateConfigSchema = z
     reader: c.reader,
     kioskReader: c.kiosk_reader,
     captureReader: c.capture_reader,
-    exitControllerId: c.exit_controller_id,
   }))
 
 export function parseGateConfig(raw: string | null): ControllerConfig['gate'] {
@@ -90,6 +89,23 @@ export async function isUnmannedWeighbridge(code: string | null) {
     Boolean(code) &&
     (await loadControllers()).some((c) => c.usage === code && c.gate.kioskReader !== null)
   )
+}
+
+/** WB IN enters at side A and leaves at side B; WB OUT goes the other way. */
+export const bridgeSides = (step: WeighingStep) =>
+  step === 'FIRST'
+    ? {
+        entry: 'side_a',
+        exit: 'side_b',
+      }
+    : {
+        entry: 'side_b',
+        exit: 'side_a',
+      }
+
+/** The barrier rows of one side of a weighbridge. */
+export function barriersOf(controllers: ControllerConfig[], lane: string, side: string) {
+  return controllers.filter((c) => c.isWbController && c.usage === lane && c.wbSide === side)
 }
 
 /**

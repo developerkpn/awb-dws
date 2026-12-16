@@ -2,10 +2,15 @@ import type { IndicatorFrame } from '../../types/indicator'
 
 /**
  * Reads one line of a continuous-output indicator, e.g. `ST,GS,+0012340kg` or `US,GS,+  12.35t`.
- * ST/US is the indicator's own stable flag when it sends one; the format is confirmed at the site survey.
+ * A net (NT) frame is skipped: it depends on a tare kept in the indicator. Format confirmed at the site survey.
  */
 export function parseIndicatorLine(line: string): IndicatorFrame | null {
-  const match = /([+-])?\s*(\d+(?:\.\d+)?)\s*(kg|t)?\b/i.exec(line.replace(/,(?=\d{3}\b)/g, ''))
+  if (/\bNT\b/i.test(line)) return null
+
+  const number = /([+-])?\s*(\d+(?:\.\d+)?)\s*(kg|t)?\b/gi
+  const matches = [...line.replace(/,(?=\d{3}\b)/g, '').matchAll(number)]
+  // The number with a unit is the weight; without units, the last number on the line.
+  const match = matches.find((found) => found[3]) ?? matches.at(-1)
 
   if (!match?.[2]) return null
 

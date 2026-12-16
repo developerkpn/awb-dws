@@ -22,6 +22,7 @@ export default {
     session: { registrationId: string; cardNumber: string; step: string; expiresAt: Date },
     phase: string,
     now: Date,
+    enteredAt = now,
   ): Promise<boolean> {
     await prisma.wbLane
       .create({
@@ -50,7 +51,7 @@ export default {
       data: {
         ...session,
         phase,
-        tap1At: now,
+        tap1At: enteredAt,
         weighingNumber: null,
         weightKg: null,
         netKg: null,
@@ -101,6 +102,33 @@ export default {
       select: { lane: true },
     })
   },
+  /** True while the registration still waits at its WB stage for a manager's CCTV decision. */
+  async awaitsCctvDecision(registrationId: string) {
+    const registration = await prisma.registration.findUnique({
+      where: { id: registrationId },
+      select: {
+        status: true,
+        stageCode: true,
+        cctvValidation: true,
+        cctvValidationOut: true,
+        cctvOverrideApproved: true,
+      },
+    })
+
+    if (
+      !registration ||
+      !['ACTIVE', 'ON_HOLD'].includes(registration.status) ||
+      registration.cctvOverrideApproved
+    )
+      return false
+
+    const stage = registration.stageCode.trim().toLowerCase()
+
+    return stage === 'wb_out'
+      ? registration.cctvValidationOut === false
+      : stage === 'wb_in' && registration.cctvValidation === false
+  },
+
   /** Ends a CCTV hold of this registration; null when no lane held it. */
   async releaseHold(registrationId: string, phase: string, message: string) {
     const row = await prisma.wbLane.findFirst({

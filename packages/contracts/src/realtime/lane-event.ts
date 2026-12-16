@@ -38,6 +38,8 @@ export const laneScreenEvent = z.object({
   netKg: z.string().nullable().optional(),
   /** When an open session (after tap 1) expires; the kiosk goes back to idle then. */
   expiresAt: z.iso.datetime().optional(),
+  /** A CCTV hold: the truck waits on the bridge for a manager, so the kiosk keeps this screen. */
+  held: z.boolean().optional(),
   at: z.iso.datetime(),
 })
 export type LaneScreenEvent = z.infer<typeof laneScreenEvent>

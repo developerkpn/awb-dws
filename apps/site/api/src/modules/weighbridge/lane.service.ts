@@ -8,18 +8,22 @@ import {
 } from '@awb/contracts'
 import { CustomError, ValidationError } from '@awb/server-core'
 import { env } from '../../config/env'
-import { currentReading, readSteadilySince } from '../../devices'
+import { barriersOf, bridgeSides, loadControllers } from '../../config/controllers'
+import { currentReading, readSteadilySince, requestOpen } from '../../devices'
 import { lastScreenOf, publishScreen } from '../../realtime/lane-hub'
 import gateRepository from '../gate/gate.repository'
 import cctvService from '../cctv/cctv.service'
 import driverBlacklistService from '../driver-blacklist/driver-blacklist.service'
 import repository, { CCTV_HOLD, OPEN_PHASES } from './lane.repository'
 import weighbridge from './weighbridge.service'
+import type { GateCommandResult } from '../../types/controller'
 import type { KioskReader, LaneCheck, LaneTapInput, LaneTapResult } from '../../types/lane'
 
 /** A repeated tap 2 within this time returns the weight already saved instead of starting a new session. */
 const REPEAT_MS = 60_000
 const DONE_PHASES = ['COMMITTED', 'EXIT_AUTHORIZED']
+/** A screen event older than this is rebuilt from the lane row when a kiosk connects. */
+const SCREEN_FRESH_MS = 20_000
 
 const errorText = (error: unknown) => {
   if (error instanceof ValidationError) {
@@ -69,6 +73,13 @@ const ENTRY_MESSAGE = 'Matikan mesin, turun, lalu tap kartu di reader data kiosk
 const BUSY = 'Timbangan sedang dipakai truk lain. Tunggu sampai selesai.'
 const HELD = 'Berat sudah tercatat. Validasi CCTV gagal; tunggu keputusan manajer.'
 
+/** Opens the lane's barrier on one side; the result of the first barrier that took the command. */
+async function openSide(lane: string, side: string): Promise<GateCommandResult> {
+  const results = barriersOf(await loadControllers(), lane, side).map((row) => requestOpen(row.id))
+
+  return results.find((outcome) => outcome === 'sent') ?? results[0] ?? 'not_found'
+}
+
 /** Card, journey and stage of a truck about to use the lane. */
 async function check(lane: string, cardNumber: string): Promise<LaneCheck> {
   const refuse = (message: string): LaneCheck => ({
@@ -98,6 +109,18 @@ async function check(lane: string, cardNumber: string): Promise<LaneCheck> {
   }
 }
 
+/** A CCTV hold whose truck no longer waits for a manager (cancelled, or decided elsewhere) frees the lane. */
+async function releaseStaleHold(lane: string, row: Awaited<ReturnType<typeof repository.lane>>) {
+  if (row?.phase !== CCTV_HOLD || !row.registrationId) return row
+
+  if (await repository.awaitsCctvDecision(row.registrationId)) return row
+
+  await repository.releaseHold(row.registrationId, 'RELEASED', 'Tahanan CCTV ditutup.')
+  screen(lane, 'IDLE')
+
+  return repository.lane(lane)
+}
+
 /** Tap at the entry barrier: holds the lane for this card until its kiosk taps. Nothing is weighed yet. */
 async function enter(lane: string, cardNumber: string): Promise<LaneTapResult> {
   const now = new Date()
@@ -117,20 +140,25 @@ async function enter(lane: string, cardNumber: string): Promise<LaneTapResult> {
 
   if (other) return result(false, lane, 'IDLE', `Kartu sedang dipakai di timbangan ${other.lane}.`)
 
-  const held = await repository.lane(lane)
+  const held = await releaseStaleHold(lane, await repository.lane(lane))
   const reading = currentReading(lane, now.getTime())
 
   if (!reading)
     return result(false, lane, 'IDLE', 'Timbangan tidak terbaca. Hubungi petugas timbang.')
 
-  // The bridge must read zero before a truck drives on (WB.NET's zero check); a truck still on it
-  // keeps the lane even after its session timed out.
-  if (reading.kg > env.WB_ZERO_MAX_KG && held?.cardNumber !== cardNumber)
+  // Only the truck of an open session may tap in again while the bridge still reads a weight;
+  // it keeps its first entry time, so an indicator drop since then still blocks the capture.
+  const sameTruck =
+    held?.cardNumber === cardNumber && OPEN_PHASES.includes(held.phase) && held.tap1At !== null
+
+  if (reading.kg > env.WB_ZERO_MAX_KG && !sameTruck)
     return result(
       false,
       lane,
       'IDLE',
-      `${BUSY} (timbangan belum kosong: ${Math.round(reading.kg)} kg)`,
+      held?.cardNumber === cardNumber && held.phase === 'FAULT'
+        ? 'Penimbangan sebelumnya gagal. Hubungi petugas timbang.'
+        : `${BUSY} (timbangan belum kosong: ${Math.round(reading.kg)} kg)`,
     )
 
   const expiresAt = new Date(now.getTime() + env.WB_ENTRY_TIMEOUT_SECONDS * 1000)
@@ -145,6 +173,7 @@ async function enter(lane: string, cardNumber: string): Promise<LaneTapResult> {
     },
     'ENTRY_ALLOWED',
     now,
+    sameTruck && reading.kg > env.WB_ZERO_MAX_KG && held.tap1At ? held.tap1At : now,
   )
 
   if (!claimed)
@@ -287,15 +316,6 @@ async function capture(
             lane,
           )
 
-    await repository.update(lane, {
-      phase: 'COMMITTED',
-      weighingNumber: saved.weighingNumber,
-      weightKg,
-      netKg: saved.netKg,
-      expiresAt: now,
-      message: null,
-    })
-
     const committed = {
       journeyId: session.registrationId,
       truck: held?.truck ?? truckOf(form),
@@ -304,18 +324,25 @@ async function capture(
       netKg: saved.netKg,
     }
 
-    screen(lane, 'COMMITTED', committed)
+    // A failed CCTV check holds the lane in this same write; the manager's decision ends the hold.
+    await repository.move(
+      lane,
+      cardNumber,
+      'CAPTURED',
+      saved.cctvMessage ? CCTV_HOLD : 'COMMITTED',
+      {
+        weighingNumber: saved.weighingNumber,
+        weightKg,
+        netKg: saved.netKg,
+        expiresAt: saved.cctvMessage ? null : now,
+        message: saved.cctvMessage?.slice(0, 500) ?? null,
+      },
+    )
 
-    // A failed CCTV check keeps barrier 2 shut and the lane held; the manager's decision ends both.
     if (saved.cctvMessage) {
-      await repository.update(lane, {
-        phase: CCTV_HOLD,
-        expiresAt: null,
-        message: saved.cctvMessage.slice(0, 500),
-      })
-
       screen(lane, 'FAULT', {
         ...committed,
+        held: true,
         message: saved.cctvMessage,
       })
 
@@ -325,7 +352,9 @@ async function capture(
       })
     }
 
-    const command = input.release()
+    screen(lane, 'COMMITTED', committed)
+
+    const command = await openSide(lane, bridgeSides(form.step).exit)
     const message = 'Berat tercatat. Silakan kembali ke kendaraan.'
 
     await repository.update(lane, { phase: 'EXIT_AUTHORIZED' })
@@ -380,9 +409,15 @@ async function afterCctvDecision(registrationId: string, decision: 'approve' | '
 
   if (!row) return
 
+  const sides = bridgeSides(row.step === 'SECOND' ? 'SECOND' : 'FIRST')
+
+  await openSide(row.lane, approved ? sides.exit : sides.entry)
+
   screen(row.lane, approved ? 'EXIT_AUTHORIZED' : 'FAULT', {
     journeyId: registrationId,
     weighingNumber: row.weighingNumber ?? undefined,
+    weightKg: row.weightKg?.toString(),
+    netKg: row.netKg?.toString() ?? null,
     message,
   })
 }
@@ -392,9 +427,8 @@ export default {
   afterCctvDecision,
 
   /**
-   * A card tap on a kiosk reader of the lane (FR-048), after the same card was let in at the entry barrier.
-   * The data reader shows the truck; then the capture reader, within WB_TAP2_TIMEOUT_SECONDS, captures the weight.
-   * A lane with one kiosk reader takes both taps on it.
+   * A kiosk tap of the card let in at the entry barrier (FR-048): the data reader shows the truck, then the
+   * capture reader weighs it within WB_TAP2_TIMEOUT_SECONDS. One kiosk reader takes both taps.
    */
   async tap(input: LaneTapInput): Promise<LaneTapResult> {
     const { lane, cardNumber } = input
@@ -455,19 +489,22 @@ export default {
 
   /** What the kiosk shows on connect: the last event, or the lane's saved state after a restart. */
   async screenOf(lane: string): Promise<LaneScreenEvent> {
+    const now = new Date()
     const last = lastScreenOf(lane)
 
-    if (last) return last
+    if (last && (last.held || now.getTime() - Date.parse(last.at) < SCREEN_FRESH_MS)) return last
 
     const row = await repository.lane(lane)
-    const now = new Date()
 
     if (row?.phase === CCTV_HOLD)
       return {
         laneId: lane,
         phase: 'FAULT',
+        held: true,
         at: now.toISOString(),
         journeyId: row.registrationId ?? undefined,
+        weighingNumber: row.weighingNumber ?? undefined,
+        weightKg: row.weightKg?.toString(),
         message: row.message ?? HELD,
       }
 

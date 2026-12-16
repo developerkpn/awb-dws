@@ -1,4 +1,5 @@
 import { execFile, spawn } from 'node:child_process'
+import { request as httpRequest, type IncomingMessage } from 'node:http'
 import { copyFileSync, existsSync, mkdirSync } from 'node:fs'
 import { connect } from 'node:net'
 import { basename, dirname, resolve } from 'node:path'
@@ -19,9 +20,13 @@ export function isAlwaysOnPort(port: number) {
     .includes(port)
 }
 
+/** Base URL of a streamer; an IPv6 host goes in brackets. */
+const origin = (host: string, port: number) =>
+  `http://${host.includes(':') ? `[${host}]` : host}:${port}`
+
 export async function fetchHealthOnce(port: number, timeoutMs: number) {
   try {
-    const response = await fetch(`http://${env.CCTV_STREAM_HOST}:${port}/health`, {
+    const response = await fetch(`${origin(env.CCTV_STREAM_HOST, port)}/health`, {
       signal: AbortSignal.timeout(timeoutMs),
     })
 
@@ -72,7 +77,8 @@ export async function shutdownServer(port: number) {
   if (streamsAreRemote()) return
 
   try {
-    await fetch(`http://127.0.0.1:${port}/shutdown`, {
+    await fetch(`${origin('127.0.0.1', port)}/shutdown`, {
+      method: 'POST',
       signal: AbortSignal.timeout(2000),
     })
   } catch {
@@ -85,7 +91,8 @@ function scriptArgs(launch: StreamerLaunch) {
     '--mode',
     'serve',
     '--host',
-    '0.0.0.0',
+    // In docker the container listens on all its interfaces; the host publishes the port on loopback only.
+    env.CCTV_RUNNER === 'native' ? '127.0.0.1' : '0.0.0.0',
     '--port',
     String(launch.port),
     '--idle-timeout',
@@ -129,7 +136,7 @@ function command(args: string[], port?: number): [string, string[]] {
       'CCTV_RTSP_USER',
       '-e',
       'CCTV_RTSP_PASSWORD',
-      ...(port ? ['--name', `cctv_stream_${port}`, '-p', `${port}:${port}`] : []),
+      ...(port ? ['--name', `cctv_stream_${port}`, '-p', `127.0.0.1:${port}:${port}`] : []),
       '-v',
       `${framesDir}:/public/hasil_deteksi`,
       env.CCTV_STREAM_IMAGE,
@@ -151,6 +158,29 @@ export function launchStreamer(launch: StreamerLaunch) {
 
   child.on('error', (error) => console.error(`[cctv] streamer on port ${launch.port}:`, error))
   child.unref()
+}
+
+/** Opens a camera's MJPEG on its streamer: the response, or null when the streamer cannot be reached. */
+export function openStream(port: number, label: string) {
+  const request = httpRequest({
+    host: env.CCTV_STREAM_HOST,
+    port,
+    path: `/stream/${label}.mjpg`,
+    timeout: 5000,
+  })
+
+  const response = new Promise<IncomingMessage | null>((done) => {
+    request.on('response', done)
+    request.on('timeout', () => request.destroy())
+    request.on('error', () => done(null))
+  })
+
+  request.end()
+
+  return {
+    response,
+    close: () => request.destroy(),
+  }
 }
 
 /** One-off detection (--mode detect): the streamer prints the detections per camera as JSON. */

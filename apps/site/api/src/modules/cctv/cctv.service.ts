@@ -1,4 +1,5 @@
 import { CustomError, NotFoundError } from '@awb/server-core'
+import { isUnmannedWeighbridge } from '../../config/controllers'
 import { env } from '../../config/env'
 import { requestOpen, requestSiren } from '../../devices'
 import { notifyManagers } from '../notification/notification.service'
@@ -9,6 +10,7 @@ import {
   isAlwaysOnPort,
   keepEvidence,
   launchStreamer,
+  openStream,
   portListening,
   shutdownServer,
   streamsAreRemote,
@@ -27,7 +29,6 @@ import type {
   CctvLogRow,
   CctvRegistration,
   CctvGateType,
-  CctvSeverity,
   CctvWeighingCheck,
   StreamerHealth,
   StreamerLaunch,
@@ -51,6 +52,22 @@ const isForced = (log: CctvLogRow) => {
 }
 
 const SIREN_SECONDS = 5
+const MAX_VIEWERS_PER_PORT = 10
+const PORTS_CACHE_MS = 5_000
+
+const viewers = new Map<number, number>()
+let portsCache: { at: number; ports: Promise<Set<number>> } | null = null
+
+/** Known stream ports, read at most every few seconds: the stream proxy is open without login. */
+function knownPorts() {
+  if (!portsCache || Date.now() - portsCache.at > PORTS_CACHE_MS)
+    portsCache = {
+      at: Date.now(),
+      ports: repository.knownPorts(),
+    }
+
+  return portsCache.ports
+}
 
 export const gateTypeOf = (stageCode: string): CctvGateType =>
   stageCode.trim().toLowerCase() === 'wb_out' ? 'OUT' : 'IN'
@@ -96,11 +113,16 @@ async function bridgeOf(registration: CctvRegistration) {
   )
 }
 
+/** A port no running session uses and no bridge has configured, so two bridges never share a streamer. */
 async function freePort() {
-  const used = await repository.runningPorts()
+  const [running, configured] = await Promise.all([
+    repository.runningPorts(),
+    repository.configuredPorts(),
+  ])
+
   let port = BASE_PORT
 
-  while (used.has(port)) port++
+  while (running.has(port) || configured.has(port) || isAlwaysOnPort(port)) port++
 
   return port
 }
@@ -153,6 +175,24 @@ async function shutdownIfUnused(log: CctvLogRow) {
     await shutdownServer(log.streamPort)
 }
 
+/** Starts the bridge's streamer again when it has stopped itself (idle or runtime limit) during a session. */
+async function relaunchIfStopped(registration: CctvRegistration, gateType: CctvGateType) {
+  const logs = await repository.currentLogs(registration, gateType, true)
+  const port = logs.find((log) => log.streamPort)?.streamPort
+  const usage = await usageOfLogs(logs)
+
+  if (!port || !usage) return
+
+  await launchCameras({
+    port,
+    cameras: Object.fromEntries(logs.map((log) => [log.wbSide || 'main', log.cctvIp ?? ''])),
+    commodity: registration.dos[0]?.commodityCode || 'general',
+    gateType,
+    gatePass: registration.number,
+    wbStation: `wb_${usage.toLowerCase()}`,
+  })
+}
+
 /** Starts both cameras of the bridge (one streamer, one log per side). */
 async function startBridge(
   registration: CctvRegistration,
@@ -178,6 +218,9 @@ async function startBridge(
 
   const port = cameras.find((row) => row.cctvStreamPort)?.cctvStreamPort ?? (await freePort())
   const now = new Date()
+
+  // A newer tap on the bridge replaces sessions nobody weighed, so the streamer can stop once this one ends.
+  await repository.closeRunningOnPort(port, now)
 
   const logs = await Promise.all(
     cameras.map((row) =>
@@ -457,11 +500,11 @@ export default {
     if (env.CCTV_ENABLED !== 'true') return false
 
     try {
-      const status = await statusOf(
-        await registrationOrFail(registrationId),
-        gateTypeOf(stageCode),
-        'replace',
-      )
+      const registration = await registrationOrFail(registrationId)
+
+      await relaunchIfStopped(registration, gateTypeOf(stageCode))
+
+      const status = await statusOf(registration, gateTypeOf(stageCode), 'replace')
 
       return Boolean(status?.cameras.every((camera) => camera.position_locked))
     } catch (error) {
@@ -521,16 +564,40 @@ export default {
 
     const logs = await repository.currentLogs(registration, gateType)
     const read = healthReader()
-    let allValid = logs.length >= 2
-    const severities: (CctvSeverity | null)[] = []
 
-    for (const log of logs) {
-      const health = log.streamPort ? cameraHealth(await read(log.streamPort), log.wbSide) : null
-      const verdict = judgeCamera(health, weighedAt, parseBox(log.lockTruckBbox))
+    const judged = await Promise.all(
+      logs.map(async (log) => {
+        const health = log.streamPort ? cameraHealth(await read(log.streamPort), log.wbSide) : null
 
+        return {
+          log,
+          health,
+          verdict: judgeCamera(health, weighedAt, parseBox(log.lockTruckBbox)),
+        }
+      }),
+    )
+
+    const allValid = logs.length >= 2 && judged.every(({ verdict }) => verdict.isValid)
+
+    const severity = allValid
+      ? null
+      : logs.length < 2
+        ? 'critical'
+        : worstSeverity(judged.map(({ verdict }) => verdict.severity))
+
+    const needsManager = !allValid && (severity === null || MANAGER_SEVERITIES.includes(severity))
+    // A minor fault is weighed again: the cameras keep running and nothing is stored against the truck.
+    const weighAgain = !allValid && !needsManager
+
+    for (const { log, health, verdict } of judged)
       await repository.updateLog(log.id, {
-        sessionStatus: verdict.passedWithoutCheck ? 'failed' : 'completed',
-        sessionStoppedAt: new Date(),
+        ...(weighAgain
+          ? {}
+          : {
+              sessionStatus: verdict.passedWithoutCheck ? 'failed' : 'completed',
+              sessionStoppedAt: new Date(),
+              photos: JSON.stringify(keepEvidence(framesNear(health, weighedAt), registration.id)),
+            }),
         personCount: verdict.personCount,
         truckCount: verdict.truckCount,
         jerrycanCount: verdict.jerrycanCount,
@@ -543,17 +610,17 @@ export default {
           detections: verdict.detections,
           position_deviation: verdict.positionDeviation,
         }),
-        photos: JSON.stringify(keepEvidence(framesNear(health, weighedAt), registration.id)),
       })
 
-      allValid = allValid && verdict.isValid
-      severities.push(verdict.severity)
-    }
+    if (weighAgain)
+      return result({
+        status: 'invalid',
+        severity,
+        needsManager,
+        cameras: logs.length,
+      })
 
     await Promise.all(logs.map((log) => shutdownIfUnused(log)))
-
-    const severity = allValid ? null : logs.length < 2 ? 'critical' : worstSeverity(severities)
-    const needsManager = !allValid && (severity === null || MANAGER_SEVERITIES.includes(severity))
 
     await repository.setResult(
       registration.id,
@@ -683,7 +750,40 @@ export default {
     }
   },
 
-  /** After a manager's CCTV decision: approve opens both barriers of the bridge, reject only the entry one. */
+  /** A camera's MJPEG for the stream proxy; `release` must run when the viewer leaves. */
+  async stream(port: number, label: string) {
+    if (!(await knownPorts()).has(port)) throw new CustomError('Unknown stream port', 404)
+
+    if ((viewers.get(port) ?? 0) >= MAX_VIEWERS_PER_PORT)
+      throw new CustomError('Too many viewers on this stream', 429)
+
+    viewers.set(port, (viewers.get(port) ?? 0) + 1)
+
+    const { response, close } = openStream(port, label)
+    let released = false
+
+    const release = () => {
+      if (released) return
+
+      released = true
+      close()
+      viewers.set(port, (viewers.get(port) ?? 1) - 1)
+    }
+
+    const upstream = await response
+
+    if (!upstream) {
+      release()
+      throw new CustomError('Stream unavailable', 502)
+    }
+
+    return {
+      upstream,
+      release,
+    }
+  },
+
+  /** After a manager's CCTV decision on a staffed bridge: approve opens both barriers, reject only the entry. */
   async afterDecision(registrationId: string, stageCode: string, decision: 'approve' | 'reject') {
     const registration = await repository.registration(registrationId)
 
@@ -692,7 +792,8 @@ export default {
     const gateType = gateTypeOf(stageCode)
     const usage = await usageOfLogs(await repository.currentLogs(registration, gateType))
 
-    if (!usage) return
+    // An unmanned lane opens its own barriers (lane.service afterCctvDecision).
+    if (!usage || (await isUnmannedWeighbridge(usage))) return
 
     await openSide(usage, entrySide(gateType))
 

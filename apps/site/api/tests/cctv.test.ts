@@ -6,6 +6,7 @@ import type TestAgent from 'supertest/lib/agent'
 import { env } from '../src/config/env'
 import { prisma } from '../src/config/prisma'
 import cctvService from '../src/modules/cctv/cctv.service'
+import managerService from '../src/modules/manager/manager.service'
 import {
   boxIou,
   judgeCamera,
@@ -23,6 +24,16 @@ import {
   seedSapMasters,
   signIn,
 } from './helpers'
+import type { MobileAuthUser } from '../src/types/tcs'
+
+const manager: MobileAuthUser = {
+  id: 'cctv-manager',
+  username: 'cctv_manager',
+  name: 'CCTV Manager',
+  isActive: true,
+  roles: ['manager'],
+  roleLabels: { manager: 'Manager' },
+}
 
 describe('cctv rules', () => {
   it('passes only an empty perimeter, and a jerrycan only when one was looked for', () => {
@@ -201,6 +212,7 @@ describe('cctv at the weighbridge', () => {
     enabled: env.CCTV_ENABLED,
     test: env.CCTV_TEST_ENDPOINTS,
     host: env.CCTV_STREAM_HOST,
+    position: env.CCTV_REQUIRE_POSITION_LOCK,
   }
 
   const registration = (): RegistrationCreateInput => ({
@@ -327,6 +339,7 @@ describe('cctv at the weighbridge', () => {
   afterEach(() => {
     env.CCTV_ENABLED = saved.enabled
     env.CCTV_TEST_ENDPOINTS = saved.test
+    env.CCTV_REQUIRE_POSITION_LOCK = saved.position
     scene.people = 0
   })
 
@@ -487,5 +500,92 @@ describe('cctv at the weighbridge', () => {
     const res = await agent.get('/cctv-stream/1/stream/side_a.mjpg')
 
     expect(res.status).toBe(404)
+
+    const known = await agent.get(`/cctv-stream/${port}/stream/side_a.mjpg`)
+
+    expect(known.status).toBe(200)
+    expect(known.text).toBe('ok')
+  })
+
+  it('a minor fault is weighed again: the cameras keep running and nothing is held against the truck', async () => {
+    env.CCTV_ENABLED = 'true'
+    env.CCTV_REQUIRE_POSITION_LOCK = 'true'
+
+    const { id } = await register()
+
+    await start(id)
+
+    const lockAt = (box: object) =>
+      prisma.cctvLog.updateMany({
+        where: { registrationId: id },
+        data: {
+          lockTruckBbox: JSON.stringify(box),
+        },
+      })
+
+    // Locked where the truck stood 40 % off its place now: a low drift.
+    await lockAt({
+      x: 10,
+      y: 10,
+      w: 100,
+      h: 48,
+    })
+
+    const first = await weighIn(id)
+
+    expect(first.status).toBe(409)
+    expect(first.body.error).toContain('timbang lagi')
+
+    expect(
+      await prisma.cctvLog.count({
+        where: {
+          registrationId: id,
+          sessionStatus: 'running',
+        },
+      }),
+    ).toBe(2)
+
+    expect(
+      await prisma.registration.findUniqueOrThrow({
+        where: { id },
+      }),
+    ).toMatchObject({
+      cctvValidation: null,
+      cctvFailureSeverity: null,
+    })
+
+    expect(
+      await prisma.driverInfraction.count({
+        where: { registrationId: id },
+      }),
+    ).toBe(0)
+
+    await lockAt({
+      x: 10,
+      y: 10,
+      w: 100,
+      h: 80,
+    })
+
+    const again = await weighIn(id)
+
+    expect(again.status).toBe(200)
+    expect(again.body.data.stageCode).not.toBe('wb_in')
+  })
+
+  it('a manager cannot approve a truck at the weighbridge that CCTV did not hold', async () => {
+    const { id } = await register()
+
+    await expect(managerService.cctvOverride(manager, id, 'approve')).rejects.toMatchObject({
+      statusCode: 409,
+    })
+
+    expect(
+      (
+        await prisma.registration.findUniqueOrThrow({
+          where: { id },
+        })
+      ).stageCode,
+    ).toBe('wb_in')
   })
 })

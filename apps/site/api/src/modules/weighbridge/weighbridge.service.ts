@@ -27,6 +27,7 @@ import type {
 } from '../../types/weighing'
 import { isUnmannedWeighbridge } from '../../config/controllers'
 import { env } from '../../config/env'
+import { serialByKey } from '../../lib/serial'
 import cctvService from '../cctv/cctv.service'
 import repository, { Decimal, ReprintReasonError, StageMovedError } from './weighbridge.repository'
 import { ticketText } from './weighbridge.ticket'
@@ -360,6 +361,8 @@ function header(data: WeighingFirstData) {
 const reportDateOf = (value: string) => new Date(`${value}T00:00:00.000Z`)
 
 /** A weight is saved now, on the report day of now. */
+const oneAtATime = serialByKey()
+
 function weighedNow() {
   const weighedAt = new Date()
 
@@ -646,59 +649,62 @@ export default {
     /** The unmanned lane that captured the weight from its indicator; the console leaves it out. */
     kioskLane?: string,
   ): Promise<WeighingSaved> {
-    const row = await weighable(registrationId, 'FIRST')
+    // One save per truck at a time: a double submit must not run the CCTV check twice.
+    return oneAtATime(registrationId, async () => {
+      const row = await weighable(registrationId, 'FIRST')
 
-    if (row.weighing)
-      throw new CustomError(
-        row.cctvValidation === false
-          ? `${row.number} already has its first weight; it waits for a manager's CCTV decision`
-          : `${row.number} already has its first weight`,
-        409,
-      )
+      if (row.weighing)
+        throw new CustomError(
+          row.cctvValidation === false
+            ? `${row.number} already has its first weight; it waits for a manager's CCTV decision`
+            : `${row.number} already has its first weight`,
+          409,
+        )
 
-    const weighbridge = kioskLane ?? (await weighbridgeOrFail(pcIp))
-    const manualReason = await manualReasonOrFail(weighbridge, data.manualReason, kioskLane)
+      const weighbridge = kioskLane ?? (await weighbridgeOrFail(pcIp))
+      const manualReason = await manualReasonOrFail(weighbridge, data.manualReason, kioskLane)
 
-    singleDoOrFail(row)
+      singleDoOrFail(row)
 
-    const [nextStage, tares] = await Promise.all([
-      nextStageOrFail(row),
-      lastTares(row.plateNumber, row.id),
-    ])
+      const [nextStage, tares] = await Promise.all([
+        nextStageOrFail(row),
+        lastTares(row.plateNumber, row.id),
+      ])
 
-    const now = weighedNow()
-    const cctv = await cctvAt(row, 'FIRST', now.weighedAt)
-    const stageCode = cctv.held ? 'wb_in' : nextStage
+      const now = weighedNow()
+      const cctv = await cctvAt(row, 'FIRST', now.weighedAt)
+      const stageCode = cctv.held ? 'wb_in' : nextStage
 
-    const saved = await repository
-      .saveFirst({
+      const saved = await repository
+        .saveFirst({
+          registrationId: row.id,
+          numberPrefix: env.SITE_COMPANY_CODE + env.SITE_LOCATION_CODE,
+          nextStage: stageCode,
+          header: header(data),
+          ...now,
+          weighbridge,
+          weightKg: new Decimal(data.weightKg),
+          averageTare: {
+            kg: tares.averageKg,
+            count: tares.records.length,
+          },
+          operatorId,
+          isManual: !kioskLane,
+          manualReason,
+        })
+        .catch((error: unknown) => stillThere(error, row))
+
+      return {
         registrationId: row.id,
-        numberPrefix: env.SITE_COMPANY_CODE + env.SITE_LOCATION_CODE,
-        nextStage: stageCode,
-        header: header(data),
-        ...now,
-        weighbridge,
-        weightKg: new Decimal(data.weightKg),
-        averageTare: {
-          kg: tares.averageKg,
-          count: tares.records.length,
-        },
-        operatorId,
-        isManual: !kioskLane,
-        manualReason,
-      })
-      .catch((error: unknown) => stillThere(error, row))
-
-    return {
-      registrationId: row.id,
-      registrationNumber: row.number,
-      weighingNumber: saved.number,
-      step: 'FIRST',
-      netKg: null,
-      isOverTare: false,
-      stageCode,
-      cctvMessage: cctv.message,
-    }
+        registrationNumber: row.number,
+        weighingNumber: saved.number,
+        step: 'FIRST',
+        netKg: null,
+        isOverTare: false,
+        stageCode,
+        cctvMessage: cctv.message,
+      }
+    })
   },
   /**
    * Gross and tare are the larger and smaller of the two weights, so loading and unloading both work.
@@ -712,121 +718,127 @@ export default {
     /** The unmanned lane that captured the weight from its indicator; the console leaves it out. */
     kioskLane?: string,
   ): Promise<WeighingSaved> {
-    const row = await weighable(registrationId, 'SECOND')
-    const weighing = row.weighing
+    // One save per truck at a time: a double submit must not run the CCTV check twice.
+    return oneAtATime(registrationId, async () => {
+      const row = await weighable(registrationId, 'SECOND')
+      const weighing = row.weighing
 
-    if (!weighing || weighing.status !== 'OPEN')
-      throw new CustomError(
-        row.cctvValidationOut === false
-          ? `${row.number} already has its second weight; it waits for a manager's CCTV decision`
-          : `${row.number} has no first weight to complete`,
-        409,
+      if (!weighing || weighing.status !== 'OPEN')
+        throw new CustomError(
+          row.cctvValidationOut === false
+            ? `${row.number} already has its second weight; it waits for a manager's CCTV decision`
+            : `${row.number} has no first weight to complete`,
+          409,
+        )
+
+      const weighbridge = kioskLane ?? (await weighbridgeOrFail(pcIp))
+      const manualReason = await manualReasonOrFail(weighbridge, data.manualReason, kioskLane)
+
+      const errors: Record<string, string[]> = {}
+      const fail = (field: string, message: string) => (errors[field] ??= []).push(message)
+
+      const line = singleDoOrFail(row)
+
+      const first = weighing.firstWeightKg
+      const second = new Decimal(data.weightKg)
+      const gross = Decimal.max(first, second)
+      const tare = Decimal.min(first, second)
+
+      // A rejected truck still weighs out but leaves with its load: equal weights are expected, nothing is deducted.
+      const rejected = parseStageFlags(row.stageFlags).is_rejected === true
+
+      if (gross.equals(tare) && !rejected)
+        fail(
+          'weightKg',
+          `The second weight equals the first (${first.toString()} kg); the net would be 0`,
+        )
+
+      const deduction = rejected
+        ? {
+            fixedKg: ZERO,
+            percent: ZERO,
+          }
+        : deductionsOf(line)
+
+      const deductionKg = deduction.fixedKg
+        .plus(gross.minus(tare).times(deduction.percent).dividedBy(100))
+        .toDecimalPlaces(3)
+
+      const net = gross.minus(tare).minus(deductionKg)
+
+      if (net.isNegative())
+        fail(
+          'weightKg',
+          `The deduction (${deductionKg.toString()} kg) is more than gross less tare`,
+        )
+
+      const left = (await outstanding(row)).get(line.doNumber)?.left
+
+      if (left && net.greaterThan(left))
+        fail(
+          'weightKg',
+          `Net ${net.toString()} kg is more than the ${left.toString()} kg left on DO ${line.doNumber}`,
+        )
+
+      const qualityRows = new Map(line.qualities.map((quality) => [quality.code, quality]))
+
+      for (const quality of data.qualities) {
+        if (!qualityRows.has(quality.code))
+          fail('qualities', `QC ${quality.code} is not on the QC list of DO ${line.doNumber}`)
+      }
+
+      if (Object.keys(errors).length) throw new ValidationError(errors)
+
+      const isOverTare = isOutside(
+        tare,
+        await repository.tareRange(row.plateNumber, line.commodityCode),
       )
 
-    const weighbridge = kioskLane ?? (await weighbridgeOrFail(pcIp))
-    const manualReason = await manualReasonOrFail(weighbridge, data.manualReason, kioskLane)
+      // Unmanned: an over-tare truck is settled by staff at the console, so the kiosk saves nothing.
+      if (kioskLane && isOverTare)
+        throw new CustomError(
+          `Tara ${tare.toString()} kg di luar batas truk ${row.plateNumber} (over tare).`,
+          409,
+        )
 
-    const errors: Record<string, string[]> = {}
-    const fail = (field: string, message: string) => (errors[field] ??= []).push(message)
+      const nextStage = await nextStageOrFail(row)
+      const now = weighedNow()
+      const cctv = await cctvAt(row, 'SECOND', now.weighedAt)
+      const stageCode = cctv.held ? 'wb_out' : nextStage
 
-    const line = singleDoOrFail(row)
+      const saved = await repository
+        .saveSecond({
+          registrationId: row.id,
+          nextStage: stageCode,
+          header: header(data),
+          ...now,
+          weighbridge,
+          weightKg: second,
+          operatorId,
+          isManual: !kioskLane,
+          manualReason,
+          qualities: data.qualities.map((quality) => ({
+            id: qualityRows.get(quality.code)?.id ?? '',
+            factoryValue: quality.factoryValue,
+          })),
+          grossKg: gross,
+          tareKg: tare,
+          deductionKg,
+          netKg: net,
+          isOverTare,
+        })
+        .catch((error: unknown) => stillThere(error, row))
 
-    const first = weighing.firstWeightKg
-    const second = new Decimal(data.weightKg)
-    const gross = Decimal.max(first, second)
-    const tare = Decimal.min(first, second)
-
-    // A rejected truck still weighs out but leaves with its load: equal weights are expected, nothing is deducted.
-    const rejected = parseStageFlags(row.stageFlags).is_rejected === true
-
-    if (gross.equals(tare) && !rejected)
-      fail(
-        'weightKg',
-        `The second weight equals the first (${first.toString()} kg); the net would be 0`,
-      )
-
-    const deduction = rejected
-      ? {
-          fixedKg: ZERO,
-          percent: ZERO,
-        }
-      : deductionsOf(line)
-
-    const deductionKg = deduction.fixedKg
-      .plus(gross.minus(tare).times(deduction.percent).dividedBy(100))
-      .toDecimalPlaces(3)
-
-    const net = gross.minus(tare).minus(deductionKg)
-
-    if (net.isNegative())
-      fail('weightKg', `The deduction (${deductionKg.toString()} kg) is more than gross less tare`)
-
-    const left = (await outstanding(row)).get(line.doNumber)?.left
-
-    if (left && net.greaterThan(left))
-      fail(
-        'weightKg',
-        `Net ${net.toString()} kg is more than the ${left.toString()} kg left on DO ${line.doNumber}`,
-      )
-
-    const qualityRows = new Map(line.qualities.map((quality) => [quality.code, quality]))
-
-    for (const quality of data.qualities) {
-      if (!qualityRows.has(quality.code))
-        fail('qualities', `QC ${quality.code} is not on the QC list of DO ${line.doNumber}`)
-    }
-
-    if (Object.keys(errors).length) throw new ValidationError(errors)
-
-    const isOverTare = isOutside(
-      tare,
-      await repository.tareRange(row.plateNumber, line.commodityCode),
-    )
-
-    // Unmanned: an over-tare truck is settled by staff at the console, so the kiosk saves nothing.
-    if (kioskLane && isOverTare)
-      throw new CustomError(
-        `Tara ${tare.toString()} kg di luar batas truk ${row.plateNumber} (over tare).`,
-        409,
-      )
-
-    const nextStage = await nextStageOrFail(row)
-    const now = weighedNow()
-    const cctv = await cctvAt(row, 'SECOND', now.weighedAt)
-    const stageCode = cctv.held ? 'wb_out' : nextStage
-
-    const saved = await repository
-      .saveSecond({
+      return {
         registrationId: row.id,
-        nextStage: stageCode,
-        header: header(data),
-        ...now,
-        weighbridge,
-        weightKg: second,
-        operatorId,
-        isManual: !kioskLane,
-        manualReason,
-        qualities: data.qualities.map((quality) => ({
-          id: qualityRows.get(quality.code)?.id ?? '',
-          factoryValue: quality.factoryValue,
-        })),
-        grossKg: gross,
-        tareKg: tare,
-        deductionKg,
-        netKg: net,
+        registrationNumber: row.number,
+        weighingNumber: saved.number,
+        step: 'SECOND',
+        netKg: net.toString(),
         isOverTare,
-      })
-      .catch((error: unknown) => stillThere(error, row))
-
-    return {
-      registrationId: row.id,
-      registrationNumber: row.number,
-      weighingNumber: saved.number,
-      step: 'SECOND',
-      netKg: net.toString(),
-      isOverTare,
-      stageCode,
-      cctvMessage: cctv.message,
-    }
+        stageCode,
+        cctvMessage: cctv.message,
+      }
+    })
   },
 }

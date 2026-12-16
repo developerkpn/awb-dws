@@ -1,20 +1,5 @@
-"""
-Training-frame collector for the jerrycan (dirijen) class.
-
-Grabs stills from the weighbridge cameras and writes them straight into the
-YOLO dataset's images/ folder, ready for labelling. Deliberately does NOT load
-YOLO or touch the GPU — the box crashes under sustained GPU load, and collecting
-data must never compete with a live CCTV validation session.
-
-Typical use, parked next to the weighbridge for a shift:
-
-    python collect_frames.py --wb wb3 --interval 5 --duration 3600
-
-Then label what it caught (class 2 = jerrycan in dataset.yaml) and retrain.
-
-Only frames that differ from the previous one are kept, so a truck-free lane
-does not fill the disk with a thousand identical pictures of tarmac.
-"""
+"""Save changed weighbridge camera frames into dataset/images for jerrycan labelling (no YOLO, no GPU).
+Example: python collect_frames.py --wb wb3 --interval 5 --duration 3600"""
 
 import argparse
 import os
@@ -26,10 +11,7 @@ import numpy as np
 
 RTSP_STREAM_ID = "101"
 
-# The site API .env is the single source of truth for the camera login. A hardcoded
-# default once failed with "401 Unauthorized": it was not the cameras' real password.
-# Order: --user/--password flag, then process env, then .env, and no guess after
-# that — better to fail loudly than to hammer the cameras with a wrong login.
+# Camera login: --user/--password, then the process env, then the site API .env; no default.
 ENV_FILE = os.environ.get(
     "CCTV_ENV_FILE", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".env")
 )
@@ -59,7 +41,7 @@ def _credential(key, env_file=None):
     """Process environment first, then the .env file. No hardcoded fallback."""
     return os.environ.get(key) or _env_file_value(key, env_file)
 
-# Mirrors mst_controllers (verified 2026-08-05). Override with --cameras.
+# Default cameras per weighbridge; override with --cameras.
 WB_CAMERAS = {
     "wb1": {"side_a": "172.16.50.205", "side_b": "172.16.50.207"},
     "wb2": {"side_a": "172.16.50.206", "side_b": "172.16.50.208"},

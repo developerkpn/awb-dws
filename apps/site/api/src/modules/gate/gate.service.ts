@@ -1,12 +1,11 @@
 import { CustomError, NotFoundError } from '@awb/server-core'
-import { kioskReaderAt, loadControllers } from '../../config/controllers'
+import { isUnmannedWeighbridge, kioskReaderAt, loadControllers } from '../../config/controllers'
 import { requestOpen, requestSiren, stationAt } from '../../devices'
 import cctvService from '../cctv/cctv.service'
 import laneService from '../weighbridge/lane.service'
 import repository from './gate.repository'
 import type {
   ControllerConfig,
-  GateCommandResult,
   GateHandlers,
   GateTapInput,
   GateTapResult,
@@ -26,11 +25,6 @@ function isWbStage(stageCode: string, stageType: string): boolean {
 /** WB IN is tapped on side A, WB OUT on side B. */
 function tapInSide(stageCode: string): string {
   return stageCode.trim().toLowerCase() === 'wb_out' ? 'side_b' : 'side_a'
-}
-
-/** A WB lane is unmanned when one of its rows on this board has a kiosk reader. */
-function isUnmannedLane(controllers: ControllerConfig[], usage: string | null) {
-  return controllers.some((c) => c.usage === usage && c.gate.kioskReader !== null)
 }
 
 /** Of several matching rows on one board, the one whose gate_config.reader is the tapped reader. */
@@ -132,7 +126,7 @@ async function handleTap({
   }
 
   // An unmanned lane lets one truck onto the bridge at a time; a refused truck stays behind a closed barrier.
-  if (wbStage && isUnmannedLane(controllers, controller.usage)) {
+  if (wbStage && (await isUnmannedWeighbridge(controller.usage))) {
     const lane = await laneService.enter(controller.usage ?? '', cardNumber)
 
     if (!lane.ok)
@@ -171,21 +165,12 @@ async function handleTap({
   })
 }
 
-/** Kiosk reader of a WB lane: the tap goes to the lane session; the truck leaves by `exit_controller_id` if set. */
-function handleKioskTap({
-  controller,
-  cardNumber,
-  reader,
-  open,
-}: KioskTapInput): Promise<LaneTapResult> {
-  const exitId = controller.gate.exitControllerId
-  const release = (): GateCommandResult => (exitId ? requestOpen(exitId) : open())
-
+/** Kiosk reader of a WB lane: the tap goes to the lane session. */
+function handleKioskTap({ controller, cardNumber, reader }: KioskTapInput): Promise<LaneTapResult> {
   return laneService.tap({
     lane: controller.usage ?? '',
     cardNumber,
     reader,
-    release,
   })
 }
 
@@ -233,7 +218,6 @@ export default {
             controller: kiosk.controller,
             cardNumber,
             reader: kiosk.kind,
-            open: () => 'not_connected',
           })
 
       return {
