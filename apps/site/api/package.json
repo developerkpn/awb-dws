@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Plant backend \u2014 on-prem, one instance per plant: WB + TCS + kiosk + controller sockets",
+  "description": "Plant backend — on-prem, one instance per plant: WB + TCS + kiosk + controller sockets",
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsup",
@@ -17,7 +17,9 @@
     "db:studio": "prisma studio",
     "masters:backfill": "tsx scripts/backfill-wbnet.ts",
     "tcs:backfill": "tsx scripts/backfill-vcf.ts",
-    "dev:to-wb-out": "tsx scripts/to-wb-out.ts"
+    "dev:to-wb-out": "tsx scripts/to-wb-out.ts",
+    "indicator:sim": "tsx scripts/indicator-simulator.ts",
+    "cctv:sim": "tsx scripts/cctv-simulator.ts"
   },
   "dependencies": {
     "@awb/contracts": "*",

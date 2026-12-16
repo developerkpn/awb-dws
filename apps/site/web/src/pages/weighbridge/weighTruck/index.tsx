@@ -376,6 +376,14 @@ function WeighPanel({
             {errors.weightKg.message}
           </p>
         )}
+        {data.isUnmannedLane && (
+          <Field label="Reason for manual weight" error={errors.manualReason?.message}>
+            <Input
+              {...form.register('manualReason')}
+              placeholder="This weighbridge weighs unmanned; why is the weight typed here?"
+            />
+          </Field>
+        )}
 
         <dl className="space-y-2 text-sm">
           <div className="flex justify-between gap-3">
@@ -662,6 +670,7 @@ function WeighTruckForm({ data }: { data: WeighingForm }) {
       reportRemark: data.reportRemark ?? '',
       sealNumber: data.sealNumber ?? '',
       additionalInfo: data.additionalInfo ?? '',
+      manualReason: '',
       qualities: data.qualities.map((quality) => ({
         code: quality.code,
         factoryValue: quality.factoryValue ?? '',
@@ -678,9 +687,10 @@ function WeighTruckForm({ data }: { data: WeighingForm }) {
       navigate(`/weighbridge?step=${data.step}`, {
         state: {
           saved:
-            data.step === 'FIRST'
+            (data.step === 'FIRST'
               ? `${data.plateNumber}: 1st weight saved on ${saved.weighingNumber}.`
-              : `${data.plateNumber}: 2nd weight saved on ${saved.weighingNumber}, net ${formatKg(saved.netKg)} kg.${saved.isOverTare ? ' Marked over tare.' : ''}`,
+              : `${data.plateNumber}: 2nd weight saved on ${saved.weighingNumber}, net ${formatKg(saved.netKg)} kg.${saved.isOverTare ? ' Marked over tare.' : ''}`) +
+            (saved.cctvMessage ? ` ${saved.cctvMessage}` : ''),
         },
       })
     } catch (error) {

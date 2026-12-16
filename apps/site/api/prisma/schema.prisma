@@ -239,11 +239,13 @@ model Weighing {
   firstWeighedById  String    @map("first_weighed_by")
   firstIsManual     Boolean   @default(true) @map("first_is_manual")
   firstWeighbridge  String    @default("") @map("first_weighbridge") @db.NVarChar(20)
+  firstManualReason String?   @map("first_manual_reason") @db.NVarChar(200)
   secondWeightKg    Decimal?  @map("second_weight_kg") @db.Decimal(15, 3)
   secondWeighedAt   DateTime? @map("second_weighed_at")
   secondWeighedById String?   @map("second_weighed_by")
   secondIsManual    Boolean?  @map("second_is_manual")
   secondWeighbridge String?   @map("second_weighbridge") @db.NVarChar(20)
+  secondManualReason String?  @map("second_manual_reason") @db.NVarChar(200)
   grossKg           Decimal?  @map("gross_kg") @db.Decimal(15, 3)
   tareKg            Decimal?  @map("tare_kg") @db.Decimal(15, 3)
   deductionKg       Decimal?  @map("deduction_kg") @db.Decimal(15, 3)
@@ -746,6 +748,7 @@ model Controller {
   usage          String?  @db.NVarChar(30)
   wbSide         String?  @map("wb_side") @db.NVarChar(20)
   pcIp           String?  @map("pc_ip") @db.NVarChar(50)
+  cctvIp         String?  @map("cctv_ip") @db.NVarChar(50)
   cctvStreamPort Int?     @map("cctv_stream_port")
   cctvStreamUrl  String?  @map("cctv_stream_url") @db.NVarChar(300)
   isWbController Boolean  @default(false) @map("is_wb_controller")
@@ -962,6 +965,7 @@ model CctvLog {
   retryCounter     Int       @default(0) @map("retry_counter")
   gateType         String    @map("gate_type") @db.NVarChar(20)
   wbSide           String?   @map("wb_side") @db.NVarChar(20)
+  cctvIp           String?   @map("cctv_ip") @db.NVarChar(50)
   streamPort       Int?      @map("stream_port")
   sessionStatus    String    @default("running") @map("session_status") @db.NVarChar(20)
   sessionStartedAt DateTime? @map("session_started_at")
@@ -969,6 +973,9 @@ model CctvLog {
   isValid          Boolean?  @map("is_valid")
   severity         String?   @map("severity") @db.NVarChar(30)
   personCount      Int?      @map("person_count")
+  truckCount       Int?      @map("truck_count")
+  jerrycanCount    Int?      @map("jerrycan_count")
+  lockTruckBbox    String?   @map("lock_truck_bbox") @db.NVarChar(200)
   errorMessage     String?   @map("error_message") @db.NVarChar(500)
   detectionLog     String?   @map("detection_log") @db.NVarChar(Max)
   photos           String?   @db.NVarChar(Max)
@@ -1071,4 +1078,22 @@ model ControllerEvent {
 
   @@index([controllerIp, controllerPort, occurredAt])
   @@map("awb_controller_event")
+}
+
+/// Unmanned weighbridge lane: one row per weighbridge. A session (tap 1 to tap 2) locks the lane for one card.
+model WbLane {
+  lane           String    @id @db.NVarChar(20)
+  phase          String    @default("IDLE") @db.NVarChar(30)
+  registrationId String?   @map("registration_id") @db.NVarChar(36)
+  cardNumber     String?   @map("card_number") @db.NVarChar(40)
+  step           String?   @db.NVarChar(10)
+  tap1At         DateTime? @map("tap1_at")
+  expiresAt      DateTime? @map("expires_at")
+  weighingNumber String?   @map("weighing_number") @db.NVarChar(20)
+  weightKg       Decimal?  @map("weight_kg") @db.Decimal(12, 3)
+  netKg          Decimal?  @map("net_kg") @db.Decimal(12, 3)
+  message        String?   @db.NVarChar(500)
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@map("awb_wb_lane")
 }

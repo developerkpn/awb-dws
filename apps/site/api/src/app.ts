@@ -5,6 +5,7 @@ import { errorHandler, success } from '@awb/server-core'
 import { env } from './config/env'
 import { controllerStatuses } from './devices'
 import { MobileApiError, sendMobileError } from './lib/mobile-response'
+import { streamProxy } from './modules/cctv/cctv.routes'
 import apiRoutes from './routes'
 
 const mobileErrorHandler: ErrorRequestHandler = (err, _req, res, next) => {
@@ -33,6 +34,7 @@ app.get('/health', (_req, res) => {
   )
 })
 
+app.get('/cctv-stream/:port/stream/:label.mjpg', streamProxy)
 app.use('/api', apiRoutes)
 app.use(mobileErrorHandler)
 app.use(errorHandler)

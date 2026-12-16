@@ -25,7 +25,9 @@ import type {
   WeighingFormRow,
   WeighingQueueFilter,
 } from '../../types/weighing'
+import { isUnmannedWeighbridge } from '../../config/controllers'
 import { env } from '../../config/env'
+import cctvService from '../cctv/cctv.service'
 import repository, { Decimal, ReprintReasonError, StageMovedError } from './weighbridge.repository'
 import { ticketText } from './weighbridge.ticket'
 import { parseStageFlags } from '../../lib/flow-helpers'
@@ -367,6 +369,33 @@ function weighedNow() {
   }
 }
 
+/** CCTV at the weigh instant: a minor fault is weighed again; a major one keeps the weight and waits for a manager. */
+async function cctvAt(row: WeighingFormRow, step: WeighingStep, weighedAt: Date) {
+  const check = await cctvService.checkWeighing(row.id, step === 'FIRST' ? 'IN' : 'OUT', weighedAt)
+
+  if (check.status === 'not_positioned' || (check.status === 'invalid' && !check.needsManager))
+    throw new CustomError(check.message, 409)
+
+  return {
+    held: check.status === 'invalid',
+    message: check.message || null,
+  }
+}
+
+/** A console weight on an unmanned weighbridge bypasses the kiosk and its checks, so it needs a reason. */
+async function manualReasonOrFail(weighbridge: string, reason: string, kioskLane?: string) {
+  if (kioskLane || !(await isUnmannedWeighbridge(weighbridge))) return null
+
+  if (reason.length < 3)
+    throw new ValidationError({
+      manualReason: [
+        `${weighbridge} weighs unmanned; enter why this weight is typed at the console`,
+      ],
+    })
+
+  return reason
+}
+
 function stillThere(error: unknown, row: WeighingFormRow): never {
   if (error instanceof StageMovedError)
     throw new CustomError(`${row.number} was weighed or moved by someone else; reload it`, 409)
@@ -570,6 +599,7 @@ export default {
         : null,
       reportDate: reportDayOf(new Date()),
       weighbridge,
+      isUnmannedLane: await isUnmannedWeighbridge(weighbridge),
       pcIp,
       tareHistory,
       dos: row.dos.map((line): WeighingDoLine => {
@@ -613,12 +643,21 @@ export default {
     data: WeighingFirstData,
     operatorId: string,
     pcIp: string,
+    /** The unmanned lane that captured the weight from its indicator; the console leaves it out. */
+    kioskLane?: string,
   ): Promise<WeighingSaved> {
     const row = await weighable(registrationId, 'FIRST')
 
-    if (row.weighing) throw new CustomError(`${row.number} already has its first weight`, 409)
+    if (row.weighing)
+      throw new CustomError(
+        row.cctvValidation === false
+          ? `${row.number} already has its first weight; it waits for a manager's CCTV decision`
+          : `${row.number} already has its first weight`,
+        409,
+      )
 
-    const weighbridge = await weighbridgeOrFail(pcIp)
+    const weighbridge = kioskLane ?? (await weighbridgeOrFail(pcIp))
+    const manualReason = await manualReasonOrFail(weighbridge, data.manualReason, kioskLane)
 
     singleDoOrFail(row)
 
@@ -627,13 +666,17 @@ export default {
       lastTares(row.plateNumber, row.id),
     ])
 
+    const now = weighedNow()
+    const cctv = await cctvAt(row, 'FIRST', now.weighedAt)
+    const stageCode = cctv.held ? 'wb_in' : nextStage
+
     const saved = await repository
       .saveFirst({
         registrationId: row.id,
         numberPrefix: env.SITE_COMPANY_CODE + env.SITE_LOCATION_CODE,
-        nextStage,
+        nextStage: stageCode,
         header: header(data),
-        ...weighedNow(),
+        ...now,
         weighbridge,
         weightKg: new Decimal(data.weightKg),
         averageTare: {
@@ -641,6 +684,8 @@ export default {
           count: tares.records.length,
         },
         operatorId,
+        isManual: !kioskLane,
+        manualReason,
       })
       .catch((error: unknown) => stillThere(error, row))
 
@@ -651,7 +696,8 @@ export default {
       step: 'FIRST',
       netKg: null,
       isOverTare: false,
-      stageCode: nextStage,
+      stageCode,
+      cctvMessage: cctv.message,
     }
   },
   /**
@@ -663,14 +709,22 @@ export default {
     data: WeighingSecondData,
     operatorId: string,
     pcIp: string,
+    /** The unmanned lane that captured the weight from its indicator; the console leaves it out. */
+    kioskLane?: string,
   ): Promise<WeighingSaved> {
     const row = await weighable(registrationId, 'SECOND')
     const weighing = row.weighing
 
     if (!weighing || weighing.status !== 'OPEN')
-      throw new CustomError(`${row.number} has no first weight to complete`, 409)
+      throw new CustomError(
+        row.cctvValidationOut === false
+          ? `${row.number} already has its second weight; it waits for a manager's CCTV decision`
+          : `${row.number} has no first weight to complete`,
+        409,
+      )
 
-    const weighbridge = await weighbridgeOrFail(pcIp)
+    const weighbridge = kioskLane ?? (await weighbridgeOrFail(pcIp))
+    const manualReason = await manualReasonOrFail(weighbridge, data.manualReason, kioskLane)
 
     const errors: Record<string, string[]> = {}
     const fail = (field: string, message: string) => (errors[field] ??= []).push(message)
@@ -729,17 +783,29 @@ export default {
       await repository.tareRange(row.plateNumber, line.commodityCode),
     )
 
+    // Unmanned: an over-tare truck is settled by staff at the console, so the kiosk saves nothing.
+    if (kioskLane && isOverTare)
+      throw new CustomError(
+        `Tara ${tare.toString()} kg di luar batas truk ${row.plateNumber} (over tare).`,
+        409,
+      )
+
     const nextStage = await nextStageOrFail(row)
+    const now = weighedNow()
+    const cctv = await cctvAt(row, 'SECOND', now.weighedAt)
+    const stageCode = cctv.held ? 'wb_out' : nextStage
 
     const saved = await repository
       .saveSecond({
         registrationId: row.id,
-        nextStage,
+        nextStage: stageCode,
         header: header(data),
-        ...weighedNow(),
+        ...now,
         weighbridge,
         weightKg: second,
         operatorId,
+        isManual: !kioskLane,
+        manualReason,
         qualities: data.qualities.map((quality) => ({
           id: qualityRows.get(quality.code)?.id ?? '',
           factoryValue: quality.factoryValue,
@@ -759,7 +825,8 @@ export default {
       step: 'SECOND',
       netKg: net.toString(),
       isOverTare,
-      stageCode: nextStage,
+      stageCode,
+      cctvMessage: cctv.message,
     }
   },
 }

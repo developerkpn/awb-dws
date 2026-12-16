@@ -66,6 +66,7 @@ Board controller-nya SMIO, dengan 4 relay (OUT1–OUT4) dan 4 input (IN1–IN4).
    - tap dicatat
    - kirim `OPEN1` dan lampu (relay 3)
    - auto-close dijalankan
+   - di jembatan timbang unmanned (lane yang punya `kiosk_reader`), lane dikunci untuk kartu itu lebih dulu; bila lane sedang dipakai truk lain, tap ditolak seperti nomor 4 (K-94)
 4. **Selain itu, tap ditolak:**
    - buzzer `OUT4ON`, lalu `OUT4OFF` 5 detik kemudian
    - alasan penolakan hanya dicatat di sistem, tidak dikirim ke controller
@@ -136,6 +137,8 @@ Disimpan di tabel master controller:
   - `position_input` kosong (IN4 tidak tersambung)
   - `close_travel_seconds` 5, `all_clear_hold_seconds` 2
   - `info_poll_seconds` 2, `max_open_seconds` 120, `alert_repeat_seconds` 60
+  - `kiosk_reader` dan `capture_reader` kosong: reader data dan reader timbang kiosk unmanned; tanpa `capture_reader` kedua tap kiosk di `kiosk_reader` (K-94)
+  - `exit_controller_id` kosong: baris controller palang keluar lane unmanned
   - `reader` kosong: nomor reader (`W<n>`) baris ini; bila beberapa baris WB di satu board cocok dengan tap (sisi yang sama atau kartu bypass), baris dengan reader yang sama dipakai, selain itu baris pertama
 - **Satu board untuk dua sisi:** baris dengan `open_cmd` sama dianggap satu palang dan berbagi satu auto-close. Baris dengan perintah buka sendiri wajib punya `tracked_inputs` dan lampu sendiri; bila bentrok, palang itu dibuka tanpa auto-close dan lampu, lalu event `config_conflict` (saat start) dan `barrier_no_autoclose` (setiap dibuka) dicatat.
 - **Event koneksi:** `connecting`, `connected`, `connection_lost` (putus setelah tersambung) dan `connect_failed` (gagal menyambung).

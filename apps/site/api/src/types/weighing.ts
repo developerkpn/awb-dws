@@ -33,7 +33,7 @@ export interface FirstWeightSave {
   registrationId: string
   numberPrefix: string
   nextStage: string
-  header: Omit<WeighingFirstData, 'weightKg'>
+  header: Omit<WeighingFirstData, 'weightKg' | 'manualReason'>
   reportDate: Date
   weighbridge: string
   weightKg: Prisma.Decimal
@@ -44,6 +44,10 @@ export interface FirstWeightSave {
     kg: Prisma.Decimal | null
     count: number
   }
+  /** False when the weight came from the indicator (unmanned kiosk). */
+  isManual: boolean
+  /** Why a console weight was typed on an unmanned weighbridge. */
+  manualReason: string | null
 }
 
 export interface SecondWeightSave extends Omit<FirstWeightSave, 'numberPrefix' | 'averageTare'> {

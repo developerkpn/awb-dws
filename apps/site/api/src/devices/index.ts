@@ -11,3 +11,11 @@ export type {
   GateCommandResult,
   GateTapResult,
 } from '../types/controller'
+export {
+  clearReadings,
+  currentReading,
+  readSteadilySince,
+  indicatorEvents,
+  noteFrame,
+  startIndicators,
+} from './indicator'

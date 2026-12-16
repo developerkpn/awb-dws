@@ -1,8 +1,9 @@
 import app from './app'
 import { env } from './config/env'
 import { loadControllers } from './config/controllers'
+import { loadIndicators } from './config/indicators'
 import { prisma } from './config/prisma'
-import { startControllers } from './devices'
+import { startControllers, startIndicators } from './devices'
 import { gateHandlers } from './modules/gate/gate.service'
 import { startMasterPullWorker, stopMasterPullWorker } from './jobs/master-pull.worker'
 import { startSyncWorker, stopSyncWorker } from './jobs/sync.worker'
@@ -31,10 +32,21 @@ if (env.CONTROLLERS_ENABLED === 'true' && env.NODE_ENV !== 'test') {
     .catch((err: unknown) => console.error('controllers not started', err))
 }
 
+let stopIndicators = () => {}
+
+if (env.NODE_ENV !== 'test') {
+  const indicators = loadIndicators()
+
+  stopIndicators = startIndicators(indicators)
+
+  if (indicators.length) console.log(`indicators: ${indicators.map((i) => i.lane).join(', ')}`)
+}
+
 const shutdown = () => {
   stopSyncWorker()
   stopMasterPullWorker()
   stopControllers()
+  stopIndicators()
 
   server.close(() => {
     void prisma.$disconnect().finally(() => process.exit(0))

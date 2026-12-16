@@ -12,6 +12,8 @@ import type {
   GateTapResult,
   TapSource,
 } from '../../types/controller'
+import { kioskReaderAt } from '../../config/controllers'
+import type { KioskReader, LaneTapResult } from '../../types/lane'
 
 const TAP_DEBOUNCE_MS = 3_000
 
@@ -155,6 +157,24 @@ export class GateStation {
     return result
   }
 
+  /** Tap on a lane's kiosk reader (data or capture) of the unmanned weighing; buzzes when refused. */
+  async handleKioskTap(
+    controller: ControllerConfig,
+    cardNumber: string,
+    reader: KioskReader,
+  ): Promise<LaneTapResult> {
+    const result = await this.handlers.onKioskTap({
+      controller,
+      cardNumber,
+      reader,
+      open: () => this.open(controller.id),
+    })
+
+    if (!result.ok) this.sound(BUZZER_MS)
+
+    return result
+  }
+
   /** Opens one WB row's barrier and starts its auto-close; any other id opens the board's first WB row. */
   open(controllerId?: number): GateCommandResult {
     const barrier =
@@ -214,7 +234,13 @@ export class GateStation {
       at: now,
     }
 
-    this.handleTap(message.cardNumber, 'controller', message.reader).catch((err: unknown) => {
+    const kiosk = kioskReaderAt(this.controllers, message.reader)
+
+    const handled = kiosk
+      ? this.handleKioskTap(kiosk.controller, message.cardNumber, kiosk.kind)
+      : this.handleTap(message.cardNumber, 'controller', message.reader)
+
+    handled.catch((err: unknown) => {
       const detail = err instanceof Error ? err.message : String(err)
 
       this.handlers.onEvent({

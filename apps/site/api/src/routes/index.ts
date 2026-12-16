@@ -2,8 +2,10 @@ import { Router } from 'express'
 import { sameOrigin } from '../middlewares/auth'
 import adminRouter from '../modules/admin/admin.routes'
 import authRouter, { mobileAuthRouter } from '../modules/auth/auth.routes'
+import cctvRouter from '../modules/cctv/cctv.routes'
 import dashboardRouter from '../modules/dashboard/dashboard.routes'
 import driverBlacklistRouter from '../modules/driver-blacklist/driver-blacklist.routes'
+import laneRouter from '../modules/weighbridge/lane.routes'
 import gateRouter from '../modules/gate/gate.routes'
 import journeyRouter from '../modules/journey/journey.routes'
 import labLeaderRouter from '../modules/lab-leader/lab-leader.routes'
@@ -29,6 +31,8 @@ router.use('/weighbridge', sameOrigin, weighbridgeRouter)
 router.use('/tcs', tcsRouter)
 router.use('/sync', syncRouter)
 router.use('/gate', gateRouter)
+router.use('/lanes', laneRouter)
+router.use('/cctv', cctvRouter)
 
 router.use('/mobile', mobileAuthRouter)
 router.use('/dashboard', dashboardRouter)

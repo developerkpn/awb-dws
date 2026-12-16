@@ -11,6 +11,8 @@ export default defineConfig({
   },
   server: {
     port: 5175,
-    proxy: { '/api': 'http://localhost:4000' },
+    proxy: {
+      '/api': process.env.SITE_API_URL ?? 'http://127.0.0.1:4000',
+    },
   },
 })
