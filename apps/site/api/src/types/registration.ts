@@ -26,6 +26,9 @@ export type ResolvedDoLine = RegistrationCreateData['dos'][number] & {
   soItem: string
   stoNumber: string
   quantityKg: string
+  // SAP plan of the loading note and the DO's over-delivery tolerance in %; empty when not read.
+  loadingNotePlannedKg: string
+  overDeliveryPercent: string
   qualities: ResolvedQuality[]
 }
 

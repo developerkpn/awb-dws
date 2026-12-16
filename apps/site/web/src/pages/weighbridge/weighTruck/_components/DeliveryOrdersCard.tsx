@@ -81,12 +81,32 @@ function DoLine({
         <Figure label="DO quantity" value={kg(line.quantityKg)} />
         <Figure label="Other party net" value={kg(line.otherPartyNet)} />
         <Figure label="Deduction" value={deduction(line)} />
+        {(line.loadingNoteNumber || line.netKg !== null) && (
+          <>
+            <Figure label="Loading note" value={line.loadingNoteNumber ?? '—'} />
+            <Figure label="Planned" value={kg(line.loadingNotePlannedKg)} />
+            <Figure
+              label="Limit at weigh out"
+              value={
+                <>
+                  {kg(line.limitKg)}
+                  {line.loadingNotePlannedKg !== null && (
+                    <span className="ml-1 text-xs font-normal text-stone-500">
+                      +{Number(line.overDeliveryPercent ?? 0)}%
+                    </span>
+                  )}
+                </>
+              }
+            />
+            <Figure label="Net on this DO" value={kg(line.netKg)} strong />
+          </>
+        )}
       </dl>
     </div>
   )
 }
 
-/** The truck's DOs; the factory weights are in the weigh panel, so only the DO's own figures show here. */
+/** The truck's DOs; the net fills them in this order, each up to its limit. */
 export function DeliveryOrdersCard({ data }: { data: WeighingForm }) {
   const storage = data.destination
     ? [data.destination.code, data.destination.name].filter(Boolean).join(' · ')

@@ -21,8 +21,11 @@ export function kioskHoldMessage(hold: WeighingHoldRow) {
       ? `Over tare: tara ${kgText(hold.checkedKg)} kg di luar batas ${range}.`
       : `Muatan ${kgText(hold.checkedKg)} kg melebihi batas DO ${kgText(hold.limitMaxKg)} kg.`
 
-  return hold.managerCheckId
-    ? `${what} Tunggu persetujuan manajer, atau security tap kartu agar truk mundur dan timbang ulang.`
+  if (hold.managerCheckId)
+    return `${what} Tunggu persetujuan manajer, atau security tap kartu agar truk mundur dan timbang ulang.`
+
+  return hold.reason === 'OVER_DO'
+    ? `${what} Panggil security untuk tap kartu; truk mundur, kurangi muatan, lalu timbang ulang.`
     : `${what} Panggil security untuk tap kartu agar truk mundur dan timbang ulang.`
 }
 

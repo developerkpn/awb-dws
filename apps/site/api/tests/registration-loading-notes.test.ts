@@ -49,6 +49,16 @@ function fakeSap() {
         delivery('1000000006533', '6200.000', '0.000'),
       ])
 
+    if (url.includes('/ZSLIPSet'))
+      return odata([
+        {
+          Vbeln: '1001100205',
+          Kwmeng: '30000.000',
+          UebtoInv: '2.00',
+          UnttoInv: '0.00',
+        },
+      ])
+
     if (url.includes('/DOTRXDELETESet'))
       return odata([
         {
@@ -264,6 +274,48 @@ describe('SAP loading notes of a JUL DO', () => {
 
     expect(failed.status).toBe(502)
     expect(failed.body.error).toBe('SAP request failed (HTTP 500)')
+  })
+
+  it('keeps the SAP plan and DO tolerance of a sale and refuses notes SAP or another truck has', async () => {
+    Object.assign(env, {
+      SAP_SERVICE_USERNAME: 'tester',
+      SAP_SERVICE_PASSWORD: 'secret',
+    })
+
+    fakeSap()
+
+    const refusals = {
+      NOPE: 'Loading note NOPE is not an open loading note of DO 1001100205/10 in SAP',
+      '1000000006529':
+        'Loading note 1000000006529 is not an open loading note of DO 1001100205/10 in SAP',
+      '1000000006530': 'Loading note 1000000006530 was already weighed in SAP',
+    }
+
+    for (const [number, message] of Object.entries(refusals)) {
+      const res = await register(number)
+
+      expect(res.status).toBe(422)
+      expect(res.body.details.dos).toEqual([message])
+    }
+
+    const held = await register('1000000006534')
+
+    expect(held.status).toBe(422)
+
+    expect(held.body.details.dos[0]).toMatch(
+      /^Loading note 1000000006534 is already on GP\d{7} \(B 9005 SDC\)$/,
+    )
+
+    const saved = await register('1000000006536')
+
+    expect(saved.status).toBe(201)
+
+    const line = await prisma.registrationDo.findFirstOrThrow({
+      where: { registrationId: saved.body.data.id },
+    })
+
+    expect(line.loadingNotePlannedKg?.toString()).toBe('6500')
+    expect(line.overDeliveryPercent?.toString()).toBe('2')
   })
 
   it('only builds URLs for SAP sets on the read list', () => {

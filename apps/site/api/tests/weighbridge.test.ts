@@ -235,7 +235,7 @@ describe('weighbridge', () => {
     expect(over.status).toBe(422)
 
     expect(over.body.details.weightKg).toEqual([
-      'Net 289900 kg is more than the 230100.5 kg left on DO SK01II02-00139',
+      'Net 289900 kg is more than the 230100.5 kg allowed on DO SK01II02-00139; the truck unloads the extra and weighs out again',
     ])
 
     await createOperator('wbtest_admin', { role: 'ADMIN' })
@@ -1085,7 +1085,29 @@ describe('weighbridge', () => {
     }
   })
 
-  it('refuses a multi-DO truck at the first weight, before it can get stuck at WB OUT', async () => {
+  it('fills a multi-DO truck DO by DO up to each loading note plan, then the tolerances, and refuses more', async () => {
+    const withDeduction = await register({
+      dos: [
+        {
+          transactionCode: 'BEL',
+          doNumber: 'SK01II02-00139',
+          deductionKg: '50',
+        },
+        {
+          transactionCode: 'BEL',
+          doNumber: 'DO-4',
+        },
+      ],
+    })
+
+    const refused = await post(withDeduction.id, 'first', {
+      ...header,
+      weightKg: '20000',
+    })
+
+    expect(refused.status).toBe(422)
+    expect(refused.body.error).toMatch(/several DOs with a deduction cannot be weighed yet/)
+
     const { id } = await register({
       dos: [
         {
@@ -1099,13 +1121,81 @@ describe('weighbridge', () => {
       ],
     })
 
-    const res = await post(id, 'first', {
+    expect(
+      (
+        await post(id, 'first', {
+          ...header,
+          weightKg: '10000',
+        })
+      ).status,
+    ).toBe(200)
+
+    // A sale with two loading notes: 10,000 kg + 5% and 2,000 kg + 0%, as SAP gave them at registration.
+    for (const [lineNumber, plannedKg, percent] of [
+      [1, '10000', '5'],
+      [2, '2000', '0'],
+    ] as const) {
+      await prisma.registrationDo.updateMany({
+        where: {
+          registrationId: id,
+          lineNumber,
+        },
+        data: {
+          transactionCode: 'JUL',
+          loadingNoteNumber: `LN-${lineNumber}`,
+          loadingNotePlannedKg: plannedKg,
+          overDeliveryPercent: percent,
+        },
+      })
+    }
+
+    await toWeighOut(id)
+
+    const form = await agent.get(`/api/weighbridge/${id}`).set('Origin', ORIGIN)
+
+    expect(
+      form.body.data.dos.map((line: { limitKg: string; loadingNotePlannedKg: string }) => [
+        line.loadingNotePlannedKg,
+        line.limitKg,
+      ]),
+    ).toEqual([
+      ['10000', '10500'],
+      ['2000', '2000'],
+    ])
+
+    const over = await post(id, 'second', {
       ...header,
-      weightKg: '20000',
+      weightKg: '22600',
     })
 
-    expect(res.status).toBe(422)
-    expect(res.body.error).toMatch(/more than one DO/)
+    expect(over.status).toBe(422)
+
+    expect(over.body.details.weightKg).toEqual([
+      'Net 12600 kg is more than the 12500 kg allowed on DOs SK01II02-00139, DO-4; the truck unloads the extra and weighs out again',
+    ])
+
+    const saved = await post(id, 'second', {
+      ...header,
+      weightKg: '22400',
+    })
+
+    expect(saved.status).toBe(200)
+    expect(saved.body.data.netKg).toBe('12400')
+
+    const shares = await prisma.registrationDo.findMany({
+      where: { registrationId: id },
+      orderBy: { lineNumber: 'asc' },
+    })
+
+    // The first DO takes its plan and the 400 kg over both plans; the second takes its plan.
+    expect(shares.map((line) => line.netKg?.toString())).toEqual(['10400', '2000'])
+
+    const next = await register()
+    const nextForm = await agent.get(`/api/weighbridge/${next.id}`).set('Origin', ORIGIN)
+    const before = Number(form.body.data.dos[0].outstandingKg)
+
+    // A later truck sees only the first DO's share taken from that DO.
+    expect(Number(nextForm.body.data.dos[0].outstandingKg)).toBe(before - 10400)
   })
 
   it('takes one truck at a time on a weighbridge, from its tap-in until its weight or a release', async () => {

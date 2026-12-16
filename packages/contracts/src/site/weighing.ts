@@ -102,6 +102,14 @@ export interface WeighingDoLine {
   estate: string | null
   quantityKg: string | null
   outstandingKg: string | null
+  loadingNoteNumber: string | null
+  /** SAP plan of the loading note and the DO's over-delivery tolerance in %, read at registration. */
+  loadingNotePlannedKg: string | null
+  overDeliveryPercent: string | null
+  /** The most net this DO takes at weigh out: plan plus tolerance, else what is left on the DO; null is no limit. */
+  limitKg: string | null
+  /** This DO's share of the net once weighed out; the net fills the DOs in order. */
+  netKg: string | null
   otherPartyNet: string | null
   /** Fixed deduction in kg, from the registration. */
   deductionKg: string

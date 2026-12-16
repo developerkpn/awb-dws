@@ -612,12 +612,14 @@ describe('PR #11 review fixes', () => {
     expect(rejectedTab.body.data.counts.REJECTED).toBe(rejectedTab.body.data.total)
   })
 
-  it('FIX 6: a truck with two DOs is refused at the first weight', async () => {
+  // Two DOs weigh now (K-111); with a deduction they still cannot weigh out, so they stop at WB IN.
+  it('FIX 6: a truck with two DOs and a deduction is refused at the first weight', async () => {
     const { id } = await register(op, {
       dos: [
         {
           transactionCode: 'BEL',
           doNumber: 'SK01II02-00139',
+          deductionKg: '25',
         },
         {
           transactionCode: 'BEL',

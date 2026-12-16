@@ -26,7 +26,7 @@ import type {
 } from '../../types/registration'
 import { CustomError, NotFoundError, ValidationError } from '@awb/server-core'
 import { env } from '../../config/env'
-import { odataLiteral, sapCollection, sapUrl } from '../../lib/sap'
+import { isSapConfigured, odataLiteral, sapCollection, sapUrl } from '../../lib/sap'
 import driverBlacklistService from '../driver-blacklist/driver-blacklist.service'
 import { plate } from '../master/master.mappers'
 import masterService from '../master/master.service'
@@ -208,6 +208,8 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
         soItem: '',
         stoNumber: '',
         quantityKg: '',
+        loadingNotePlannedKg: '',
+        overDeliveryPercent: '',
         qualities: [],
       }
     }
@@ -232,6 +234,8 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
       soItem: contract.soItem ?? '',
       stoNumber: contract.stoNumber ?? '',
       quantityKg: contract.quantityKg?.toString() ?? '',
+      loadingNotePlannedKg: '',
+      overDeliveryPercent: '',
       qualities:
         index === 0
           ? qualityItems.map((item) => ({
@@ -265,6 +269,10 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
 
   if (Object.keys(errors).length) throw new ValidationError(errors)
 
+  const checked = await withSapLoadingNotes(dos, contracts, fail)
+
+  if (Object.keys(errors).length) throw new ValidationError(errors)
+
   return {
     ...data,
     // A plant without a queue does not keep a ticket the client may still send.
@@ -273,7 +281,7 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
     driverName: masters.driver?.name ?? data.driverName,
     transporterName: masters.transporter?.name ?? data.transporterName,
     destinationName: masters.destination?.name ?? data.destinationName,
-    dos,
+    dos: checked,
   }
 }
 
@@ -332,6 +340,104 @@ function salesDocumentOf(contract: { doNumber: string; soNumber: string | null }
 
 const sapText = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
 const sapKg = (value: unknown) => Number(value) || 0
+
+/** The loading notes of a sales order that SAP has not deleted, by number. */
+async function openLoadingNotes(salesDocument: string) {
+  const [deletedRows, rows] = await Promise.all([
+    sapCollection(sapUrl('DOTRXDELETESet', `VbelnRef eq ${odataLiteral(salesDocument)}`)),
+    sapCollection(sapUrl('OUTDELIVSet', `Vbeln eq ${odataLiteral(salesDocument)}`)),
+  ])
+
+  const deleted = new Set(deletedRows.map((row) => sapText(row.Zdconr)))
+  const found = new Map<string, SapRow>()
+
+  for (const row of rows) {
+    const number = sapText(row.Zdconr)
+
+    if (number && !deleted.has(number) && !found.has(number)) found.set(number, row)
+  }
+
+  return found
+}
+
+/** A sales order's open loading notes and its over-delivery tolerance in % (`UebtoInv`, 0 when SAP has none). */
+async function sapOrder(salesDocument: string) {
+  const [notes, slips] = await Promise.all([
+    openLoadingNotes(salesDocument),
+    sapCollection(sapUrl('ZSLIPSet', `Vbeln eq ${odataLiteral(salesDocument)}`)),
+  ])
+
+  return {
+    salesDocument,
+    notes,
+    overDeliveryPercent: sapKg(slips[0]?.UebtoInv),
+  }
+}
+
+/**
+ * A sale's loading note must be open and unweighed in SAP and on no other truck. Its plan and the
+ * DO's tolerance are kept for the weigh-out limit; without a SAP account (dev, tests) nothing is read.
+ */
+async function withSapLoadingNotes(
+  dos: ResolvedDoLine[],
+  contracts: Map<string, { doNumber: string; soNumber: string | null }>,
+  fail: (field: string, message: string) => void,
+): Promise<ResolvedDoLine[]> {
+  const sales = dos.filter((line) => line.transactionCode === 'JUL' && line.loadingNoteNumber)
+
+  if (!sales.length || !isSapConfigured()) return dos
+
+  const numbers = sales.map((line) => line.loadingNoteNumber)
+  const twice = numbers.find((number, index) => numbers.indexOf(number) !== index)
+
+  if (twice) fail('dos', `Loading note ${twice} is on two DOs of this truck`)
+
+  const documents = new Map<string, string>()
+
+  for (const line of sales) {
+    const contract = contracts.get(line.doNumber)
+    const document = contract && salesDocumentOf(contract)
+
+    if (document) documents.set(line.doNumber, document)
+    else fail('dos', `DO ${line.doNumber} has no SAP sales order to check its loading note`)
+  }
+
+  const [holders, orders] = await Promise.all([
+    repository.loadingNoteHolders(numbers),
+    Promise.all([...new Set(documents.values())].map(sapOrder)),
+  ])
+
+  const byDocument = new Map(orders.map((order) => [order.salesDocument, order]))
+
+  return dos.map((line) => {
+    const order = byDocument.get(documents.get(line.doNumber) ?? '')
+    const number = line.loadingNoteNumber
+
+    if (!order || line.transactionCode !== 'JUL' || !number) return line
+
+    const note = order.notes.get(number)
+    const plannedKg = sapKg(note?.PlnLfimg)
+    const heldBy = holders.get(number)
+
+    if (!note)
+      fail(
+        'dos',
+        `Loading note ${number} is not an open loading note of DO ${line.doNumber} in SAP`,
+      )
+    else if (sapKg(note.LLfimg) > 0)
+      fail('dos', `Loading note ${number} was already weighed in SAP`)
+    else if (plannedKg <= 0) fail('dos', `Loading note ${number} has no planned quantity in SAP`)
+
+    if (heldBy)
+      fail('dos', `Loading note ${number} is already on ${heldBy.number} (${heldBy.plateNumber})`)
+
+    return {
+      ...line,
+      loadingNotePlannedKg: String(plannedKg),
+      overDeliveryPercent: String(order.overDeliveryPercent),
+    }
+  })
+}
 
 export default {
   async list(query: RegistrationListFilter): Promise<RegistrationListResult> {
@@ -403,19 +509,7 @@ export default {
     if (!salesDocument)
       throw new CustomError(`DO ${doNumber} has no SAP sales order to list loading notes for`, 422)
 
-    const [deletedRows, rows] = await Promise.all([
-      sapCollection(sapUrl('DOTRXDELETESet', `VbelnRef eq ${odataLiteral(salesDocument)}`)),
-      sapCollection(sapUrl('OUTDELIVSet', `Vbeln eq ${odataLiteral(salesDocument)}`)),
-    ])
-
-    const deleted = new Set(deletedRows.map((row) => sapText(row.Zdconr)))
-    const found = new Map<string, SapRow>()
-
-    for (const row of rows) {
-      const number = sapText(row.Zdconr)
-
-      if (number && !deleted.has(number) && !found.has(number)) found.set(number, row)
-    }
+    const found = await openLoadingNotes(salesDocument)
 
     const holders = found.size
       ? await repository.loadingNoteHolders([...found.keys()])

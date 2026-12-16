@@ -331,6 +331,11 @@ model RegistrationDo {
   doSapItem                 String?  @map("do_sap_item") @db.NVarChar(10)
   loadingNoteNumber         String?  @map("loading_note_number") @db.NVarChar(20)
   loadingNoteItem           String?  @map("loading_note_item") @db.NVarChar(10)
+  // SAP plan of the loading note (PlnLfimg) and the DO's over-delivery tolerance (UebtoInv), read at registration.
+  loadingNotePlannedKg      Decimal? @map("loading_note_planned_kg") @db.Decimal(15, 3)
+  overDeliveryPercent       Decimal? @map("over_delivery_percent") @db.Decimal(9, 3)
+  // This DO's share of the truck's net at weigh out, filled in DO order.
+  netKg                     Decimal? @map("net_kg") @db.Decimal(15, 3)
   quantityKg                Decimal? @map("quantity_kg") @db.Decimal(15, 3)
   quantity                  Decimal? @db.Decimal(15, 3)
   quantityUom               String?  @map("quantity_uom") @db.NVarChar(10)

@@ -157,6 +157,14 @@ export function ticketText(ticket: TicketData) {
   underline()
   weight('NET', weights.netKg)
   weight('+/-', weights.differenceKg)
+
+  if (ticket.doNets.length > 1) {
+    underline()
+
+    for (const share of ticket.doNets)
+      out.push(pad(share.doNumber, 16) + pad(kg(share.netKg), WIDTH - 20, 'left') + ' KG.')
+  }
+
   rule()
 
   field('Transporter', transport.transporterName ?? transport.transporterCode)

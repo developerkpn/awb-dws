@@ -42,6 +42,7 @@ const CARD_P = '7800000016'
 const CARD_Q = '7800000017'
 const CARD_R = '7800000018'
 const CARD_S = '7800000019'
+const CARD_T = '7800000020'
 const SECURITY_CARD = '7899999999'
 
 /**
@@ -890,6 +891,102 @@ describe('unmanned weighbridge lane', () => {
       expect(weighing.firstWeightKg.toString()).toBe('9900')
       expect(weighing.isOverTare).toBe(true)
       expect(weighing.firstIsManual).toBe(false)
+    } finally {
+      await prisma.rfidCard.deleteMany({
+        where: { cardNumber: SECURITY_CARD },
+      })
+    }
+  })
+
+  it('a weigh-out over its DO limit is held at the kiosk until a security card sends the truck back', async () => {
+    await prisma.wbLane.deleteMany({})
+
+    const id = await register(CARD_T)
+
+    const first = await agent.post(`/api/weighbridge/${id}/first`).set('Origin', ORIGIN).send({
+      weightKg: '10000',
+      manualReason: 'Timbang masuk',
+    })
+
+    expect(first.status).toBe(200)
+
+    // The loading note plans 5,000 kg and the DO allows 2% over: 5,100 kg at most.
+    await prisma.registrationDo.updateMany({
+      where: { registrationId: id },
+      data: {
+        transactionCode: 'JUL',
+        loadingNotePlannedKg: '5000',
+        overDeliveryPercent: '2',
+      },
+    })
+
+    await prisma.registration.update({
+      where: { id },
+      data: { stageCode: 'wb_out' },
+    })
+
+    await prisma.rfidCard.create({
+      data: {
+        cardNumber: SECURITY_CARD,
+        isSecurityCard: true,
+      },
+    })
+
+    try {
+      clearReadings()
+      await onBridge(CARD_T)
+      // 15,300 less the 10,000 tare and the 100 kg deduction: a net of 5,200 kg.
+      weigh(15_300)
+
+      const held = await captureTap(CARD_T)
+
+      expect(held.body.data.lane_phase).toBe('FAULT')
+      expect(held.body.message).toContain('melebihi batas DO 5.100 kg')
+      expect(held.body.message).toContain('kurangi muatan')
+
+      expect(
+        await prisma.wbLane.findUniqueOrThrow({
+          where: { lane: LANE },
+        }),
+      ).toMatchObject({ phase: 'LIMIT_HOLD' })
+
+      const hold = await prisma.weighingHold.findFirstOrThrow({
+        where: { registrationId: id },
+      })
+
+      // Only security ends an over-DO hold; no manager check is opened.
+      expect(hold).toMatchObject({
+        reason: 'OVER_DO',
+        step: 'SECOND',
+        managerCheckId: null,
+      })
+
+      expect(hold.checkedKg.toString()).toBe('5200')
+
+      expect(
+        (
+          await prisma.weighing.findUniqueOrThrow({
+            where: { registrationId: id },
+          })
+        ).status,
+      ).toBe('OPEN')
+
+      const sentBack = await dataTap(SECURITY_CARD)
+
+      expect(sentBack.body.data.lane_phase).toBe('RELEASED')
+      expect(sentBack.body.message).toContain(`Security ${SECURITY_CARD}`)
+
+      // Lighter after unloading the extra, the truck weighs out within its limit.
+      clearReadings()
+      await onBridge(CARD_T)
+      weigh(15_150)
+      expect((await captureTap(CARD_T)).body.data.lane_phase).toBe('EXIT_AUTHORIZED')
+
+      const line = await prisma.registrationDo.findFirstOrThrow({
+        where: { registrationId: id },
+      })
+
+      expect(line.netKg?.toString()).toBe('5050')
     } finally {
       await prisma.rfidCard.deleteMany({
         where: { cardNumber: SECURITY_CARD },

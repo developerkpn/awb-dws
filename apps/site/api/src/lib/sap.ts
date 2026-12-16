@@ -5,7 +5,16 @@ import type { SapPaging, SapRow } from '../types/master'
 export const odataLiteral = (value: string) => "'" + value.replace(/'/g, "''") + "'"
 
 // Some sets of this service act on a plain GET (one deletes a loading note); see TECHNICAL.md G.
-const READ_SETS = new Set(['TRUCKSet', 'KUNNRSet', 'LIFNRSet', 'OUTDELIVSet', 'DOTRXDELETESet'])
+const READ_SETS = new Set([
+  'TRUCKSet',
+  'KUNNRSet',
+  'LIFNRSet',
+  'OUTDELIVSet',
+  'DOTRXDELETESet',
+  'ZSLIPSet',
+])
+
+export const isSapConfigured = () => Boolean(env.SAP_SERVICE_USERNAME && env.SAP_SERVICE_PASSWORD)
 
 export function sapUrl(entity: string, filter?: string, paging?: SapPaging) {
   if (!READ_SETS.has(entity)) throw new Error(`SAP set ${entity} is not on the read list`)

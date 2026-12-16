@@ -22,6 +22,7 @@ import {
 } from '@awb/contracts'
 import { CustomError, NotFoundError, ValidationError } from '@awb/server-core'
 import type {
+  DoLimit,
   Kg,
   QueuedRegistration,
   TicketData,
@@ -272,6 +273,10 @@ async function ticketData(
     otherPartyDate: row.hasOtherPartyWeight ? row.otherPartyWeighedAt : null,
     poNumber: null,
     stoNumber: line?.stoNumber ?? null,
+    doNets: row.dos.map((item) => ({
+      doNumber: item.doNumber,
+      netKg: kg(item.netKg),
+    })),
     weights: {
       firstWeighedAt: weighing.firstWeighedAt,
       secondWeighedAt: weighing.secondWeighedAt,
@@ -534,17 +539,114 @@ function stillThere(error: unknown, row: WeighingFormRow): never {
   throw error
 }
 
-// Both weights refuse multi-DO trucks until weighing out several DOs is supported.
-function singleDoOrFail<T extends { number: string; dos: unknown[] }>(row: T) {
-  const line = row.dos[0]
+/** Deductions are kept per DO; a truck with several DOs may not carry one yet. */
+function deductionOrFail(row: WeighingFormRow) {
+  const [line] = row.dos
 
-  if (!line || row.dos.length > 1)
+  if (!line) throw new CustomError(`${row.number} has no DO to weigh`, 422)
+
+  const withDeduction = row.dos.some(
+    (item) => !(item.deductionKg ?? ZERO).isZero() || !(item.deductionPercent ?? ZERO).isZero(),
+  )
+
+  if (row.dos.length > 1 && withDeduction)
     throw new CustomError(
-      `${row.number} has ${row.dos.length} DOs; weighing more than one DO is not supported yet`,
+      `${row.number} has ${row.dos.length} DOs and a deduction; several DOs with a deduction cannot be weighed yet`,
       422,
     )
 
-  return line as T['dos'][number]
+  return deductionsOf(line)
+}
+
+/**
+ * What a DO may take at weigh out: a sale up to its loading note plan plus the DO's over-delivery
+ * tolerance, any other DO up to what is left on it.
+ */
+function limitOf(line: WeighingFormRow['dos'][number], leftKg: Kg | null): DoLimit {
+  const planned = line.loadingNotePlannedKg
+  const planKg = planned ?? leftKg
+
+  return {
+    id: line.id,
+    doNumber: line.doNumber,
+    planKg: planKg && Decimal.max(planKg, ZERO),
+    toleranceKg: planned
+      ? planned
+          .times(line.overDeliveryPercent ?? ZERO)
+          .dividedBy(100)
+          .toDecimalPlaces(3)
+      : ZERO,
+  }
+}
+
+async function doLimits(row: WeighingFormRow) {
+  const left = await outstanding(row)
+
+  return row.dos.map((line) => limitOf(line, left.get(line.doNumber)?.left ?? null))
+}
+
+/** The net fills each DO to its plan in DO order, then each DO's tolerance in the same order. */
+function fillDos(net: Kg, limits: DoLimit[]) {
+  let rest = net
+
+  const take = (room: Kg | null) => {
+    const taken = room === null ? rest : Decimal.min(rest, room)
+
+    rest = rest.minus(taken)
+
+    return taken
+  }
+
+  const planned = limits.map((limit) => take(limit.planKg))
+
+  const shares = limits.map((limit, index) =>
+    (planned[index] ?? ZERO).plus(take(limit.toleranceKg)),
+  )
+
+  return {
+    shares,
+    overKg: rest,
+  }
+}
+
+const doList = (limits: DoLimit[]) =>
+  limits.length > 1
+    ? `DOs ${limits.map((limit) => limit.doNumber).join(', ')}`
+    : `DO ${limits[0]?.doNumber ?? ''}`
+
+/** A kiosk weigh-out over its DOs is held, not saved, until a security card sends the truck back. */
+async function holdOverDo(
+  row: WeighingFormRow,
+  data: WeighingSecondData,
+  held: {
+    weighbridge: string
+    operatorId: string
+    kioskLane: string
+    manualReason: string | null
+  },
+  weightKg: Kg,
+  netKg: Kg,
+  allowedKg: Kg,
+  limits: DoLimit[],
+): Promise<never> {
+  const hold = await holdRepository.create(
+    {
+      registrationId: row.id,
+      step: 'SECOND',
+      reason: 'OVER_DO',
+      ...held,
+      weightKg,
+      checkedKg: netKg,
+      limitMinKg: null,
+      limitMaxKg: allowedKg,
+      message: `Over DO: ${row.plateNumber} weighs out a net of ${netKg.toString()} kg, more than the ${allowedKg.toString()} kg allowed on ${doList(limits)}.`,
+      header: JSON.stringify(data),
+      capturedAt: new Date(),
+    },
+    null,
+  )
+
+  throw new WeighingHeldError(hold)
 }
 
 /** Saves a first weight that passed its checks, or one a manager approved (`isOverTare`). */
@@ -606,11 +708,17 @@ async function commitFirst(
 async function notHeldOrFail(row: WeighingFormRow) {
   const hold = await holdRepository.pendingOf(row.id)
 
-  if (hold)
-    throw new CustomError(
-      `${row.number} is held: ${hold.message} It waits for a manager${hold.kioskLane ? ' or a security card at the kiosk' : ''}.`,
-      409,
-    )
+  if (!hold) return
+
+  const deciders = [
+    hold.managerCheckId && 'a manager',
+    hold.kioskLane && 'a security card at the kiosk',
+  ]
+
+  throw new CustomError(
+    `${row.number} is held: ${hold.message} It waits for ${deciders.filter(Boolean).join(' or ')}.`,
+    409,
+  )
 }
 
 /** A JUL tare outside the plate's last tares is held, not saved: a manager or a security card decides. */
@@ -915,6 +1023,7 @@ export default {
       dos: row.dos.map((line): WeighingDoLine => {
         const deduction = deductionsOf(line)
         const quantity = left.get(line.doNumber)
+        const limit = limitOf(line, quantity?.left ?? null)
 
         return {
           lineNumber: line.lineNumber,
@@ -931,6 +1040,11 @@ export default {
           estate: line.estate,
           quantityKg: kg(quantity?.quantity),
           outstandingKg: kg(quantity?.left),
+          loadingNoteNumber: line.loadingNoteNumber,
+          loadingNotePlannedKg: kg(line.loadingNotePlannedKg),
+          overDeliveryPercent: kg(line.overDeliveryPercent),
+          limitKg: kg(limit.planKg?.plus(limit.toleranceKg)),
+          netKg: kg(line.netKg),
           otherPartyNet: kg(line.otherPartyNet),
           deductionKg: deduction.fixedKg.toString(),
           deductionPercent: deduction.percent.toString(),
@@ -975,7 +1089,7 @@ export default {
 
       await scaleFreeOrFail(weighbridge, row.id)
 
-      singleDoOrFail(row)
+      deductionOrFail(row)
 
       const save = {
         weighbridge,
@@ -1012,7 +1126,7 @@ export default {
   },
   /**
    * Gross and tare are the larger and smaller of the two weights, so loading and unloading both work.
-   * The net may not exceed what is left on the DO, for every operator; several DOs come later.
+   * The net fills the DOs in order and may not exceed their limits (`doLimits`), for every operator.
    */
   async second(
     registrationId: string,
@@ -1045,7 +1159,7 @@ export default {
       const errors: Record<string, string[]> = {}
       const fail = (field: string, message: string) => (errors[field] ??= []).push(message)
 
-      const line = singleDoOrFail(row)
+      const truckDeduction = deductionOrFail(row)
 
       const first = weighing.firstWeightKg
       const second = new Decimal(data.weightKg)
@@ -1066,7 +1180,7 @@ export default {
             fixedKg: ZERO,
             percent: ZERO,
           }
-        : deductionsOf(line)
+        : truckDeduction
 
       const deductionKg = deduction.fixedKg
         .plus(gross.minus(tare).times(deduction.percent).dividedBy(100))
@@ -1080,22 +1194,44 @@ export default {
           `The deduction (${deductionKg.toString()} kg) is more than gross less tare`,
         )
 
-      const left = (await outstanding(row)).get(line.doNumber)?.left
+      const limits = await doLimits(row)
+      const { shares, overKg } = fillDos(Decimal.max(net, ZERO), limits)
+      const allowedKg = net.minus(overKg)
+      const [firstDo] = row.dos
 
-      if (left && net.greaterThan(left))
-        fail(
-          'weightKg',
-          `Net ${net.toString()} kg is more than the ${left.toString()} kg left on DO ${line.doNumber}`,
-        )
-
-      const qualityRows = new Map(line.qualities.map((quality) => [quality.code, quality]))
+      const qualityRows = new Map(
+        row.dos.flatMap((line) => line.qualities).map((quality) => [quality.code, quality]),
+      )
 
       for (const quality of data.qualities) {
         if (!qualityRows.has(quality.code))
-          fail('qualities', `QC ${quality.code} is not on the QC list of DO ${line.doNumber}`)
+          fail('qualities', `QC ${quality.code} is not on the QC list of DO ${firstDo?.doNumber}`)
       }
 
       if (Object.keys(errors).length) throw new ValidationError(errors)
+
+      if (overKg.greaterThan(ZERO) && kioskLane)
+        await holdOverDo(
+          row,
+          data,
+          {
+            weighbridge,
+            operatorId,
+            kioskLane,
+            manualReason,
+          },
+          second,
+          net,
+          allowedKg,
+          limits,
+        )
+
+      if (overKg.greaterThan(ZERO))
+        throw new ValidationError({
+          weightKg: [
+            `Net ${net.toString()} kg is more than the ${allowedKg.toString()} kg allowed on ${doList(limits)}; the truck unloads the extra and weighs out again`,
+          ],
+        })
 
       const nextStage = await nextStageOrFail(row)
       const now = weighedNow()
@@ -1121,6 +1257,10 @@ export default {
           tareKg: tare,
           deductionKg,
           netKg: net,
+          doNets: limits.map((limit, index) => ({
+            id: limit.id,
+            netKg: shares[index] ?? ZERO,
+          })),
         })
         .catch((error: unknown) => stillThere(error, row))
 

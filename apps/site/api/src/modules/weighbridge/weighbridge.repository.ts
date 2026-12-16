@@ -434,10 +434,14 @@ export default {
       },
       select: {
         doNumber: true,
+        netKg: true,
         registration: {
           select: {
             weighing: {
               select: { netKg: true },
+            },
+            _count: {
+              select: { dos: true },
             },
           },
         },
@@ -447,7 +451,10 @@ export default {
     const totals = new Map<string, Prisma.Decimal>()
 
     for (const row of rows) {
-      const net = row.registration.weighing?.netKg
+      // A truck weighed before DO shares were kept counted its whole net on its only DO.
+      const net =
+        row.netKg ??
+        (row.registration._count.dos === 1 ? row.registration.weighing?.netKg : undefined)
 
       if (net)
         totals.set(row.doNumber, (totals.get(row.doNumber) ?? new Prisma.Decimal(0)).plus(net))
@@ -512,6 +519,13 @@ export default {
           data: {
             factoryValue: blank(quality.factoryValue),
           },
+        })
+      }
+
+      for (const line of save.doNets) {
+        await tx.registrationDo.update({
+          where: { id: line.id },
+          data: { netKg: line.netKg },
         })
       }
 

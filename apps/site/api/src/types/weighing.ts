@@ -67,6 +67,19 @@ export interface SecondWeightSave extends Omit<
   tareKg: Prisma.Decimal
   deductionKg: Prisma.Decimal
   netKg: Prisma.Decimal
+  /** Each DO's share of the net, filled in DO order. */
+  doNets: {
+    id: string
+    netKg: Prisma.Decimal
+  }[]
+}
+
+/** How much of a truck's net one DO takes at weigh out; `planKg` null is no limit. */
+export interface DoLimit {
+  id: string
+  doNumber: string
+  planKg: Prisma.Decimal | null
+  toleranceKg: Prisma.Decimal
 }
 
 export interface WeighingCancelSave {
@@ -112,6 +125,11 @@ export interface TicketData {
   otherPartyDate: Date | null
   poNumber: string | null
   stoNumber: string | null
+  /** Each DO's share of the net, printed when the truck carries more than one DO. */
+  doNets: {
+    doNumber: string
+    netKg: string | null
+  }[]
   weights: {
     firstWeighedAt: Date
     secondWeighedAt: Date | null

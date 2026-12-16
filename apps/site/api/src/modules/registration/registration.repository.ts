@@ -374,6 +374,8 @@ export default {
               soItem: blank(line.soItem),
               loadingNoteNumber: blank(line.loadingNoteNumber),
               quantityKg: decimal(line.quantityKg),
+              loadingNotePlannedKg: decimal(line.loadingNotePlannedKg),
+              overDeliveryPercent: decimal(line.overDeliveryPercent),
               stoNumber: blank(line.stoNumber),
               deductionKg: decimal(line.deductionKg),
               deductionPercent: decimal(line.deductionPercent),

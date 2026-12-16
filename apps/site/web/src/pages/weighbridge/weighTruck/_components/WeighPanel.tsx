@@ -32,13 +32,17 @@ function totalsOf(data: WeighingForm, typedKg: string) {
     : 0
 
   const total = net - deduction
-  const left = line?.outstandingKg ? Number(line.outstandingKg) : null
+
+  // The net fills the DOs in order; it may not pass the sum of their limits.
+  const limit = data.dos.every((item) => item.limitKg !== null)
+    ? data.dos.reduce((sum, item) => sum + Number(item.limitKg), 0)
+    : null
 
   return {
     net,
     deduction,
     total,
-    over: left !== null && total > left ? left : null,
+    over: limit !== null && total > limit ? limit : null,
   }
 }
 
@@ -224,7 +228,9 @@ export function WeighPanel({
             className="flex items-start gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800"
           >
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-            NET is more than the {formatKg(totals.over)} kg left on the DO; it cannot be saved.
+            NET is more than the {formatKg(totals.over)} kg allowed on{' '}
+            {data.dos.length > 1 ? 'its DOs' : 'the DO'}; it cannot be saved. The truck unloads the
+            extra and weighs out again.
           </p>
         )}
 
