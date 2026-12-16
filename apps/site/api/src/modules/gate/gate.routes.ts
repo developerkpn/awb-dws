@@ -1,9 +1,9 @@
 import { Router } from 'express'
 import { success } from '@awb/server-core'
-import { gateSirenInput, gateTapInput, type GateTapResponse } from '@awb/contracts'
+import { gateOpenInput, gateSirenInput, gateTapInput, type GateTapResponse } from '@awb/contracts'
 import { z } from 'zod'
 import { clientIp } from '../../lib/client-ip'
-import { requireAuth, sameOrigin } from '../../middlewares/auth'
+import { currentOperator, requireAuth, sameOrigin } from '../../middlewares/auth'
 import service from './gate.service'
 
 const router = Router()
@@ -59,8 +59,18 @@ router.post('/tap', async (req, res) => {
   res.status(body.success ? 200 : 403).json(body)
 })
 
-router.post('/:controllerId/open', sameOrigin, requireAuth, (req, res) => {
-  res.json(success(service.open(controllerId.parse(req.params.controllerId))))
+router.post('/:controllerId/open', sameOrigin, requireAuth, async (req, res) => {
+  const { reason } = gateOpenInput.parse(req.body ?? {})
+
+  res.json(
+    success(
+      await service.openByHand(
+        controllerId.parse(req.params.controllerId),
+        reason,
+        currentOperator(req).username,
+      ),
+    ),
+  )
 })
 
 router.post('/:controllerId/siren', sameOrigin, requireAuth, (req, res) => {

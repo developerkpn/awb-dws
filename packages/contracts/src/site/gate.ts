@@ -17,6 +17,12 @@ export const gateSirenInput = z.object({
 })
 export type GateSirenInput = z.input<typeof gateSirenInput>
 
+/** Opening a barrier by hand from the console: the reason is logged with the operator. */
+export const gateOpenInput = z.object({
+  reason: z.string().trim().min(3, 'Enter why the barrier is opened').max(200),
+})
+export type GateOpenInput = z.input<typeof gateOpenInput>
+
 export const gateCommandResults = ['sent', 'not_connected', 'not_found', 'not_applicable'] as const
 export type GateCommandResultValue = (typeof gateCommandResults)[number]
 

@@ -15,6 +15,9 @@ const RETRY_MAX_MS = 60_000
 
 const lanes = new Map<string, IndicatorLaneState>()
 
+/** Before the first frame nothing was read since the API started: a session from before then is not trusted. */
+const STARTED_AT = Date.now()
+
 /** Emits `reading` (lane, reading) for every frame, so the kiosk can show the live weight. */
 export const indicatorEvents = new EventEmitter<{ reading: [string, IndicatorReading] }>()
 
@@ -31,10 +34,14 @@ export function noteFrame(lane: string, frame: IndicatorFrame, now = Date.now())
     at: now,
   }
 
+  // Frames resuming after more than 3 s of silence mark a gap: a weight read across it is not trusted.
+  const gapAt = !previous ? STARTED_AT : now - previous.reading.at > FRESH_MS ? now : previous.gapAt
+
   lanes.set(lane, {
     anchorKg,
     since,
     reading,
+    gapAt,
   })
 
   indicatorEvents.emit('reading', lane, reading)
@@ -47,6 +54,13 @@ export function currentReading(lane: string, now = Date.now()): IndicatorReading
   const reading = lanes.get(lane)?.reading
 
   return reading && now - reading.at <= FRESH_MS ? reading : null
+}
+
+/** True when the lane's indicator read without a 3 s gap since `since` (ms) and still reads now. */
+export function readSteadilySince(lane: string, since: number, now = Date.now()): boolean {
+  const state = lanes.get(lane)
+
+  return Boolean(state && currentReading(lane, now) && state.gapAt <= since)
 }
 
 export function clearReadings(): void {

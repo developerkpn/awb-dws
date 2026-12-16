@@ -32,3 +32,6 @@ uploads_*/
 /*.pdf
 /*.xlsx
 /penamaan-tabel.md
+
+# CCTV evidence frames saved by the streamer (apps/site/api/cctv)
+**/public/hasil_deteksi/

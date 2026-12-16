@@ -16,4 +16,10 @@ export type IndicatorReading = {
 }
 
 /** Where the weight settled and since when, to judge stability. */
-export type IndicatorLaneState = { anchorKg: number; since: number; reading: IndicatorReading }
+export type IndicatorLaneState = {
+  anchorKg: number
+  since: number
+  reading: IndicatorReading
+  /** When frames last resumed after a gap of more than 3 s (ms). */
+  gapAt: number
+}

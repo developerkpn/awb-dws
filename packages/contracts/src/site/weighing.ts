@@ -130,6 +130,8 @@ export interface WeighingForm {
   reportDate: string
   /** The weighbridge of this PC (`mst_controller.pc_ip`), which a save records; null when the PC is not set up. */
   weighbridge: string | null
+  /** The PC's weighbridge normally weighs unmanned (a kiosk reader), so a console weight needs a reason. */
+  isUnmannedLane: boolean
   /** This PC's address as the API sees it, to set as `pc_ip` when the PC is not set up. */
   pcIp: string
   tareHistory: WeighingTareHistory
@@ -180,9 +182,13 @@ const headerInput = {
 }
 
 /** The report date and weighbridge are set by the API from the time and the operator's PC. */
+/** Why a weight is typed at the console on a weighbridge that normally weighs unmanned; required there. */
+const manualReason = z.string().trim().max(200).default('')
+
 export const weighingFirstInput = z.object({
   ...headerInput,
   weightKg,
+  manualReason,
 })
 export type WeighingFirstInput = z.input<typeof weighingFirstInput>
 export type WeighingFirstData = z.output<typeof weighingFirstInput>
@@ -196,6 +202,7 @@ export const weighingQualityInput = z.object({
 export const weighingSecondInput = z.object({
   ...headerInput,
   weightKg,
+  manualReason,
   qualities: z.array(weighingQualityInput).max(30).default([]),
 })
 export type WeighingSecondInput = z.input<typeof weighingSecondInput>
@@ -209,6 +216,8 @@ export interface WeighingSaved {
   netKg: string | null
   isOverTare: boolean
   stageCode: string
+  /** Set when the CCTV check failed: the weight is kept and the truck waits for a manager. */
+  cctvMessage: string | null
 }
 
 const reason = (message: string) => z.string().trim().min(3, message).max(500)

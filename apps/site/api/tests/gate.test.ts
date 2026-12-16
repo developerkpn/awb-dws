@@ -853,9 +853,27 @@ describe('gate taps', () => {
 
     expect(anonymous.status).toBe(401)
 
-    const res = await agent.post(`/api/gate/${controller.id}/open`).set('Origin', ORIGIN)
+    const open = (body: object) =>
+      agent.post(`/api/gate/${controller.id}/open`).set('Origin', ORIGIN).send(body)
+
+    expect((await open({})).status).toBe(422)
+
+    const res = await open({ reason: 'Truk mogok di timbangan' })
 
     expect(res.status).toBe(200)
     expect(res.body.data.result).toBe('not_found')
+
+    // Who opened it and why is kept with the controller's events.
+    expect(
+      await prisma.controllerEvent.findFirst({
+        where: {
+          eventType: 'manual_open',
+          controllerIp: controller.controllerIp,
+        },
+        orderBy: { occurredAt: 'desc' },
+      }),
+    ).toMatchObject({
+      detail: expect.stringContaining('Truk mogok di timbangan'),
+    })
   })
 })

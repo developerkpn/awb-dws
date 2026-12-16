@@ -18,7 +18,8 @@
     "masters:backfill": "tsx scripts/backfill-wbnet.ts",
     "tcs:backfill": "tsx scripts/backfill-vcf.ts",
     "dev:to-wb-out": "tsx scripts/to-wb-out.ts",
-    "indicator:sim": "tsx scripts/indicator-simulator.ts"
+    "indicator:sim": "tsx scripts/indicator-simulator.ts",
+    "cctv:sim": "tsx scripts/cctv-simulator.ts"
   },
   "dependencies": {
     "@awb/contracts": "*",

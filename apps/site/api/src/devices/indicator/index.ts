@@ -1,6 +1,7 @@
 export {
   clearReadings,
   currentReading,
+  readSteadilySince,
   indicatorEvents,
   noteFrame,
   startIndicators,

@@ -1,6 +1,7 @@
-import { CustomError } from '@awb/server-core'
+import { CustomError, NotFoundError } from '@awb/server-core'
 import { kioskReaderAt, loadControllers } from '../../config/controllers'
 import { requestOpen, requestSiren, stationAt } from '../../devices'
+import cctvService from '../cctv/cctv.service'
 import laneService from '../weighbridge/lane.service'
 import repository from './gate.repository'
 import type {
@@ -161,6 +162,8 @@ async function handleTap({
 
   const command = open(controller)
 
+  void cctvService.onWbTap(registration.id, stageCode, controller.usage ?? '', controller.id)
+
   return reply('opened', `Tap recorded; barrier ${command}.`, {
     ...context,
     controller,
@@ -255,10 +258,22 @@ export default {
     }
   },
 
-  open(controllerId: number) {
-    return {
-      result: requestOpen(controllerId),
-    }
+  /** A barrier opened by hand from the console; logged as `manual_open` with who and why. */
+  async openByHand(controllerId: number, reason: string, username: string) {
+    const controller = (await loadControllers()).find((c) => c.id === controllerId)
+
+    if (!controller) throw new NotFoundError('Controller not found')
+
+    const result = requestOpen(controllerId)
+
+    await repository.logControllerEvent({
+      controllerIp: controller.host,
+      controllerPort: controller.port,
+      eventType: 'manual_open',
+      detail: `${username}: ${reason} (${result})`,
+    })
+
+    return { result }
   },
 
   siren(controllerId: number, seconds: number) {

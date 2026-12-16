@@ -2,9 +2,11 @@ import request from 'supertest'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type TestAgent from 'supertest/lib/agent'
 import app from '../src/app'
+import { env } from '../src/config/env'
 import { prisma } from '../src/config/prisma'
-import { clearReadings, noteFrame } from '../src/devices'
+import { clearReadings, currentReading, noteFrame } from '../src/devices'
 import { LineReader, parseIndicatorLine } from '../src/devices/indicator/indicator.protocol'
+import laneService from '../src/modules/weighbridge/lane.service'
 import {
   createOperator,
   DRIVER_PHOTO,
@@ -18,9 +20,23 @@ const LANE = 'WB1'
 const CARD_A = '7800000001'
 const CARD_B = '7800000002'
 const CARD_C = '7800000003'
+const CARD_D = '7800000004'
+const CARD_E = '7800000005'
+const CARD_F = '7800000006'
+const CARD_G = '7800000007'
+const CARD_H = '7800000008'
+const CARD_I = '7800000009'
+const CARD_J = '7800000010'
 
-/** supertest calls from 127.0.0.1; a tap without a reader is the entry barrier of the truck's side. */
-const entryTap = (cardNo: string) => request(app).post('/api/gate/tap').send({ card_no: cardNo })
+/**
+ * supertest calls from 127.0.0.1; a tap without a reader is the entry barrier of the truck's side.
+ * The barrier needs a readable indicator, so an unread lane gets an empty bridge (0 kg) first.
+ */
+const entryTap = (cardNo: string) => {
+  if (!currentReading(LANE)) weigh(0)
+
+  return request(app).post('/api/gate/tap').send({ card_no: cardNo })
+}
 
 /** Reader 2 of that board is the WB1 data reader, reader 5 its capture reader. */
 const kioskTap = (cardNo: string, reader: number) =>
@@ -197,6 +213,8 @@ describe('unmanned weighbridge lane', () => {
   beforeEach(() => clearReadings())
 
   afterAll(async () => {
+    await prisma.driverInfraction.deleteMany({})
+    await prisma.cctvLog.deleteMany({})
     await prisma.controller.deleteMany({})
     await prisma.wbLane.deleteMany({})
     await resetOperators('lanetest_')
@@ -430,5 +448,277 @@ describe('unmanned weighbridge lane', () => {
     weigh(28_000)
 
     expect((await dataTap(CARD_B)).body.data.lane_phase).toBe('EXIT_AUTHORIZED')
+  })
+
+  it('a failed CCTV check keeps the weight and holds the lane until the manager decides', async () => {
+    const previous = env.CCTV_ENABLED
+
+    await prisma.controller.updateMany({
+      where: { wbSide: 'side_a' },
+      data: { gateConfig: '{"kiosk_reader":2,"capture_reader":5}' },
+    })
+
+    await prisma.wbLane.deleteMany({})
+
+    const held = await register(CARD_D)
+
+    await register(CARD_E)
+
+    // No camera is set up on WB1, which counts as a critical CCTV failure.
+    env.CCTV_ENABLED = 'true'
+
+    try {
+      expect((await entryTap(CARD_D)).status).toBe(200)
+      expect((await dataTap(CARD_D)).body.data.lane_phase).toBe('TAP1_VERIFIED')
+
+      weigh(30_000)
+
+      const res = await captureTap(CARD_D)
+
+      expect(res.body.data.lane_phase).toBe('FAULT')
+      expect(res.body.message).toContain('manajer')
+
+      expect(
+        await prisma.wbLane.findUniqueOrThrow({
+          where: { lane: LANE },
+        }),
+      ).toMatchObject({
+        phase: 'CCTV_HOLD',
+        registrationId: held,
+      })
+
+      expect(
+        await prisma.registration.findUniqueOrThrow({
+          where: { id: held },
+        }),
+      ).toMatchObject({
+        stageCode: 'wb_in',
+        cctvValidation: false,
+      })
+
+      // The lane stays held even after the truck is off the indicator.
+      clearReadings()
+      expect((await entryTap(CARD_E)).body.message).toContain('dipakai truk lain')
+      expect((await entryTap(CARD_D)).body.message).toContain('keputusan manajer')
+      expect((await captureTap(CARD_D)).body.message).toContain('keputusan manajer')
+
+      await laneService.afterCctvDecision(held, 'approve')
+
+      expect(
+        (
+          await prisma.wbLane.findUniqueOrThrow({
+            where: { lane: LANE },
+          })
+        ).phase,
+      ).toBe('EXIT_AUTHORIZED')
+
+      expect((await entryTap(CARD_E)).status).toBe(200)
+    } finally {
+      env.CCTV_ENABLED = previous
+    }
+  })
+
+  /** A truck on the bridge, tapped at the entry barrier and the data reader, ready for the capture reader. */
+  async function onBridge(cardNumber: string) {
+    expect((await entryTap(cardNumber)).status).toBe(200)
+    expect((await dataTap(cardNumber)).body.data.lane_phase).toBe('TAP1_VERIFIED')
+  }
+
+  const barrierTap = (cardNo: string) =>
+    request(app).post('/api/gate/tap').send({ card_no: cardNo })
+
+  it('the entry barrier opens only on a readable, empty bridge', async () => {
+    await prisma.wbLane.deleteMany({})
+    await register(CARD_F)
+
+    const unread = await barrierTap(CARD_F)
+
+    expect(unread.status).toBe(403)
+    expect(unread.body.message).toContain('tidak terbaca')
+
+    weigh(800)
+    expect((await barrierTap(CARD_F)).body.message).toContain('belum kosong')
+
+    weigh(40)
+    expect((await barrierTap(CARD_F)).status).toBe(200)
+  })
+
+  it('a blacklisted driver or a card held on another lane stays out', async () => {
+    await prisma.wbLane.deleteMany({})
+
+    const truckG = await register(CARD_G)
+
+    await prisma.wbLane.create({
+      data: {
+        lane: 'WB2',
+        cardNumber: CARD_G,
+        registrationId: truckG,
+        phase: 'ENTRY_ALLOWED',
+        expiresAt: new Date(Date.now() + 60_000),
+      },
+    })
+
+    expect((await entryTap(CARD_G)).body.message).toContain('timbangan WB2')
+
+    await prisma.wbLane.deleteMany({
+      where: { lane: 'WB2' },
+    })
+
+    // Blacklisted after registering, so only the barrier can stop the driver now.
+    const infraction = await prisma.driverInfraction.create({
+      data: {
+        registrationId: truckG,
+        licenseNumber: '000815290110',
+        driverName: 'AGIL HASAN',
+        plateNumber: 'B 9005 SDC',
+        gateType: 'IN',
+        status: 'blacklisted',
+        blacklistedAt: new Date(),
+      },
+    })
+
+    try {
+      const res = await entryTap(CARD_G)
+
+      expect(res.status).toBe(403)
+      expect(res.body.message).toContain('diblokir')
+    } finally {
+      await prisma.driverInfraction.delete({
+        where: { id: infraction.id },
+      })
+    }
+  })
+
+  it('a weight read across an indicator drop is not saved', async () => {
+    await prisma.wbLane.deleteMany({})
+
+    const truckH = await register(CARD_H)
+
+    await onBridge(CARD_H)
+
+    // The indicator goes quiet for 5 s, then reads again.
+    const later = Date.now() + 5_000
+
+    noteFrame(
+      LANE,
+      {
+        kg: 30_000,
+        flag: 'stable',
+      },
+      later,
+    )
+
+    noteFrame(
+      LANE,
+      {
+        kg: 30_000,
+        flag: 'stable',
+      },
+      later + 3_000,
+    )
+
+    const res = await captureTap(CARD_H)
+
+    expect(res.body.data.lane_phase).toBe('FAULT')
+    expect(res.body.message).toContain('terputus')
+
+    expect(
+      await prisma.weighing.count({
+        where: { registrationId: truckH },
+      }),
+    ).toBe(0)
+  })
+
+  it('an over-tare truck is not weighed out at the kiosk; staff finish it', async () => {
+    await prisma.wbLane.deleteMany({})
+
+    const truckI = await register(CARD_I)
+
+    await onBridge(CARD_I)
+    weigh(30_000)
+    expect((await captureTap(CARD_I)).body.data.lane_phase).toBe('EXIT_AUTHORIZED')
+
+    await prisma.wbLane.deleteMany({})
+
+    await prisma.registration.update({
+      where: { id: truckI },
+      data: { stageCode: 'wb_out' },
+    })
+
+    await prisma.commodity.updateMany({
+      where: { code: '8010-10.11102' },
+      data: { checkTare: true },
+    })
+
+    await prisma.vehicle.updateMany({
+      where: { plateNumber: 'B 9005 SDC' },
+      data: {
+        tareMinKg: 4000,
+        tareMaxKg: 6000,
+      },
+    })
+
+    try {
+      clearReadings()
+      await onBridge(CARD_I)
+      weigh(10_000)
+
+      const res = await captureTap(CARD_I)
+
+      expect(res.body.data.lane_phase).toBe('FAULT')
+      expect(res.body.message).toContain('over tare')
+
+      expect(
+        (
+          await prisma.weighing.findUniqueOrThrow({
+            where: { registrationId: truckI },
+          })
+        ).status,
+      ).toBe('OPEN')
+    } finally {
+      await prisma.commodity.updateMany({
+        where: { code: '8010-10.11102' },
+        data: { checkTare: false },
+      })
+
+      await prisma.vehicle.updateMany({
+        where: { plateNumber: 'B 9005 SDC' },
+        data: {
+          tareMinKg: null,
+          tareMaxKg: null,
+        },
+      })
+    }
+  })
+
+  it('a console weight on an unmanned weighbridge needs a reason', async () => {
+    const truckJ = await register(CARD_J)
+
+    const weighAtConsole = (body: object) =>
+      agent
+        .post(`/api/weighbridge/${truckJ}/first`)
+        .set('Origin', ORIGIN)
+        .send({
+          weightKg: '30000',
+          ...body,
+        })
+
+    expect((await agent.get(`/api/weighbridge/${truckJ}`)).body.data.isUnmannedLane).toBe(true)
+
+    const missing = await weighAtConsole({})
+
+    expect(missing.status).toBe(422)
+    expect(missing.body.details.manualReason[0]).toContain('weighs unmanned')
+
+    expect((await weighAtConsole({ manualReason: 'Kiosk mati' })).status).toBe(200)
+
+    expect(
+      await prisma.weighing.findUniqueOrThrow({
+        where: { registrationId: truckJ },
+      }),
+    ).toMatchObject({
+      firstIsManual: true,
+      firstManualReason: 'Kiosk mati',
+    })
   })
 })

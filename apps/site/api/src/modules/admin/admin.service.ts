@@ -1,6 +1,7 @@
 import { env } from '../../config/env'
 import { controllerStatuses } from '../../devices'
 import { MobileApiError, wibDayRangeUtc } from '../../lib/mobile-response'
+import { probePort, streamUrl } from '../cctv/cctv.service'
 import adminRepository from './admin.repository'
 import type { MobileAuthUser } from '../../types/tcs'
 
@@ -78,8 +79,8 @@ export default {
         wb_ticket_no: log.registration?.number ?? null,
         session_started_at: log.sessionStartedAt ? log.sessionStartedAt.toISOString() : null,
         db_session_status: log.sessionStatus,
-        live_probe: 'not_listening',
-        stream_url: null,
+        live_probe: await probePort(log.streamPort),
+        stream_url: streamUrl(log.streamPort, log.wbSide),
       })
     }
 
@@ -157,8 +158,8 @@ export default {
                   ? log.sessionStartedAt.toISOString()
                   : null,
                 db_session_status: log.sessionStatus,
-                live_probe: 'not_listening',
-                stream_url: null,
+                live_probe: log.streamPort ? await probePort(log.streamPort) : 'not_listening',
+                stream_url: streamUrl(log.streamPort, log.wbSide),
               }
             : null,
         }

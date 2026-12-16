@@ -23,7 +23,9 @@ import {
   wibDayRangeUtc,
 } from '../../lib/mobile-response'
 import { computeTankTonnageRows } from '../../lib/tank-tonnage'
+import cctvService from '../cctv/cctv.service'
 import stageRepository from '../stage/stage.repository'
+import laneService from '../weighbridge/lane.service'
 import { progressAfterStageApproval, routeRejectedRegistration } from '../stage/stage.service'
 import managerRepository from './manager.repository'
 import type { ManagerAttentionFlags, MobileAuthUser } from '../../types/tcs'
@@ -1117,6 +1119,11 @@ export default {
 
       return fresh
     })
+
+    if (currentStage && ['wb_in', 'wb_out'].includes(currentStage.stageCode)) {
+      await cctvService.afterDecision(reg.id, currentStage.stageCode, decision)
+      await laneService.afterCctvDecision(reg.id, decision)
+    }
 
     if (decision === 'reject') {
       return {

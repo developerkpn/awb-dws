@@ -84,6 +84,14 @@ export async function loadControllers(): Promise<ControllerConfig[]> {
   }))
 }
 
+/** A weighbridge weighs unmanned when one of its controllers has a kiosk reader. */
+export async function isUnmannedWeighbridge(code: string | null) {
+  return (
+    Boolean(code) &&
+    (await loadControllers()).some((c) => c.usage === code && c.gate.kioskReader !== null)
+  )
+}
+
 /**
  * The kiosk reader of a WB lane on this board: `kiosk_reader` shows the truck, `capture_reader` weighs it.
  * Without a `capture_reader` both kiosk taps go to `kiosk_reader`.
