@@ -1,0 +1,4990 @@
+{
+  "info": {
+    "name": "AWB-DWS timbang tanpa operator",
+    "description": "Uji timbang tanpa operator (tiga tap) di lane tes WB8: A. uji normal dan B. uji kegagalan. Jalankan docs/postman/tcs-e2e/setup.sql lalu docs/postman/wb-unmanned/setup.sql, nyalakan simulator indikator dan kamera, lalu 00 Persiapan. Lihat README.md.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00 Persiapan",
+      "description": "Cek API, login konsol (cookie) dan login akun TCS (token). Jalankan sekali sebelum folder flow.",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": ["{{base_url}}"],
+              "path": ["health"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login konsol",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "login"]
+            },
+            "description": "Cookie sesi konsol disimpan Postman. Header Origin wajib sama dengan APP_ORIGIN.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{console_username}}\",\n  \"password\": \"{{console_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login TCS pm_manager",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/mobile/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "mobile", "login"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"pm_manager\",\n  \"password\": \"{{tcs_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "const save = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) pm.environment.set(k, v); };",
+                  "save('token_manager', body.data.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Kamera: area kosong",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{cctv_sim_url}}/set?people=0&jerrycans=0&trucks=1&offline=0",
+              "host": ["{{cctv_sim_url}}"],
+              "path": ["set"],
+              "query": [
+                {
+                  "key": "people",
+                  "value": "0"
+                },
+                {
+                  "key": "jerrycans",
+                  "value": "0"
+                },
+                {
+                  "key": "trucks",
+                  "value": "1"
+                },
+                {
+                  "key": "offline",
+                  "value": "0"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('simulator kamera jalan', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Indikator: 0 kg",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{indicator_url}}/set?kg=0&settle=0",
+              "host": ["{{indicator_url}}"],
+              "path": ["set"],
+              "query": [
+                {
+                  "key": "kg",
+                  "value": "0"
+                },
+                {
+                  "key": "settle",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": "Simulator indikator (npm run indicator:sim -w @awb/site-api -- 4108 4118)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('simulator indikator jalan', () => pm.response.to.have.status(200));",
+                  "// The indicator sends a frame every 250 ms: give the API a fresh one before the next tap.",
+                  "setTimeout(() => {}, 700);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "A. Uji normal (berhasil)",
+      "item": [
+        {
+          "name": "A1 FAME tanpa operator: timbang masuk dan keluar",
+          "description": "Tiga tap per timbang: palang masuk, reader data, reader timbang. Berat dibaca dari indikator, bukan diketik.",
+          "item": [
+            {
+              "name": "Registrasi masuk (FAME)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/registrations",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "registrations"]
+                },
+                "description": "Nomor kartu dan tiket antrean dibuat acak setiap kali dikirim, jadi tidak bentrok dengan truk lain.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"cardNumber\": \"{{card_n1}}\",\n  \"queueTicketNumber\": \"{{ticket_n1}}\",\n  \"driverPhoto\": \"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCeiiivkD6o/9k=\",\n  \"weighingType\": \"2X\",\n  \"plateNumber\": \"{{plate_number}}\",\n  \"transporterCode\": \"{{transporter_code}}\",\n  \"licenseNumber\": \"{{license_number}}\",\n  \"driverName\": \"{{driver_name}}\",\n  \"destinationCode\": \"{{destination_code}}\",\n  \"hasOtherPartyWeight\": false,\n  \"dos\": [\n    {\n      \"transactionCode\": \"LSK\",\n      \"doNumber\": \"PM-DO-FAME\"\n    }\n  ],\n  \"qualities\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const save = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) pm.environment.set(k, v); };",
+                      "save('card_n1', '99' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'));",
+                      "save('ticket_n1', 'PM-' + Date.now().toString().slice(-7));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "const body = pm.response.json();",
+                      "const save = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) pm.environment.set(k, v); };",
+                      "save('reg_id_n1', body.data.id);",
+                      "save('reg_no_n1', body.data.number);",
+                      "console.log('FAME: ' + body.data.number + ', kartu ' + pm.variables.get('card_n1'));",
+                      "pm.sendRequest({ url: pm.variables.get('base_url') + '/api/manager/registrations/' + pm.variables.get('reg_id_n1'), header: { Authorization: 'Bearer ' + pm.variables.get('token_manager'), Accept: 'application/json' } }, (err, res) => {",
+                      "  const data = res.json().data;",
+                      "  const current = data.timeline.find((s) => s.is_current);",
+                      "  const stage = current ? current.stage_code : data.header.regist_status;",
+                      "  pm.test('tahap sekarang wb_in', () => pm.expect(stage).to.equal('wb_in'));",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Kamera: area kosong",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{cctv_sim_url}}/set?people=0&jerrycans=0&trucks=1&offline=0",
+                  "host": ["{{cctv_sim_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "people",
+                      "value": "0"
+                    },
+                    {
+                      "key": "jerrycans",
+                      "value": "0"
+                    },
+                    {
+                      "key": "trucks",
+                      "value": "1"
+                    },
+                    {
+                      "key": "offline",
+                      "value": "0"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator kamera jalan', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Indikator: 0 kg (timbangan kosong)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{indicator_url}}/set?kg=0&settle=0",
+                  "host": ["{{indicator_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "kg",
+                      "value": "0"
+                    },
+                    {
+                      "key": "settle",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "description": "Simulator indikator (npm run indicator:sim -w @awb/site-api -- 4108 4118)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator indikator jalan', () => pm.response.to.have.status(200));",
+                      "// The indicator sends a frame every 250 ms: give the API a fresh one before the next tap.",
+                      "setTimeout(() => {}, 700);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap palang masuk sisi A",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_n1}}\",\n  \"reader\": \"{{entry_reader_a}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('palang dibuka', () => pm.expect(body.outcome).to.equal('opened'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap reader data (kiosk)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_n1}}\",\n  \"reader\": \"{{data_reader}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('data truk tampil', () => pm.expect(body.data.lane_phase).to.equal('TAP1_VERIFIED'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Indikator: 5000 kg",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{indicator_url}}/set?kg=5000&settle=0",
+                  "host": ["{{indicator_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "kg",
+                      "value": "5000"
+                    },
+                    {
+                      "key": "settle",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "description": "Simulator indikator (npm run indicator:sim -w @awb/site-api -- 4108 4118)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator indikator jalan', () => pm.response.to.have.status(200));",
+                      "// The indicator sends a frame every 250 ms: give the API a fresh one before the next tap.",
+                      "setTimeout(() => {}, 700);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap reader timbang",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_n1}}\",\n  \"reader\": \"{{capture_reader}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Wait 2.5 s: the indicator needs time to settle or to resume.",
+                      "setTimeout(() => {}, 2500);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('berat tersimpan, palang keluar dibuka', () => pm.expect(body.data.lane_phase).to.equal('EXIT_AUTHORIZED'));",
+                      "pm.test('nomor timbang', () => pm.expect(body.data.weighing_number).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Indikator: 0 kg (truk turun dari timbangan)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{indicator_url}}/set?kg=0&settle=0",
+                  "host": ["{{indicator_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "kg",
+                      "value": "0"
+                    },
+                    {
+                      "key": "settle",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "description": "Simulator indikator (npm run indicator:sim -w @awb/site-api -- 4108 4118)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator indikator jalan', () => pm.response.to.have.status(200));",
+                      "// The indicator sends a frame every 250 ms: give the API a fresh one before the next tap.",
+                      "setTimeout(() => {}, 700);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tahap truk: wb_out",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_manager}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/manager/registrations/{{reg_id_n1}}",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "manager", "registrations", "{{reg_id_n1}}"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "const current = body.data.timeline.find((s) => s.is_current);",
+                      "const stage = current ? current.stage_code : body.data.header.regist_status;",
+                      "pm.test('tahap wb_out', () => pm.expect(stage).to.equal('wb_out'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap palang masuk sisi B",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_n1}}\",\n  \"reader\": \"{{entry_reader_b}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('palang dibuka', () => pm.expect(body.outcome).to.equal('opened'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap reader data (kiosk)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_n1}}\",\n  \"reader\": \"{{data_reader}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('data truk tampil', () => pm.expect(body.data.lane_phase).to.equal('TAP1_VERIFIED'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Indikator: 30000 kg",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{indicator_url}}/set?kg=30000&settle=0",
+                  "host": ["{{indicator_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "kg",
+                      "value": "30000"
+                    },
+                    {
+                      "key": "settle",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "description": "Simulator indikator (npm run indicator:sim -w @awb/site-api -- 4108 4118)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator indikator jalan', () => pm.response.to.have.status(200));",
+                      "// The indicator sends a frame every 250 ms: give the API a fresh one before the next tap.",
+                      "setTimeout(() => {}, 700);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap reader timbang",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_n1}}\",\n  \"reader\": \"{{capture_reader}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Wait 2.5 s: the indicator needs time to settle or to resume.",
+                      "setTimeout(() => {}, 2500);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('berat tersimpan, palang keluar dibuka', () => pm.expect(body.data.lane_phase).to.equal('EXIT_AUTHORIZED'));",
+                      "pm.test('nomor timbang', () => pm.expect(body.data.weighing_number).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Indikator: 0 kg (truk turun dari timbangan)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{indicator_url}}/set?kg=0&settle=0",
+                  "host": ["{{indicator_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "kg",
+                      "value": "0"
+                    },
+                    {
+                      "key": "settle",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "description": "Simulator indikator (npm run indicator:sim -w @awb/site-api -- 4108 4118)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator indikator jalan', () => pm.response.to.have.status(200));",
+                      "// The indicator sends a frame every 250 ms: give the API a fresh one before the next tap.",
+                      "setTimeout(() => {}, 700);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tahap truk: regist_out",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_manager}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/manager/registrations/{{reg_id_n1}}",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "manager", "registrations", "{{reg_id_n1}}"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "const current = body.data.timeline.find((s) => s.is_current);",
+                      "const stage = current ? current.stage_code : body.data.header.regist_status;",
+                      "pm.test('tahap regist_out', () => pm.expect(stage).to.equal('regist_out'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Registrasi keluar",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/registrations/{{reg_id_n1}}/exit",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "registrations", "{{reg_id_n1}}", "exit"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tiket timbang",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/weighbridge/{{reg_id_n1}}/ticket",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "weighbridge", "{{reg_id_n1}}", "ticket"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "B. Uji kegagalan",
+      "item": [
+        {
+          "name": "B1 Urutan tap salah",
+          "description": "Reader kiosk menolak tap yang tidak berurutan; setelah urutan benar timbang masuk berhasil.",
+          "item": [
+            {
+              "name": "Registrasi masuk (FAME)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/registrations",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "registrations"]
+                },
+                "description": "Nomor kartu dan tiket antrean dibuat acak setiap kali dikirim, jadi tidak bentrok dengan truk lain.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"cardNumber\": \"{{card_u1}}\",\n  \"queueTicketNumber\": \"{{ticket_u1}}\",\n  \"driverPhoto\": \"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCeiiivkD6o/9k=\",\n  \"weighingType\": \"2X\",\n  \"plateNumber\": \"{{plate_number}}\",\n  \"transporterCode\": \"{{transporter_code}}\",\n  \"licenseNumber\": \"{{license_number}}\",\n  \"driverName\": \"{{driver_name}}\",\n  \"destinationCode\": \"{{destination_code}}\",\n  \"hasOtherPartyWeight\": false,\n  \"dos\": [\n    {\n      \"transactionCode\": \"LSK\",\n      \"doNumber\": \"PM-DO-FAME\"\n    }\n  ],\n  \"qualities\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const save = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) pm.environment.set(k, v); };",
+                      "save('card_u1', '99' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'));",
+                      "save('ticket_u1', 'PM-' + Date.now().toString().slice(-7));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "const body = pm.response.json();",
+                      "const save = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) pm.environment.set(k, v); };",
+                      "save('reg_id_u1', body.data.id);",
+                      "save('reg_no_u1', body.data.number);",
+                      "console.log('FAME: ' + body.data.number + ', kartu ' + pm.variables.get('card_u1'));",
+                      "pm.sendRequest({ url: pm.variables.get('base_url') + '/api/manager/registrations/' + pm.variables.get('reg_id_u1'), header: { Authorization: 'Bearer ' + pm.variables.get('token_manager'), Accept: 'application/json' } }, (err, res) => {",
+                      "  const data = res.json().data;",
+                      "  const current = data.timeline.find((s) => s.is_current);",
+                      "  const stage = current ? current.stage_code : data.header.regist_status;",
+                      "  pm.test('tahap sekarang wb_in', () => pm.expect(stage).to.equal('wb_in'));",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Kamera: area kosong",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{cctv_sim_url}}/set?people=0&jerrycans=0&trucks=1&offline=0",
+                  "host": ["{{cctv_sim_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "people",
+                      "value": "0"
+                    },
+                    {
+                      "key": "jerrycans",
+                      "value": "0"
+                    },
+                    {
+                      "key": "trucks",
+                      "value": "1"
+                    },
+                    {
+                      "key": "offline",
+                      "value": "0"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator kamera jalan', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Indikator: 0 kg (timbangan kosong)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{indicator_url}}/set?kg=0&settle=0",
+                  "host": ["{{indicator_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "kg",
+                      "value": "0"
+                    },
+                    {
+                      "key": "settle",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "description": "Simulator indikator (npm run indicator:sim -w @awb/site-api -- 4108 4118)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator indikator jalan', () => pm.response.to.have.status(200));",
+                      "// The indicator sends a frame every 250 ms: give the API a fresh one before the next tap.",
+                      "setTimeout(() => {}, 700);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap reader data sebelum palang masuk ditolak",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u1}}\",\n  \"reader\": \"{{data_reader}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "const body = pm.response.json();",
+                      "pm.test('pesan: palang masuk dulu', () => pm.expect(body.message).to.include('palang masuk dulu'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap palang masuk sisi A",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u1}}\",\n  \"reader\": \"{{entry_reader_a}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('palang dibuka', () => pm.expect(body.outcome).to.equal('opened'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap reader timbang sebelum reader data ditolak",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u1}}\",\n  \"reader\": \"{{capture_reader}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "const body = pm.response.json();",
+                      "pm.test('pesan: reader data dulu', () => pm.expect(body.message).to.include('reader data dulu'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap reader data (kiosk)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u1}}\",\n  \"reader\": \"{{data_reader}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('data truk tampil', () => pm.expect(body.data.lane_phase).to.equal('TAP1_VERIFIED'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Indikator: 5000 kg",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{indicator_url}}/set?kg=5000&settle=0",
+                  "host": ["{{indicator_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "kg",
+                      "value": "5000"
+                    },
+                    {
+                      "key": "settle",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "description": "Simulator indikator (npm run indicator:sim -w @awb/site-api -- 4108 4118)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator indikator jalan', () => pm.response.to.have.status(200));",
+                      "// The indicator sends a frame every 250 ms: give the API a fresh one before the next tap.",
+                      "setTimeout(() => {}, 700);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap reader timbang",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u1}}\",\n  \"reader\": \"{{capture_reader}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Wait 2.5 s: the indicator needs time to settle or to resume.",
+                      "setTimeout(() => {}, 2500);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('berat tersimpan, palang keluar dibuka', () => pm.expect(body.data.lane_phase).to.equal('EXIT_AUTHORIZED'));",
+                      "pm.test('nomor timbang', () => pm.expect(body.data.weighing_number).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Indikator: 0 kg (truk turun dari timbangan)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{indicator_url}}/set?kg=0&settle=0",
+                  "host": ["{{indicator_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "kg",
+                      "value": "0"
+                    },
+                    {
+                      "key": "settle",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "description": "Simulator indikator (npm run indicator:sim -w @awb/site-api -- 4108 4118)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator indikator jalan', () => pm.response.to.have.status(200));",
+                      "// The indicator sends a frame every 250 ms: give the API a fresh one before the next tap.",
+                      "setTimeout(() => {}, 700);"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "B2 Palang masuk menolak",
+          "description": "Palang masuk hanya terbuka bila timbangan terbaca, kosong (<= WB_ZERO_MAX_KG) dan tidak dipakai truk lain.",
+          "item": [
+            {
+              "name": "Registrasi truk 1",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/registrations",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "registrations"]
+                },
+                "description": "Nomor kartu dan tiket antrean dibuat acak setiap kali dikirim, jadi tidak bentrok dengan truk lain.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"cardNumber\": \"{{card_u2}}\",\n  \"queueTicketNumber\": \"{{ticket_u2}}\",\n  \"driverPhoto\": \"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCeiiivkD6o/9k=\",\n  \"weighingType\": \"2X\",\n  \"plateNumber\": \"{{plate_number}}\",\n  \"transporterCode\": \"{{transporter_code}}\",\n  \"licenseNumber\": \"{{license_number}}\",\n  \"driverName\": \"{{driver_name}}\",\n  \"destinationCode\": \"{{destination_code}}\",\n  \"hasOtherPartyWeight\": false,\n  \"dos\": [\n    {\n      \"transactionCode\": \"LSK\",\n      \"doNumber\": \"PM-DO-FAME\"\n    }\n  ],\n  \"qualities\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const save = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) pm.environment.set(k, v); };",
+                      "save('card_u2', '99' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'));",
+                      "save('ticket_u2', 'PM-' + Date.now().toString().slice(-7));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "const body = pm.response.json();",
+                      "const save = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) pm.environment.set(k, v); };",
+                      "save('reg_id_u2', body.data.id);",
+                      "save('reg_no_u2', body.data.number);",
+                      "console.log('FAME: ' + body.data.number + ', kartu ' + pm.variables.get('card_u2'));",
+                      "pm.sendRequest({ url: pm.variables.get('base_url') + '/api/manager/registrations/' + pm.variables.get('reg_id_u2'), header: { Authorization: 'Bearer ' + pm.variables.get('token_manager'), Accept: 'application/json' } }, (err, res) => {",
+                      "  const data = res.json().data;",
+                      "  const current = data.timeline.find((s) => s.is_current);",
+                      "  const stage = current ? current.stage_code : data.header.regist_status;",
+                      "  pm.test('tahap sekarang wb_in', () => pm.expect(stage).to.equal('wb_in'));",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Registrasi truk 2",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/registrations",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "registrations"]
+                },
+                "description": "Nomor kartu dan tiket antrean dibuat acak setiap kali dikirim, jadi tidak bentrok dengan truk lain.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"cardNumber\": \"{{card_u3}}\",\n  \"queueTicketNumber\": \"{{ticket_u3}}\",\n  \"driverPhoto\": \"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCeiiivkD6o/9k=\",\n  \"weighingType\": \"2X\",\n  \"plateNumber\": \"{{plate_number}}\",\n  \"transporterCode\": \"{{transporter_code}}\",\n  \"licenseNumber\": \"{{license_number}}\",\n  \"driverName\": \"{{driver_name}}\",\n  \"destinationCode\": \"{{destination_code}}\",\n  \"hasOtherPartyWeight\": false,\n  \"dos\": [\n    {\n      \"transactionCode\": \"LSK\",\n      \"doNumber\": \"PM-DO-FAME\"\n    }\n  ],\n  \"qualities\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const save = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) pm.environment.set(k, v); };",
+                      "save('card_u3', '99' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'));",
+                      "save('ticket_u3', 'PM-' + Date.now().toString().slice(-7));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "const body = pm.response.json();",
+                      "const save = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) pm.environment.set(k, v); };",
+                      "save('reg_id_u3', body.data.id);",
+                      "save('reg_no_u3', body.data.number);",
+                      "console.log('FAME: ' + body.data.number + ', kartu ' + pm.variables.get('card_u3'));",
+                      "pm.sendRequest({ url: pm.variables.get('base_url') + '/api/manager/registrations/' + pm.variables.get('reg_id_u3'), header: { Authorization: 'Bearer ' + pm.variables.get('token_manager'), Accept: 'application/json' } }, (err, res) => {",
+                      "  const data = res.json().data;",
+                      "  const current = data.timeline.find((s) => s.is_current);",
+                      "  const stage = current ? current.stage_code : data.header.regist_status;",
+                      "  pm.test('tahap sekarang wb_in', () => pm.expect(stage).to.equal('wb_in'));",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Indikator: 800 kg (timbangan belum kosong)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{indicator_url}}/set?kg=800&settle=0",
+                  "host": ["{{indicator_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "kg",
+                      "value": "800"
+                    },
+                    {
+                      "key": "settle",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "description": "Simulator indikator (npm run indicator:sim -w @awb/site-api -- 4108 4118)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator indikator jalan', () => pm.response.to.have.status(200));",
+                      "// The indicator sends a frame every 250 ms: give the API a fresh one before the next tap.",
+                      "setTimeout(() => {}, 700);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap palang masuk sisi A",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u2}}\",\n  \"reader\": \"{{entry_reader_a}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "const body = pm.response.json();",
+                      "pm.test('pesan: belum kosong', () => pm.expect(body.message).to.include('belum kosong'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Indikator diam 5 detik (putus)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{indicator_url}}/pause?seconds=5",
+                  "host": ["{{indicator_url}}"],
+                  "path": ["pause"],
+                  "query": [
+                    {
+                      "key": "seconds",
+                      "value": "5"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator indikator jalan', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap palang masuk sisi A",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u2}}\",\n  \"reader\": \"{{entry_reader_a}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Wait 4 s: the indicator needs time to settle or to resume.",
+                      "setTimeout(() => {}, 4000);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "const body = pm.response.json();",
+                      "pm.test('pesan: tidak terbaca', () => pm.expect(body.message).to.include('tidak terbaca'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Indikator: 0 kg",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{indicator_url}}/set?kg=0&settle=0",
+                  "host": ["{{indicator_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "kg",
+                      "value": "0"
+                    },
+                    {
+                      "key": "settle",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "description": "Simulator indikator (npm run indicator:sim -w @awb/site-api -- 4108 4118)."
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Wait 2 s: the indicator needs time to settle or to resume.",
+                      "setTimeout(() => {}, 2000);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator indikator jalan', () => pm.response.to.have.status(200));",
+                      "// The indicator sends a frame every 250 ms: give the API a fresh one before the next tap.",
+                      "setTimeout(() => {}, 700);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap palang masuk sisi A",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u2}}\",\n  \"reader\": \"{{entry_reader_a}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('palang dibuka', () => pm.expect(body.outcome).to.equal('opened'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Truk 2: tap palang masuk saat truk 1 di timbangan ditolak",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u3}}\",\n  \"reader\": \"{{entry_reader_a}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "const body = pm.response.json();",
+                      "pm.test('pesan: sedang dipakai', () => pm.expect(body.message).to.include('sedang dipakai'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap reader data (kiosk)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u2}}\",\n  \"reader\": \"{{data_reader}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('data truk tampil', () => pm.expect(body.data.lane_phase).to.equal('TAP1_VERIFIED'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Indikator: 5000 kg",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{indicator_url}}/set?kg=5000&settle=0",
+                  "host": ["{{indicator_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "kg",
+                      "value": "5000"
+                    },
+                    {
+                      "key": "settle",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "description": "Simulator indikator (npm run indicator:sim -w @awb/site-api -- 4108 4118)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator indikator jalan', () => pm.response.to.have.status(200));",
+                      "// The indicator sends a frame every 250 ms: give the API a fresh one before the next tap.",
+                      "setTimeout(() => {}, 700);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap reader timbang",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u2}}\",\n  \"reader\": \"{{capture_reader}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Wait 2.5 s: the indicator needs time to settle or to resume.",
+                      "setTimeout(() => {}, 2500);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('berat tersimpan, palang keluar dibuka', () => pm.expect(body.data.lane_phase).to.equal('EXIT_AUTHORIZED'));",
+                      "pm.test('nomor timbang', () => pm.expect(body.data.weighing_number).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Indikator: 0 kg (truk 1 turun)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{indicator_url}}/set?kg=0&settle=0",
+                  "host": ["{{indicator_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "kg",
+                      "value": "0"
+                    },
+                    {
+                      "key": "settle",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "description": "Simulator indikator (npm run indicator:sim -w @awb/site-api -- 4108 4118)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator indikator jalan', () => pm.response.to.have.status(200));",
+                      "// The indicator sends a frame every 250 ms: give the API a fresh one before the next tap.",
+                      "setTimeout(() => {}, 700);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Manajer reject CCTV",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_manager}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/manager/registrations/{{reg_id_u3}}/cctv-override",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "manager", "registrations", "{{reg_id_u3}}", "cctv-override"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": \"reject\",\n  \"notes\": \"reject (tes Postman)\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "B3 Berat ditolak di reader timbang",
+          "description": "Berat tidak disimpan bila truk belum di atas timbangan, belum stabil, atau indikator sempat putus sejak truk masuk.",
+          "item": [
+            {
+              "name": "Registrasi masuk (FAME)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/registrations",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "registrations"]
+                },
+                "description": "Nomor kartu dan tiket antrean dibuat acak setiap kali dikirim, jadi tidak bentrok dengan truk lain.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"cardNumber\": \"{{card_u4}}\",\n  \"queueTicketNumber\": \"{{ticket_u4}}\",\n  \"driverPhoto\": \"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCeiiivkD6o/9k=\",\n  \"weighingType\": \"2X\",\n  \"plateNumber\": \"{{plate_number}}\",\n  \"transporterCode\": \"{{transporter_code}}\",\n  \"licenseNumber\": \"{{license_number}}\",\n  \"driverName\": \"{{driver_name}}\",\n  \"destinationCode\": \"{{destination_code}}\",\n  \"hasOtherPartyWeight\": false,\n  \"dos\": [\n    {\n      \"transactionCode\": \"LSK\",\n      \"doNumber\": \"PM-DO-FAME\"\n    }\n  ],\n  \"qualities\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const save = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) pm.environment.set(k, v); };",
+                      "save('card_u4', '99' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'));",
+                      "save('ticket_u4', 'PM-' + Date.now().toString().slice(-7));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "const body = pm.response.json();",
+                      "const save = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) pm.environment.set(k, v); };",
+                      "save('reg_id_u4', body.data.id);",
+                      "save('reg_no_u4', body.data.number);",
+                      "console.log('FAME: ' + body.data.number + ', kartu ' + pm.variables.get('card_u4'));",
+                      "pm.sendRequest({ url: pm.variables.get('base_url') + '/api/manager/registrations/' + pm.variables.get('reg_id_u4'), header: { Authorization: 'Bearer ' + pm.variables.get('token_manager'), Accept: 'application/json' } }, (err, res) => {",
+                      "  const data = res.json().data;",
+                      "  const current = data.timeline.find((s) => s.is_current);",
+                      "  const stage = current ? current.stage_code : data.header.regist_status;",
+                      "  pm.test('tahap sekarang wb_in', () => pm.expect(stage).to.equal('wb_in'));",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Kamera: area kosong",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{cctv_sim_url}}/set?people=0&jerrycans=0&trucks=1&offline=0",
+                  "host": ["{{cctv_sim_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "people",
+                      "value": "0"
+                    },
+                    {
+                      "key": "jerrycans",
+                      "value": "0"
+                    },
+                    {
+                      "key": "trucks",
+                      "value": "1"
+                    },
+                    {
+                      "key": "offline",
+                      "value": "0"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator kamera jalan', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Indikator: 0 kg (timbangan kosong)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{indicator_url}}/set?kg=0&settle=0",
+                  "host": ["{{indicator_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "kg",
+                      "value": "0"
+                    },
+                    {
+                      "key": "settle",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "description": "Simulator indikator (npm run indicator:sim -w @awb/site-api -- 4108 4118)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator indikator jalan', () => pm.response.to.have.status(200));",
+                      "// The indicator sends a frame every 250 ms: give the API a fresh one before the next tap.",
+                      "setTimeout(() => {}, 700);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap palang masuk sisi A",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u4}}\",\n  \"reader\": \"{{entry_reader_a}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('palang dibuka', () => pm.expect(body.outcome).to.equal('opened'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap reader data (kiosk)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u4}}\",\n  \"reader\": \"{{data_reader}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('data truk tampil', () => pm.expect(body.data.lane_phase).to.equal('TAP1_VERIFIED'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Indikator: 100 kg",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{indicator_url}}/set?kg=100&settle=0",
+                  "host": ["{{indicator_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "kg",
+                      "value": "100"
+                    },
+                    {
+                      "key": "settle",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "description": "Simulator indikator (npm run indicator:sim -w @awb/site-api -- 4108 4118)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator indikator jalan', () => pm.response.to.have.status(200));",
+                      "// The indicator sends a frame every 250 ms: give the API a fresh one before the next tap.",
+                      "setTimeout(() => {}, 700);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Truk belum di atas timbangan ditolak",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u4}}\",\n  \"reader\": \"{{capture_reader}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Wait 2.5 s: the indicator needs time to settle or to resume.",
+                      "setTimeout(() => {}, 2500);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "const body = pm.response.json();",
+                      "pm.test('pesan: belum berada di atas timbangan', () => pm.expect(body.message).to.include('belum berada di atas timbangan'));",
+                      "pm.test('lane TAP1_VERIFIED', () => pm.expect(body.data.lane_phase).to.equal('TAP1_VERIFIED'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Indikator: 5000 kg, masih bergoyang",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{indicator_url}}/set?kg=5000&settle=10",
+                  "host": ["{{indicator_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "kg",
+                      "value": "5000"
+                    },
+                    {
+                      "key": "settle",
+                      "value": "10"
+                    }
+                  ]
+                },
+                "description": "Simulator indikator (npm run indicator:sim -w @awb/site-api -- 4108 4118)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator indikator jalan', () => pm.response.to.have.status(200));",
+                      "// The indicator sends a frame every 250 ms: give the API a fresh one before the next tap.",
+                      "setTimeout(() => {}, 700);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Berat belum stabil ditolak",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u4}}\",\n  \"reader\": \"{{capture_reader}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Wait 0.5 s: the indicator needs time to settle or to resume.",
+                      "setTimeout(() => {}, 500);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "const body = pm.response.json();",
+                      "pm.test('pesan: belum stabil', () => pm.expect(body.message).to.include('belum stabil'));",
+                      "pm.test('lane TAP1_VERIFIED', () => pm.expect(body.data.lane_phase).to.equal('TAP1_VERIFIED'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Indikator diam 5 detik (putus)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{indicator_url}}/pause?seconds=5",
+                  "host": ["{{indicator_url}}"],
+                  "path": ["pause"],
+                  "query": [
+                    {
+                      "key": "seconds",
+                      "value": "5"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator indikator jalan', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Indikator kembali: 5000 kg",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{indicator_url}}/set?kg=5000&settle=0",
+                  "host": ["{{indicator_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "kg",
+                      "value": "5000"
+                    },
+                    {
+                      "key": "settle",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "description": "Simulator indikator (npm run indicator:sim -w @awb/site-api -- 4108 4118)."
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Wait 6 s: the indicator needs time to settle or to resume.",
+                      "setTimeout(() => {}, 6000);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator indikator jalan', () => pm.response.to.have.status(200));",
+                      "// The indicator sends a frame every 250 ms: give the API a fresh one before the next tap.",
+                      "setTimeout(() => {}, 700);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Berat setelah indikator putus ditolak",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u4}}\",\n  \"reader\": \"{{capture_reader}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Wait 2.5 s: the indicator needs time to settle or to resume.",
+                      "setTimeout(() => {}, 2500);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "const body = pm.response.json();",
+                      "pm.test('pesan: terputus', () => pm.expect(body.message).to.include('terputus'));",
+                      "pm.test('lane FAULT', () => pm.expect(body.data.lane_phase).to.equal('FAULT'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Indikator: 0 kg",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{indicator_url}}/set?kg=0&settle=0",
+                  "host": ["{{indicator_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "kg",
+                      "value": "0"
+                    },
+                    {
+                      "key": "settle",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "description": "Simulator indikator (npm run indicator:sim -w @awb/site-api -- 4108 4118)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator indikator jalan', () => pm.response.to.have.status(200));",
+                      "// The indicator sends a frame every 250 ms: give the API a fresh one before the next tap.",
+                      "setTimeout(() => {}, 700);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Manajer reject CCTV",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_manager}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/manager/registrations/{{reg_id_u4}}/cctv-override",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "manager", "registrations", "{{reg_id_u4}}", "cctv-override"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": \"reject\",\n  \"notes\": \"reject (tes Postman)\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "B4 Over tare saat timbang keluar",
+          "description": "Tara di luar batas truk (setup.sql: 4000-6000 kg) tidak disimpan di kiosk; petugas menyelesaikan di konsol dengan alasan.",
+          "item": [
+            {
+              "name": "Registrasi masuk (FAME)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/registrations",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "registrations"]
+                },
+                "description": "Nomor kartu dan tiket antrean dibuat acak setiap kali dikirim, jadi tidak bentrok dengan truk lain.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"cardNumber\": \"{{card_u5}}\",\n  \"queueTicketNumber\": \"{{ticket_u5}}\",\n  \"driverPhoto\": \"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCeiiivkD6o/9k=\",\n  \"weighingType\": \"2X\",\n  \"plateNumber\": \"{{plate_number}}\",\n  \"transporterCode\": \"{{transporter_code}}\",\n  \"licenseNumber\": \"{{license_number}}\",\n  \"driverName\": \"{{driver_name}}\",\n  \"destinationCode\": \"{{destination_code}}\",\n  \"hasOtherPartyWeight\": false,\n  \"dos\": [\n    {\n      \"transactionCode\": \"LSK\",\n      \"doNumber\": \"PM-DO-FAME\"\n    }\n  ],\n  \"qualities\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const save = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) pm.environment.set(k, v); };",
+                      "save('card_u5', '99' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'));",
+                      "save('ticket_u5', 'PM-' + Date.now().toString().slice(-7));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "const body = pm.response.json();",
+                      "const save = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) pm.environment.set(k, v); };",
+                      "save('reg_id_u5', body.data.id);",
+                      "save('reg_no_u5', body.data.number);",
+                      "console.log('FAME: ' + body.data.number + ', kartu ' + pm.variables.get('card_u5'));",
+                      "pm.sendRequest({ url: pm.variables.get('base_url') + '/api/manager/registrations/' + pm.variables.get('reg_id_u5'), header: { Authorization: 'Bearer ' + pm.variables.get('token_manager'), Accept: 'application/json' } }, (err, res) => {",
+                      "  const data = res.json().data;",
+                      "  const current = data.timeline.find((s) => s.is_current);",
+                      "  const stage = current ? current.stage_code : data.header.regist_status;",
+                      "  pm.test('tahap sekarang wb_in', () => pm.expect(stage).to.equal('wb_in'));",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Kamera: area kosong",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{cctv_sim_url}}/set?people=0&jerrycans=0&trucks=1&offline=0",
+                  "host": ["{{cctv_sim_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "people",
+                      "value": "0"
+                    },
+                    {
+                      "key": "jerrycans",
+                      "value": "0"
+                    },
+                    {
+                      "key": "trucks",
+                      "value": "1"
+                    },
+                    {
+                      "key": "offline",
+                      "value": "0"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator kamera jalan', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Indikator: 0 kg (timbangan kosong)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{indicator_url}}/set?kg=0&settle=0",
+                  "host": ["{{indicator_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "kg",
+                      "value": "0"
+                    },
+                    {
+                      "key": "settle",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "description": "Simulator indikator (npm run indicator:sim -w @awb/site-api -- 4108 4118)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator indikator jalan', () => pm.response.to.have.status(200));",
+                      "// The indicator sends a frame every 250 ms: give the API a fresh one before the next tap.",
+                      "setTimeout(() => {}, 700);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap palang masuk sisi A",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u5}}\",\n  \"reader\": \"{{entry_reader_a}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('palang dibuka', () => pm.expect(body.outcome).to.equal('opened'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap reader data (kiosk)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u5}}\",\n  \"reader\": \"{{data_reader}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('data truk tampil', () => pm.expect(body.data.lane_phase).to.equal('TAP1_VERIFIED'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Indikator: 9000 kg",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{indicator_url}}/set?kg=9000&settle=0",
+                  "host": ["{{indicator_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "kg",
+                      "value": "9000"
+                    },
+                    {
+                      "key": "settle",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "description": "Simulator indikator (npm run indicator:sim -w @awb/site-api -- 4108 4118)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator indikator jalan', () => pm.response.to.have.status(200));",
+                      "// The indicator sends a frame every 250 ms: give the API a fresh one before the next tap.",
+                      "setTimeout(() => {}, 700);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap reader timbang",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u5}}\",\n  \"reader\": \"{{capture_reader}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Wait 2.5 s: the indicator needs time to settle or to resume.",
+                      "setTimeout(() => {}, 2500);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('berat tersimpan, palang keluar dibuka', () => pm.expect(body.data.lane_phase).to.equal('EXIT_AUTHORIZED'));",
+                      "pm.test('nomor timbang', () => pm.expect(body.data.weighing_number).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Indikator: 0 kg (truk turun dari timbangan)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{indicator_url}}/set?kg=0&settle=0",
+                  "host": ["{{indicator_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "kg",
+                      "value": "0"
+                    },
+                    {
+                      "key": "settle",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "description": "Simulator indikator (npm run indicator:sim -w @awb/site-api -- 4108 4118)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator indikator jalan', () => pm.response.to.have.status(200));",
+                      "// The indicator sends a frame every 250 ms: give the API a fresh one before the next tap.",
+                      "setTimeout(() => {}, 700);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap palang masuk sisi B",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u5}}\",\n  \"reader\": \"{{entry_reader_b}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('palang dibuka', () => pm.expect(body.outcome).to.equal('opened'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap reader data (kiosk)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u5}}\",\n  \"reader\": \"{{data_reader}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('data truk tampil', () => pm.expect(body.data.lane_phase).to.equal('TAP1_VERIFIED'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Indikator: 30000 kg",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{indicator_url}}/set?kg=30000&settle=0",
+                  "host": ["{{indicator_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "kg",
+                      "value": "30000"
+                    },
+                    {
+                      "key": "settle",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "description": "Simulator indikator (npm run indicator:sim -w @awb/site-api -- 4108 4118)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator indikator jalan', () => pm.response.to.have.status(200));",
+                      "// The indicator sends a frame every 250 ms: give the API a fresh one before the next tap.",
+                      "setTimeout(() => {}, 700);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Timbang keluar over tare ditolak",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u5}}\",\n  \"reader\": \"{{capture_reader}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Wait 2.5 s: the indicator needs time to settle or to resume.",
+                      "setTimeout(() => {}, 2500);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "const body = pm.response.json();",
+                      "pm.test('pesan: over tare', () => pm.expect(body.message).to.include('over tare'));",
+                      "pm.test('lane FAULT', () => pm.expect(body.data.lane_phase).to.equal('FAULT'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Indikator: 0 kg",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{indicator_url}}/set?kg=0&settle=0",
+                  "host": ["{{indicator_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "kg",
+                      "value": "0"
+                    },
+                    {
+                      "key": "settle",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "description": "Simulator indikator (npm run indicator:sim -w @awb/site-api -- 4108 4118)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator indikator jalan', () => pm.response.to.have.status(200));",
+                      "// The indicator sends a frame every 250 ms: give the API a fresh one before the next tap.",
+                      "setTimeout(() => {}, 700);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "CCTV force-validate (WB OUT)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/cctv/session/force-validate/{{reg_id_u5}}",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "cctv", "session", "force-validate", "{{reg_id_u5}}"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"gate_type\": \"OUT\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Petugas menimbang di konsol",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/weighbridge/{{reg_id_u5}}/second",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "weighbridge", "{{reg_id_u5}}", "second"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"weightKg\": \"30000\",\n  \"manualReason\": \"Over tare di kiosk (tes Postman)\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('tersimpan sebagai over tare', () => pm.expect(body.data.isOverTare).to.equal(true));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Registrasi keluar",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/registrations/{{reg_id_u5}}/exit",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "registrations", "{{reg_id_u5}}", "exit"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "B5 CCTV gagal: timbangan ditahan sampai manajer memutuskan",
+          "description": "Butuh simulator kamera. Berat disimpan, lane CCTV_HOLD: truk lain tidak bisa masuk sampai manajer approve.",
+          "item": [
+            {
+              "name": "Registrasi truk 1",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/registrations",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "registrations"]
+                },
+                "description": "Nomor kartu dan tiket antrean dibuat acak setiap kali dikirim, jadi tidak bentrok dengan truk lain.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"cardNumber\": \"{{card_u6}}\",\n  \"queueTicketNumber\": \"{{ticket_u6}}\",\n  \"driverPhoto\": \"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCeiiivkD6o/9k=\",\n  \"weighingType\": \"2X\",\n  \"plateNumber\": \"{{plate_number}}\",\n  \"transporterCode\": \"{{transporter_code}}\",\n  \"licenseNumber\": \"{{license_number}}\",\n  \"driverName\": \"{{driver_name}}\",\n  \"destinationCode\": \"{{destination_code}}\",\n  \"hasOtherPartyWeight\": false,\n  \"dos\": [\n    {\n      \"transactionCode\": \"LSK\",\n      \"doNumber\": \"PM-DO-FAME\"\n    }\n  ],\n  \"qualities\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const save = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) pm.environment.set(k, v); };",
+                      "save('card_u6', '99' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'));",
+                      "save('ticket_u6', 'PM-' + Date.now().toString().slice(-7));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "const body = pm.response.json();",
+                      "const save = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) pm.environment.set(k, v); };",
+                      "save('reg_id_u6', body.data.id);",
+                      "save('reg_no_u6', body.data.number);",
+                      "console.log('FAME: ' + body.data.number + ', kartu ' + pm.variables.get('card_u6'));",
+                      "pm.sendRequest({ url: pm.variables.get('base_url') + '/api/manager/registrations/' + pm.variables.get('reg_id_u6'), header: { Authorization: 'Bearer ' + pm.variables.get('token_manager'), Accept: 'application/json' } }, (err, res) => {",
+                      "  const data = res.json().data;",
+                      "  const current = data.timeline.find((s) => s.is_current);",
+                      "  const stage = current ? current.stage_code : data.header.regist_status;",
+                      "  pm.test('tahap sekarang wb_in', () => pm.expect(stage).to.equal('wb_in'));",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Registrasi truk 2",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/registrations",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "registrations"]
+                },
+                "description": "Nomor kartu dan tiket antrean dibuat acak setiap kali dikirim, jadi tidak bentrok dengan truk lain.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"cardNumber\": \"{{card_u7}}\",\n  \"queueTicketNumber\": \"{{ticket_u7}}\",\n  \"driverPhoto\": \"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCeiiivkD6o/9k=\",\n  \"weighingType\": \"2X\",\n  \"plateNumber\": \"{{plate_number}}\",\n  \"transporterCode\": \"{{transporter_code}}\",\n  \"licenseNumber\": \"{{license_number}}\",\n  \"driverName\": \"{{driver_name}}\",\n  \"destinationCode\": \"{{destination_code}}\",\n  \"hasOtherPartyWeight\": false,\n  \"dos\": [\n    {\n      \"transactionCode\": \"LSK\",\n      \"doNumber\": \"PM-DO-FAME\"\n    }\n  ],\n  \"qualities\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const save = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) pm.environment.set(k, v); };",
+                      "save('card_u7', '99' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'));",
+                      "save('ticket_u7', 'PM-' + Date.now().toString().slice(-7));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "const body = pm.response.json();",
+                      "const save = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) pm.environment.set(k, v); };",
+                      "save('reg_id_u7', body.data.id);",
+                      "save('reg_no_u7', body.data.number);",
+                      "console.log('FAME: ' + body.data.number + ', kartu ' + pm.variables.get('card_u7'));",
+                      "pm.sendRequest({ url: pm.variables.get('base_url') + '/api/manager/registrations/' + pm.variables.get('reg_id_u7'), header: { Authorization: 'Bearer ' + pm.variables.get('token_manager'), Accept: 'application/json' } }, (err, res) => {",
+                      "  const data = res.json().data;",
+                      "  const current = data.timeline.find((s) => s.is_current);",
+                      "  const stage = current ? current.stage_code : data.header.regist_status;",
+                      "  pm.test('tahap sekarang wb_in', () => pm.expect(stage).to.equal('wb_in'));",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Kamera: area kosong",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{cctv_sim_url}}/set?people=0&jerrycans=0&trucks=1&offline=0",
+                  "host": ["{{cctv_sim_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "people",
+                      "value": "0"
+                    },
+                    {
+                      "key": "jerrycans",
+                      "value": "0"
+                    },
+                    {
+                      "key": "trucks",
+                      "value": "1"
+                    },
+                    {
+                      "key": "offline",
+                      "value": "0"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator kamera jalan', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Indikator: 0 kg (timbangan kosong)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{indicator_url}}/set?kg=0&settle=0",
+                  "host": ["{{indicator_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "kg",
+                      "value": "0"
+                    },
+                    {
+                      "key": "settle",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "description": "Simulator indikator (npm run indicator:sim -w @awb/site-api -- 4108 4118)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator indikator jalan', () => pm.response.to.have.status(200));",
+                      "// The indicator sends a frame every 250 ms: give the API a fresh one before the next tap.",
+                      "setTimeout(() => {}, 700);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap palang masuk sisi A",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u6}}\",\n  \"reader\": \"{{entry_reader_a}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('palang dibuka', () => pm.expect(body.outcome).to.equal('opened'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap reader data (kiosk)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u6}}\",\n  \"reader\": \"{{data_reader}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('data truk tampil', () => pm.expect(body.data.lane_phase).to.equal('TAP1_VERIFIED'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Kamera: 1 orang di timbangan",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{cctv_sim_url}}/set?people=1&jerrycans=0&trucks=1&offline=0",
+                  "host": ["{{cctv_sim_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "people",
+                      "value": "1"
+                    },
+                    {
+                      "key": "jerrycans",
+                      "value": "0"
+                    },
+                    {
+                      "key": "trucks",
+                      "value": "1"
+                    },
+                    {
+                      "key": "offline",
+                      "value": "0"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator kamera jalan', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Indikator: 5000 kg",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{indicator_url}}/set?kg=5000&settle=0",
+                  "host": ["{{indicator_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "kg",
+                      "value": "5000"
+                    },
+                    {
+                      "key": "settle",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "description": "Simulator indikator (npm run indicator:sim -w @awb/site-api -- 4108 4118)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator indikator jalan', () => pm.response.to.have.status(200));",
+                      "// The indicator sends a frame every 250 ms: give the API a fresh one before the next tap.",
+                      "setTimeout(() => {}, 700);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap reader timbang: CCTV gagal",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u6}}\",\n  \"reader\": \"{{capture_reader}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Wait 2.5 s: the indicator needs time to settle or to resume.",
+                      "setTimeout(() => {}, 2500);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "const body = pm.response.json();",
+                      "pm.test('pesan: CCTV', () => pm.expect(body.message).to.include('CCTV'));",
+                      "pm.test('lane FAULT', () => pm.expect(body.data.lane_phase).to.equal('FAULT'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap lagi: masih ditahan",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u6}}\",\n  \"reader\": \"{{capture_reader}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "const body = pm.response.json();",
+                      "pm.test('pesan: tunggu keputusan manajer', () => pm.expect(body.message).to.include('tunggu keputusan manajer'));",
+                      "pm.test('lane FAULT', () => pm.expect(body.data.lane_phase).to.equal('FAULT'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Kamera: area kosong",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{cctv_sim_url}}/set?people=0&jerrycans=0&trucks=1&offline=0",
+                  "host": ["{{cctv_sim_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "people",
+                      "value": "0"
+                    },
+                    {
+                      "key": "jerrycans",
+                      "value": "0"
+                    },
+                    {
+                      "key": "trucks",
+                      "value": "1"
+                    },
+                    {
+                      "key": "offline",
+                      "value": "0"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator kamera jalan', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Indikator: 0 kg (truk 1 turun)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{indicator_url}}/set?kg=0&settle=0",
+                  "host": ["{{indicator_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "kg",
+                      "value": "0"
+                    },
+                    {
+                      "key": "settle",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "description": "Simulator indikator (npm run indicator:sim -w @awb/site-api -- 4108 4118)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator indikator jalan', () => pm.response.to.have.status(200));",
+                      "// The indicator sends a frame every 250 ms: give the API a fresh one before the next tap.",
+                      "setTimeout(() => {}, 700);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Truk 2: tap palang masuk saat timbangan ditahan ditolak",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u7}}\",\n  \"reader\": \"{{entry_reader_a}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "const body = pm.response.json();",
+                      "pm.test('pesan: sedang dipakai', () => pm.expect(body.message).to.include('sedang dipakai'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Manajer approve CCTV",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_manager}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/manager/registrations/{{reg_id_u6}}/cctv-override",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "manager", "registrations", "{{reg_id_u6}}", "cctv-override"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": \"approve\",\n  \"notes\": \"approve (tes Postman)\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tahap truk: wb_out",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_manager}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/manager/registrations/{{reg_id_u6}}",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "manager", "registrations", "{{reg_id_u6}}"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "const current = body.data.timeline.find((s) => s.is_current);",
+                      "const stage = current ? current.stage_code : body.data.header.regist_status;",
+                      "pm.test('tahap wb_out', () => pm.expect(stage).to.equal('wb_out'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap palang masuk sisi A",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u7}}\",\n  \"reader\": \"{{entry_reader_a}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('palang dibuka', () => pm.expect(body.outcome).to.equal('opened'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap reader data (kiosk)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u7}}\",\n  \"reader\": \"{{data_reader}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('data truk tampil', () => pm.expect(body.data.lane_phase).to.equal('TAP1_VERIFIED'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Indikator: 5000 kg",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{indicator_url}}/set?kg=5000&settle=0",
+                  "host": ["{{indicator_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "kg",
+                      "value": "5000"
+                    },
+                    {
+                      "key": "settle",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "description": "Simulator indikator (npm run indicator:sim -w @awb/site-api -- 4108 4118)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator indikator jalan', () => pm.response.to.have.status(200));",
+                      "// The indicator sends a frame every 250 ms: give the API a fresh one before the next tap.",
+                      "setTimeout(() => {}, 700);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap reader timbang",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u7}}\",\n  \"reader\": \"{{capture_reader}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Wait 2.5 s: the indicator needs time to settle or to resume.",
+                      "setTimeout(() => {}, 2500);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('berat tersimpan, palang keluar dibuka', () => pm.expect(body.data.lane_phase).to.equal('EXIT_AUTHORIZED'));",
+                      "pm.test('nomor timbang', () => pm.expect(body.data.weighing_number).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Indikator: 0 kg (truk 2 turun)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{indicator_url}}/set?kg=0&settle=0",
+                  "host": ["{{indicator_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "kg",
+                      "value": "0"
+                    },
+                    {
+                      "key": "settle",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "description": "Simulator indikator (npm run indicator:sim -w @awb/site-api -- 4108 4118)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator indikator jalan', () => pm.response.to.have.status(200));",
+                      "// The indicator sends a frame every 250 ms: give the API a fresh one before the next tap.",
+                      "setTimeout(() => {}, 700);"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "B6 Supir diblokir ditolak di palang masuk",
+          "description": "Jalankan setelah B5 (CCTV gagal menandai supir). Registrasi dibuat sebelum SIM diblokir; palang masuk memeriksa lagi.",
+          "item": [
+            {
+              "name": "Registrasi masuk (FAME)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/registrations",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "registrations"]
+                },
+                "description": "Nomor kartu dan tiket antrean dibuat acak setiap kali dikirim, jadi tidak bentrok dengan truk lain.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"cardNumber\": \"{{card_u8}}\",\n  \"queueTicketNumber\": \"{{ticket_u8}}\",\n  \"driverPhoto\": \"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCeiiivkD6o/9k=\",\n  \"weighingType\": \"2X\",\n  \"plateNumber\": \"{{plate_number}}\",\n  \"transporterCode\": \"{{transporter_code}}\",\n  \"licenseNumber\": \"{{license_number}}\",\n  \"driverName\": \"{{driver_name}}\",\n  \"destinationCode\": \"{{destination_code}}\",\n  \"hasOtherPartyWeight\": false,\n  \"dos\": [\n    {\n      \"transactionCode\": \"LSK\",\n      \"doNumber\": \"PM-DO-FAME\"\n    }\n  ],\n  \"qualities\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const save = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) pm.environment.set(k, v); };",
+                      "save('card_u8', '99' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'));",
+                      "save('ticket_u8', 'PM-' + Date.now().toString().slice(-7));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "const body = pm.response.json();",
+                      "const save = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) pm.environment.set(k, v); };",
+                      "save('reg_id_u8', body.data.id);",
+                      "save('reg_no_u8', body.data.number);",
+                      "console.log('FAME: ' + body.data.number + ', kartu ' + pm.variables.get('card_u8'));",
+                      "pm.sendRequest({ url: pm.variables.get('base_url') + '/api/manager/registrations/' + pm.variables.get('reg_id_u8'), header: { Authorization: 'Bearer ' + pm.variables.get('token_manager'), Accept: 'application/json' } }, (err, res) => {",
+                      "  const data = res.json().data;",
+                      "  const current = data.timeline.find((s) => s.is_current);",
+                      "  const stage = current ? current.stage_code : data.header.regist_status;",
+                      "  pm.test('tahap sekarang wb_in', () => pm.expect(stage).to.equal('wb_in'));",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Daftar supir ditandai",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_manager}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/manager/driver-blacklist?status=flagged&search={{license_number}}",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "manager", "driver-blacklist"],
+                  "query": [
+                    {
+                      "key": "status",
+                      "value": "flagged"
+                    },
+                    {
+                      "key": "search",
+                      "value": "{{license_number}}"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('ada pelanggaran (jalankan B5 dulu)', () => pm.expect(body.data.length).to.be.above(0));",
+                      "if (body.data[0]) { pm.collectionVariables.set('infraction_id', String(body.data[0].id)); if (pm.environment.name) pm.environment.set('infraction_id', String(body.data[0].id)); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Blokir supir",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_manager}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/manager/driver-blacklist/{{infraction_id}}/blacklist",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "manager", "driver-blacklist", "{{infraction_id}}", "blacklist"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"remarks\": \"Tes Postman timbang tanpa operator\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Indikator: 0 kg (timbangan kosong)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{indicator_url}}/set?kg=0&settle=0",
+                  "host": ["{{indicator_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "kg",
+                      "value": "0"
+                    },
+                    {
+                      "key": "settle",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "description": "Simulator indikator (npm run indicator:sim -w @awb/site-api -- 4108 4118)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator indikator jalan', () => pm.response.to.have.status(200));",
+                      "// The indicator sends a frame every 250 ms: give the API a fresh one before the next tap.",
+                      "setTimeout(() => {}, 700);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap palang masuk sisi A",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u8}}\",\n  \"reader\": \"{{entry_reader_a}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "const body = pm.response.json();",
+                      "pm.test('pesan: diblokir', () => pm.expect(body.message).to.include('diblokir'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Buka blokir",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_manager}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/manager/driver-blacklist/{{infraction_id}}/unblacklist",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "manager", "driver-blacklist", "{{infraction_id}}", "unblacklist"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap palang masuk sisi A",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u8}}\",\n  \"reader\": \"{{entry_reader_a}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('palang dibuka', () => pm.expect(body.outcome).to.equal('opened'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap reader data (kiosk)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u8}}\",\n  \"reader\": \"{{data_reader}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('data truk tampil', () => pm.expect(body.data.lane_phase).to.equal('TAP1_VERIFIED'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Indikator: 5000 kg",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{indicator_url}}/set?kg=5000&settle=0",
+                  "host": ["{{indicator_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "kg",
+                      "value": "5000"
+                    },
+                    {
+                      "key": "settle",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "description": "Simulator indikator (npm run indicator:sim -w @awb/site-api -- 4108 4118)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator indikator jalan', () => pm.response.to.have.status(200));",
+                      "// The indicator sends a frame every 250 ms: give the API a fresh one before the next tap.",
+                      "setTimeout(() => {}, 700);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tap reader timbang",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/gate/tap",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "gate", "tap"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"card_no\": \"{{card_u8}}\",\n  \"reader\": \"{{capture_reader}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Wait 2.5 s: the indicator needs time to settle or to resume.",
+                      "setTimeout(() => {}, 2500);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('berat tersimpan, palang keluar dibuka', () => pm.expect(body.data.lane_phase).to.equal('EXIT_AUTHORIZED'));",
+                      "pm.test('nomor timbang', () => pm.expect(body.data.weighing_number).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Indikator: 0 kg (truk turun)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{indicator_url}}/set?kg=0&settle=0",
+                  "host": ["{{indicator_url}}"],
+                  "path": ["set"],
+                  "query": [
+                    {
+                      "key": "kg",
+                      "value": "0"
+                    },
+                    {
+                      "key": "settle",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "description": "Simulator indikator (npm run indicator:sim -w @awb/site-api -- 4108 4118)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('simulator indikator jalan', () => pm.response.to.have.status(200));",
+                      "// The indicator sends a frame every 250 ms: give the API a fresh one before the next tap.",
+                      "setTimeout(() => {}, 700);"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:4000"
+    },
+    {
+      "key": "cctv_sim_url",
+      "value": "http://127.0.0.1:8765"
+    },
+    {
+      "key": "origin",
+      "value": "http://localhost:5174"
+    },
+    {
+      "key": "console_username",
+      "value": "admin"
+    },
+    {
+      "key": "console_password",
+      "value": "password123"
+    },
+    {
+      "key": "tcs_password",
+      "value": "password123"
+    },
+    {
+      "key": "plate_number",
+      "value": "A 8264 NA"
+    },
+    {
+      "key": "license_number",
+      "value": "TEST000000001"
+    },
+    {
+      "key": "driver_name",
+      "value": "SUPIR TEST"
+    },
+    {
+      "key": "transporter_code",
+      "value": "APL"
+    },
+    {
+      "key": "destination_code",
+      "value": "REF"
+    },
+    {
+      "key": "indicator_url",
+      "value": "http://127.0.0.1:4118"
+    },
+    {
+      "key": "entry_reader_a",
+      "value": "1"
+    },
+    {
+      "key": "entry_reader_b",
+      "value": "4"
+    },
+    {
+      "key": "data_reader",
+      "value": "2"
+    },
+    {
+      "key": "capture_reader",
+      "value": "3"
+    },
+    {
+      "key": "token_manager",
+      "value": ""
+    },
+    {
+      "key": "infraction_id",
+      "value": ""
+    },
+    {
+      "key": "reg_id_n1",
+      "value": ""
+    },
+    {
+      "key": "reg_no_n1",
+      "value": ""
+    },
+    {
+      "key": "card_n1",
+      "value": ""
+    },
+    {
+      "key": "ticket_n1",
+      "value": ""
+    },
+    {
+      "key": "reg_id_u1",
+      "value": ""
+    },
+    {
+      "key": "reg_no_u1",
+      "value": ""
+    },
+    {
+      "key": "card_u1",
+      "value": ""
+    },
+    {
+      "key": "ticket_u1",
+      "value": ""
+    },
+    {
+      "key": "reg_id_u2",
+      "value": ""
+    },
+    {
+      "key": "reg_no_u2",
+      "value": ""
+    },
+    {
+      "key": "card_u2",
+      "value": ""
+    },
+    {
+      "key": "ticket_u2",
+      "value": ""
+    },
+    {
+      "key": "reg_id_u3",
+      "value": ""
+    },
+    {
+      "key": "reg_no_u3",
+      "value": ""
+    },
+    {
+      "key": "card_u3",
+      "value": ""
+    },
+    {
+      "key": "ticket_u3",
+      "value": ""
+    },
+    {
+      "key": "reg_id_u4",
+      "value": ""
+    },
+    {
+      "key": "reg_no_u4",
+      "value": ""
+    },
+    {
+      "key": "card_u4",
+      "value": ""
+    },
+    {
+      "key": "ticket_u4",
+      "value": ""
+    },
+    {
+      "key": "reg_id_u5",
+      "value": ""
+    },
+    {
+      "key": "reg_no_u5",
+      "value": ""
+    },
+    {
+      "key": "card_u5",
+      "value": ""
+    },
+    {
+      "key": "ticket_u5",
+      "value": ""
+    },
+    {
+      "key": "reg_id_u6",
+      "value": ""
+    },
+    {
+      "key": "reg_no_u6",
+      "value": ""
+    },
+    {
+      "key": "card_u6",
+      "value": ""
+    },
+    {
+      "key": "ticket_u6",
+      "value": ""
+    },
+    {
+      "key": "reg_id_u7",
+      "value": ""
+    },
+    {
+      "key": "reg_no_u7",
+      "value": ""
+    },
+    {
+      "key": "card_u7",
+      "value": ""
+    },
+    {
+      "key": "ticket_u7",
+      "value": ""
+    },
+    {
+      "key": "reg_id_u8",
+      "value": ""
+    },
+    {
+      "key": "reg_no_u8",
+      "value": ""
+    },
+    {
+      "key": "card_u8",
+      "value": ""
+    },
+    {
+      "key": "ticket_u8",
+      "value": ""
+    }
+  ]
+}
