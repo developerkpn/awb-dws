@@ -1,5 +1,6 @@
 import { useWatch } from 'react-hook-form'
 import { registrationCreateInput } from '@awb/contracts'
+import { DETAIL_CARD } from '@/components/DetailPage'
 import { useRegistrationSettings } from '@/hooks/registration'
 import { Button } from '@/ui/Button'
 import { CheckCircle, Save } from '@/ui/icons'
@@ -135,10 +136,7 @@ export function SummaryPanel({ form, submitted, isSaving, onSave, onCancel }: Su
   const done = required.filter((row) => row.state === 'done').length
 
   return (
-    <aside
-      aria-label="Registration summary"
-      className="space-y-5 rounded-2xl border border-stone-200 bg-white p-5"
-    >
+    <aside aria-label="Registration summary" className={`space-y-5 p-5 ${DETAIL_CARD}`}>
       <div>
         <h2 className="text-base font-semibold text-stone-900">Summary</h2>
         <p className="mt-0.5 text-sm text-stone-500">

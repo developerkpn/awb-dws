@@ -1,5 +1,6 @@
 import {
   type TicketReprintReason,
+  type WeighbridgeReleaseData,
   type WeighingCancelled,
   type WeighingCorrection,
   type WeighingCorrectionData,
@@ -8,6 +9,7 @@ import {
   type WeighingFirstData,
   type WeighingForm,
   type WeighingQueueItem,
+  type WeighingQueueResult,
   type WeighingRecord,
   type WeighingSaved,
   type WeighingSecondData,
@@ -25,10 +27,13 @@ import type {
   WeighingFormRow,
   WeighingQueueFilter,
 } from '../../types/weighing'
-import { isUnmannedWeighbridge } from '../../config/controllers'
+import type { TruckOnWeighbridge } from '../../types/controller'
+import { isUnmannedWeighbridge, unmannedWeighbridges } from '../../config/controllers'
 import { env } from '../../config/env'
 import { serialByKey } from '../../lib/serial'
-import cctvService from '../cctv/cctv.service'
+import cctvService, { streamUrl as detectorStreamUrl } from '../cctv/cctv.service'
+import gateRepository from '../gate/gate.repository'
+import laneRepository from './lane.repository'
 import repository, { Decimal, ReprintReasonError, StageMovedError } from './weighbridge.repository'
 import { ticketText } from './weighbridge.ticket'
 import { parseStageFlags } from '../../lib/flow-helpers'
@@ -70,6 +75,82 @@ async function weighbridgeOrFail(pcIp: string) {
   return code
 }
 
+/** Only http(s) or same-site URLs without a login reach the browser; a camera's RTSP address never does. */
+function browserStreamUrl(value: string | null) {
+  const url = value?.trim()
+
+  if (!url) return null
+
+  if (url.startsWith('/') && !url.startsWith('//')) return url
+
+  try {
+    const parsed = new URL(url)
+
+    return ['http:', 'https:'].includes(parsed.protocol) && !parsed.username && !parsed.password
+      ? url
+      : null
+  } catch {
+    return null
+  }
+}
+
+/** One camera per barrier side, side A first: its own stream URL, else the CCTV detector's stream. */
+async function camerasOf(weighbridge: string | null) {
+  if (!weighbridge) return []
+
+  const rows = await repository.camerasOf(weighbridge)
+  const sides = [...new Set(rows.map((row) => row.wbSide ?? ''))]
+  const detector = env.CCTV_ENABLED === 'true'
+
+  return sides.map((side) => ({
+    side,
+    streamUrl:
+      rows
+        .filter((row) => row.wbSide === side)
+        .map(
+          (row) =>
+            browserStreamUrl(row.cctvStreamUrl) ??
+            (detector ? detectorStreamUrl(row.cctvStreamPort, side) : null),
+        )
+        .find(Boolean) ?? null,
+  }))
+}
+
+/** The truck holding each weighbridge: its lane session if unmanned, else its unreleased tap-in. */
+export async function trucksOnWeighbridges(): Promise<TruckOnWeighbridge[]> {
+  const [taps, lanes, unmanned] = await Promise.all([
+    gateRepository.findTrucksOnWeighbridges(),
+    laneRepository.holders(new Date()),
+    unmannedWeighbridges(),
+  ])
+
+  return [
+    ...taps.filter((truck) => !unmanned.has(truck.usage)),
+    ...lanes.filter((truck) => unmanned.has(truck.usage)),
+  ]
+}
+
+/** The truck that holds a weighbridge now. */
+async function truckOn(weighbridge: string | null) {
+  if (!weighbridge) return null
+
+  return (await trucksOnWeighbridges()).find((truck) => truck.usage === weighbridge) ?? null
+}
+
+/** A weight belongs to the truck on the scale: refused while another truck holds this weighbridge. */
+async function scaleFreeOrFail(weighbridge: string, registrationId: string) {
+  // An unmanned weighbridge is held by its lane session instead.
+  if (await isUnmannedWeighbridge(weighbridge)) return
+
+  const truck = await truckOn(weighbridge)
+
+  if (truck && truck.registrationId !== registrationId)
+    throw new CustomError(
+      `${weighbridge} has ${truck.plateNumber} (${truck.registrationNumber}) on it. Weigh that truck first, or release ${weighbridge} on the Weighbridge page.`,
+      409,
+    )
+}
+
 /** Outside the truck's min/max tare; a bound of 0 or none is not checked. */
 function isOutside(tare: Kg, range: { minKg: Kg | null; maxKg: Kg | null } | null) {
   if (!range) return false
@@ -90,14 +171,18 @@ function presentQueued(row: QueuedRegistration): WeighingQueueItem {
     registrationId: row.id,
     registrationNumber: row.number,
     cardNumber: row.cardNumber,
+    queueTicketNumber: row.queueTicketNumber,
     plateNumber: row.plateNumber,
     driverName: row.driverName,
+    transporterCode: row.transporterCode,
     transporterName: row.transporterName,
+    otherPartyNet: kg(row.otherPartyNet),
     registeredAt: row.registeredAt.toISOString(),
     step: STEP_OF_STAGE[row.stageCode] ?? 'FIRST',
     weighingNumber: row.weighing?.number ?? null,
     firstWeightKg: kg(row.weighing?.firstWeightKg),
     firstWeighedAt: iso(row.weighing?.firstWeighedAt),
+    firstWeighbridge: row.weighing?.firstWeighbridge || null,
     dos: row.dos,
   }
 }
@@ -420,8 +505,64 @@ function singleDoOrFail<T extends { number: string; dos: unknown[] }>(row: T) {
 }
 
 export default {
-  async queue(filter: WeighingQueueFilter) {
-    return (await repository.queue(filter)).map(presentQueued)
+  async queue(filter: WeighingQueueFilter, pcIp: string): Promise<WeighingQueueResult> {
+    const [{ items, total, groups }, weighbridge] = await Promise.all([
+      repository.queue(filter),
+      weighbridgeOfPc(pcIp),
+    ])
+
+    const truck = await truckOn(weighbridge)
+
+    const counts: WeighingQueueResult['counts'] = {
+      FIRST: 0,
+      SECOND: 0,
+    }
+
+    for (const group of groups) {
+      const step = STEP_OF_STAGE[group.stageCode]
+
+      if (step) counts[step] += group._count._all
+    }
+
+    return {
+      items: items.map(presentQueued),
+      total,
+      counts,
+      weighbridge,
+      onScale: truck && {
+        registrationId: truck.registrationId,
+        registrationNumber: truck.registrationNumber,
+        plateNumber: truck.plateNumber,
+        step: STEP_OF_STAGE[truck.stageCode] ?? null,
+        tappedAt: truck.tappedAt.toISOString(),
+        lanePhase: truck.lanePhase,
+      },
+      pcIp,
+    }
+  },
+  /** Frees this PC's weighbridge from a truck that tapped in but leaves without a weight. */
+  async release(input: WeighbridgeReleaseData, pcIp: string, releasedBy: string) {
+    const weighbridge = await weighbridgeOrFail(pcIp)
+    const truck = await truckOn(weighbridge)
+
+    if (!truck || truck.registrationId !== input.registrationId)
+      throw new CustomError(
+        `${weighbridge} is no longer held by that truck; reload the page to see who is on it`,
+        409,
+      )
+
+    if (!truck.tapId)
+      throw new CustomError(`${weighbridge} weighs unmanned; its lane frees itself`, 409)
+
+    const { count } = await gateRepository.releaseTap(truck.tapId, releasedBy, input.reason)
+
+    if (!count) throw new CustomError(`${weighbridge} was released at the same moment`, 409)
+
+    return {
+      weighbridge,
+      registrationNumber: truck.registrationNumber,
+      plateNumber: truck.plateNumber,
+    }
   },
   /** Preview: the copy number shown is the one the next print most likely gets. */
   async ticket(registrationId: string, operatorId: string) {
@@ -544,11 +685,14 @@ export default {
       weighbridgeOfPc(pcIp),
     ])
 
+    const cameras = await camerasOf(weighbridge)
+
     const weighing = row.weighing
 
     return {
       registrationId: row.id,
       registrationNumber: row.number,
+      hasDriverPhoto: row.photos.some((photo) => photo.kind === 'DRIVER'),
       cardNumber: row.cardNumber,
       registeredAt: row.registeredAt.toISOString(),
       weighingType: row.weighingType as WeighingType,
@@ -604,6 +748,7 @@ export default {
       weighbridge,
       isUnmannedLane: await isUnmannedWeighbridge(weighbridge),
       pcIp,
+      cameras,
       tareHistory,
       dos: row.dos.map((line): WeighingDoLine => {
         const deduction = deductionsOf(line)
@@ -663,6 +808,8 @@ export default {
 
       const weighbridge = kioskLane ?? (await weighbridgeOrFail(pcIp))
       const manualReason = await manualReasonOrFail(weighbridge, data.manualReason, kioskLane)
+
+      await scaleFreeOrFail(weighbridge, row.id)
 
       singleDoOrFail(row)
 
@@ -733,6 +880,8 @@ export default {
 
       const weighbridge = kioskLane ?? (await weighbridgeOrFail(pcIp))
       const manualReason = await manualReasonOrFail(weighbridge, data.manualReason, kioskLane)
+
+      await scaleFreeOrFail(weighbridge, row.id)
 
       const errors: Record<string, string[]> = {}
       const fail = (field: string, message: string) => (errors[field] ??= []).push(message)

@@ -84,11 +84,17 @@ export async function loadControllers(): Promise<ControllerConfig[]> {
 }
 
 /** A weighbridge weighs unmanned when one of its controllers has a kiosk reader. */
-export async function isUnmannedWeighbridge(code: string | null) {
-  return (
-    Boolean(code) &&
-    (await loadControllers()).some((c) => c.usage === code && c.gate.kioskReader !== null)
+/** Weighbridges whose trucks weigh themselves: any of their controllers has a kiosk reader. */
+export async function unmannedWeighbridges() {
+  return new Set(
+    (await loadControllers()).flatMap((c) =>
+      c.usage && c.gate.kioskReader !== null ? [c.usage] : [],
+    ),
   )
+}
+
+export async function isUnmannedWeighbridge(code: string | null) {
+  return Boolean(code) && (await unmannedWeighbridges()).has(code as string)
 }
 
 /** WB IN enters at side A and leaves at side B; WB OUT goes the other way. */

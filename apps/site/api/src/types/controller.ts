@@ -84,3 +84,18 @@ export type BarrierSlot = {
   config: ControllerConfig
   autoClose: import('../devices/controller/barrier-auto-close').BarrierAutoClose | null
 }
+
+/** The truck a weighbridge is taken by, from its tap-in there. */
+export type TruckOnWeighbridge = {
+  /** Weighbridge code (controller usage), e.g. WB1. */
+  usage: string
+  /** The tap-in that holds a manned weighbridge; null for a lane session. */
+  tapId: string | null
+  tappedAt: Date
+  registrationId: string
+  registrationNumber: string
+  plateNumber: string
+  stageCode: string
+  /** The lane phase on an unmanned weighbridge; such a truck is not released by hand. */
+  lanePhase: string | null
+}

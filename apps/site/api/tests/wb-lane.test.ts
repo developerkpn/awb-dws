@@ -12,6 +12,7 @@ import { LineReader, parseIndicatorLine } from '../src/devices/indicator/indicat
 import { serialByKey } from '../src/lib/serial'
 import { gateHandlers } from '../src/modules/gate/gate.service'
 import laneService from '../src/modules/weighbridge/lane.service'
+import { trucksOnWeighbridges } from '../src/modules/weighbridge/weighbridge.service'
 import {
   createOperator,
   DRIVER_PHOTO,
@@ -37,6 +38,7 @@ const CARD_L = '7800000012'
 const CARD_M = '7800000013'
 const CARD_N = '7800000014'
 const CARD_O = '7800000015'
+const CARD_P = '7800000016'
 
 /**
  * supertest calls from 127.0.0.1; a tap without a reader is the entry barrier of the truck's side.
@@ -986,5 +988,31 @@ describe('unmanned weighbridge lane', () => {
         data: { gateConfig: null },
       })
     }
+  })
+
+  it('the truck on an unmanned weighbridge comes from its lane, not from the tap lock', async () => {
+    await prisma.wbLane.deleteMany({})
+
+    const truckP = await register(CARD_P)
+
+    expect((await entryTap(CARD_P)).status).toBe(200)
+
+    expect((await trucksOnWeighbridges()).filter((truck) => truck.usage === LANE)).toEqual([
+      expect.objectContaining({
+        registrationId: truckP,
+        tapId: null,
+        lanePhase: 'ENTRY_ALLOWED',
+      }),
+    ])
+
+    // A timed-out session no longer holds the weighbridge, even though its tap-in is not released.
+    await prisma.wbLane.update({
+      where: { lane: LANE },
+      data: {
+        expiresAt: new Date(Date.now() - 1_000),
+      },
+    })
+
+    expect((await trucksOnWeighbridges()).filter((truck) => truck.usage === LANE)).toEqual([])
   })
 })

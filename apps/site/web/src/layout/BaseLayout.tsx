@@ -3,12 +3,14 @@ import { useMediaQuery } from '@awb/ui'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { useAuth } from '@/hooks/auth'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { PageCanvasContext } from '@/hooks/usePageCanvas'
 import LoadingState from '@/components/LoadingState'
 import { Button } from '@/ui/Button'
 import { AlertTriangle } from '@/ui/icons'
 import { getErrorMessage } from '@/utils/errorHandler'
 import SideBar from '@/components/SideBar'
 import Topbar from '@/components/Navbar'
+import type { PageCanvas } from '@/types/layout'
 
 const PAGE_TITLES: Record<string, string> = {
   '/registrations/new': 'New registration',
@@ -40,6 +42,7 @@ export default function BaseLayout() {
 
   useEffect(() => setCollapsed(narrow), [narrow])
   const title = usePageTitle()
+  const [canvas, setCanvas] = useState<PageCanvas>('plain')
 
   useDocumentTitle(title)
 
@@ -70,11 +73,15 @@ export default function BaseLayout() {
           onToggle={() => setCollapsed((value) => !value)}
         />
 
-        <main className="mr-2 mb-2 flex-1 overflow-y-auto rounded-2xl border border-stone-200/80 bg-white p-4 shadow-xs sm:mr-4 sm:mb-4 sm:p-8">
+        <main
+          className={`mr-2 mb-2 flex-1 overflow-y-auto rounded-2xl border border-stone-200/80 p-4 shadow-xs sm:mr-4 sm:mb-4 sm:p-8 ${canvas === 'muted' ? 'bg-stone-100' : 'bg-white'}`}
+        >
           <div className="mx-auto max-w-[1440px] space-y-6">
-            <Suspense fallback={<LoadingState />}>
-              <Outlet />
-            </Suspense>
+            <PageCanvasContext value={setCanvas}>
+              <Suspense fallback={<LoadingState />}>
+                <Outlet />
+              </Suspense>
+            </PageCanvasContext>
           </div>
         </main>
       </div>

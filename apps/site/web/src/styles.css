@@ -87,6 +87,24 @@ textarea {
   --color-brand-100: #552b31;
   --color-brand-700: #ed9691;
   --color-brand-800: #ffb7b1;
+  --color-amber-50: #2c2415;
+  --color-amber-100: #3d3219;
+  --color-amber-200: #5c4a1f;
+  --color-amber-700: #f0c46c;
+  --color-amber-800: #f6d48c;
+  --color-amber-900: #fbe4b0;
+  --color-emerald-50: #142820;
+  --color-emerald-100: #1a392c;
+  --color-emerald-200: #23533d;
+  --color-emerald-700: #7fd6ab;
+  --color-emerald-800: #a0e2c0;
+  --color-emerald-900: #c4eed8;
+  --color-red-50: #331a1b;
+  --color-red-100: #4a2325;
+  --color-red-200: #6b2d2f;
+  --color-red-700: #f29b96;
+  --color-red-800: #f7b5b1;
+  --color-red-900: #fcd1ce;
 }
 [data-theme='dark'] [class~='bg-white'],
 [data-theme='dark'] [class~='bg-white/95'] {

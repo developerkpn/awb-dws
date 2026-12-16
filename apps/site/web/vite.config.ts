@@ -14,6 +14,7 @@ export default defineConfig({
     port: 5174,
     proxy: {
       '/api': process.env.SITE_API_URL ?? 'http://127.0.0.1:4000',
+      '/cctv-stream': process.env.SITE_API_URL ?? 'http://127.0.0.1:4000',
     },
   },
 })

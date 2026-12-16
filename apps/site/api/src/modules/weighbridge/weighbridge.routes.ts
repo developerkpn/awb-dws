@@ -7,6 +7,7 @@ import {
   weighingQueueQuery,
   weighingSecondInput,
   weighingTicketPrintInput,
+  weighbridgeReleaseInput,
 } from '@awb/contracts'
 import { clientIp } from '../../lib/client-ip'
 import { currentOperator, requireAuth } from '../../middlewares/auth'
@@ -17,7 +18,13 @@ const router = Router()
 router.use(requireAuth)
 
 router.get('/queue', async (req, res) => {
-  res.json(success(await service.queue(weighingQueueQuery.parse(req.query))))
+  res.json(success(await service.queue(weighingQueueQuery.parse(req.query), clientIp(req))))
+})
+
+router.post('/release', async (req, res) => {
+  const data = weighbridgeReleaseInput.parse(req.body)
+
+  res.json(success(await service.release(data, clientIp(req), currentOperator(req).username)))
 })
 
 router.get('/:registrationId', async (req, res) => {

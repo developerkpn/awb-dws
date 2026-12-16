@@ -13,6 +13,7 @@ import type {
 } from '../../types/controller'
 import type { LaneTapResult } from '../../types/lane'
 import { stageCodesForStation } from '../../lib/flow-helpers'
+import { serialByKey } from '../../lib/serial'
 
 const PRE_WB_USAGE = 'PRE_WB'
 
@@ -26,6 +27,9 @@ function isWbStage(stageCode: string, stageType: string): boolean {
 function tapInSide(stageCode: string): string {
   return stageCode.trim().toLowerCase() === 'wb_out' ? 'side_b' : 'side_a'
 }
+
+// Controllers are served by one API process (CONTROLLERS_ENABLED), so a queue in memory is enough.
+const oneAtATime = serialByKey()
 
 /** Of several matching rows on one board, the one whose gate_config.reader is the tapped reader. */
 function preferReader(rows: ControllerConfig[], reader: number | null) {
@@ -125,43 +129,79 @@ async function handleTap({
     return reply('rejected', message, context)
   }
 
+  const tapData = {
+    registrationId: registration.id,
+    flowCode: registration.flowCode,
+    stageCode,
+    cycleCount: registration.cycleCount,
+    retryCounter: registration.retryCounter,
+    cardNumber,
+    tapSource: source,
+  }
+
+  if (!wbStage) {
+    await repository.recordTap({
+      ...tapData,
+      tapType: 'STATION',
+      controllerUsage: null,
+    })
+
+    return reply('recorded', 'Station tap recorded.', {
+      ...context,
+      controller,
+    })
+  }
+
+  const weighbridge = controller.usage ?? ''
+
+  const openBarrier = async () => {
+    await repository.recordTap({
+      ...tapData,
+      tapType: 'IN',
+      controllerUsage: weighbridge,
+    })
+
+    const command = open(controller)
+
+    void cctvService.onWbTap(registration.id, stageCode, weighbridge, controller.id)
+
+    return reply('opened', `Tap recorded; barrier ${command}.`, {
+      ...context,
+      controller,
+      command,
+    })
+  }
+
   // An unmanned lane lets one truck onto the bridge at a time; a refused truck stays behind a closed barrier.
-  if (wbStage && (await isUnmannedWeighbridge(controller.usage))) {
-    const lane = await laneService.enter(controller.usage ?? '', cardNumber)
+  if (await isUnmannedWeighbridge(weighbridge)) {
+    const lane = await laneService.enter(weighbridge, cardNumber)
 
     if (!lane.ok)
       return reply('rejected', lane.message, {
         ...context,
         controller,
       })
+
+    return openBarrier()
   }
 
-  await repository.recordTap({
-    registrationId: registration.id,
-    flowCode: registration.flowCode,
-    stageCode,
-    tapType: wbStage ? 'IN' : 'STATION',
-    cycleCount: registration.cycleCount,
-    retryCounter: registration.retryCounter,
-    cardNumber,
-    tapSource: source,
-    controllerUsage: wbStage ? controller.usage : null,
-  })
+  // Taps on one weighbridge run one after another, so two trucks tapping at once cannot both get in.
+  return oneAtATime(weighbridge, async () => {
+    const onScale = (await repository.findTrucksOnWeighbridges()).find(
+      (truck) => truck.usage === weighbridge && truck.registrationId !== registration.id,
+    )
 
-  if (!wbStage)
-    return reply('recorded', 'Station tap recorded.', {
-      ...context,
-      controller,
-    })
+    if (onScale)
+      return reply(
+        'rejected',
+        `${weighbridge} is taken by ${onScale.plateNumber} (${onScale.registrationNumber}); tap again once it has been weighed.`,
+        {
+          ...context,
+          controller,
+        },
+      )
 
-  const command = open(controller)
-
-  void cctvService.onWbTap(registration.id, stageCode, controller.usage ?? '', controller.id)
-
-  return reply('opened', `Tap recorded; barrier ${command}.`, {
-    ...context,
-    controller,
-    command,
+    return openBarrier()
   })
 }
 

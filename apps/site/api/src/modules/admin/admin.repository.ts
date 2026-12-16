@@ -44,29 +44,4 @@ export default {
       orderBy: { sessionStartedAt: 'desc' },
     })
   },
-
-  findActiveWbRegistrations() {
-    return prisma.registration.findMany({
-      where: {
-        status: 'ACTIVE',
-        stageCode: {
-          in: ['wb_in', 'wb_out'],
-        },
-      },
-      include: {
-        flow: {
-          include: {
-            stages: {
-              orderBy: { stepOrder: 'asc' },
-            },
-          },
-        },
-        tapRecords: {
-          orderBy: { tappedAt: 'desc' },
-          take: 1,
-        },
-      },
-      orderBy: { updatedAt: 'desc' },
-    })
-  },
 }

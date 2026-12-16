@@ -104,7 +104,7 @@ describe('weighbridge', () => {
 
     expect(queue.status).toBe(200)
 
-    expect(queue.body.data).toEqual([
+    expect(queue.body.data.items).toEqual([
       expect.objectContaining({
         registrationNumber: number,
         step: 'FIRST',
@@ -119,6 +119,7 @@ describe('weighbridge', () => {
     expect(form.body.data).toMatchObject({
       step: 'FIRST',
       plateNumber: 'B 9005 SDC',
+      hasDriverPhoto: true,
       weighing: null,
       dos: [
         {
@@ -468,7 +469,7 @@ describe('weighbridge', () => {
 
     const queue = await agent.get(`/api/weighbridge/queue?search=${number}`)
 
-    expect(queue.body.data).toEqual([])
+    expect(queue.body.data.items).toEqual([])
     expect((await agent.get(`/api/weighbridge/${id}/ticket`)).status).toBe(409)
   })
 
@@ -621,9 +622,9 @@ describe('weighbridge', () => {
 
     const queue = (query: string) => agent.get(`/api/weighbridge/queue?search=${number}&${query}`)
 
-    expect((await queue(`from=${day(0)}&to=${day(0)}`)).body.data).toHaveLength(1)
-    expect((await queue(`from=${day(1)}`)).body.data).toHaveLength(0)
-    expect((await queue(`to=${day(-1)}`)).body.data).toHaveLength(0)
+    expect((await queue(`from=${day(0)}&to=${day(0)}`)).body.data.items).toHaveLength(1)
+    expect((await queue(`from=${day(1)}`)).body.data.items).toHaveLength(0)
+    expect((await queue(`to=${day(-1)}`)).body.data.items).toHaveLength(0)
     expect((await queue(`from=${day(1)}&to=${day(0)}`)).status).toBe(422)
 
     await post(id, 'first', {
@@ -712,12 +713,63 @@ describe('weighbridge', () => {
     }
   })
 
+  it('pages the queue, counts both steps with the same search and finds a truck by its DO', async () => {
+    const ticket = (n: number) => `QUE-${n}`
+
+    for (const n of [1, 2, 3]) {
+      const { id } = await register({
+        queueTicketNumber: ticket(n),
+      })
+
+      if (n === 3) await toWeighOut(id)
+    }
+
+    const queue = (query: string) => agent.get(`/api/weighbridge/queue?search=QUE-&${query}`)
+
+    const tickets = async (query: string) =>
+      (await queue(query)).body.data.items.map(
+        (row: { queueTicketNumber: string }) => row.queueTicketNumber,
+      )
+
+    const page = (await queue('step=FIRST&limit=1')).body.data
+
+    expect(page).toMatchObject({
+      total: 2,
+      counts: {
+        FIRST: 2,
+        SECOND: 1,
+      },
+      pcIp: '127.0.0.1',
+    })
+
+    expect(page.items).toEqual([
+      expect.objectContaining({
+        queueTicketNumber: ticket(1),
+        dos: [expect.objectContaining({ relationName: 'PT. SAWIT MAKMUR SEJAHTERA' })],
+      }),
+    ])
+
+    expect(await tickets('step=FIRST&limit=1&page=2')).toEqual([ticket(2)])
+    expect(await tickets('step=FIRST&sortDirection=desc')).toEqual([ticket(2), ticket(1)])
+    expect(await tickets('step=SECOND')).toEqual([ticket(3)])
+    expect((await agent.get('/api/weighbridge/queue?sortBy=status')).status).toBe(422)
+
+    const byDo = await agent.get('/api/weighbridge/queue?search=SK01II02-00139&step=SECOND')
+
+    expect(
+      byDo.body.data.items.map((row: { queueTicketNumber: string }) => row.queueTicketNumber),
+    ).toContain(ticket(3))
+  })
+
   it('takes the weighbridge from the PC by pc_ip and the report date from the time', async () => {
     const { id } = await register()
     const previous = env.SITE_WEIGHBRIDGES
 
     const formWeighbridge = async () =>
       (await agent.get(`/api/weighbridge/${id}`)).body.data.weighbridge
+
+    const queueWeighbridge = async () =>
+      (await agent.get('/api/weighbridge/queue?limit=1')).body.data.weighbridge
 
     const wbRow = (controllerIp: string, usage: string, pcIp: string) => ({
       controllerIp,
@@ -731,6 +783,7 @@ describe('weighbridge', () => {
 
     try {
       expect(await formWeighbridge()).toBeNull()
+      expect(await queueWeighbridge()).toBeNull()
 
       const unmapped = await post(id, 'first', {
         ...header,
@@ -752,6 +805,7 @@ describe('weighbridge', () => {
       })
 
       expect(await formWeighbridge()).toBe('WB2')
+      expect(await queueWeighbridge()).toBe('WB2')
 
       // Whatever the body says, the PC's weighbridge and today's report day are saved.
       const saved = await post(id, 'first', {
@@ -822,5 +876,161 @@ describe('weighbridge', () => {
 
     expect(res.status).toBe(422)
     expect(res.body.error).toMatch(/more than one DO/)
+  })
+
+  it('takes one truck at a time on a weighbridge, from its tap-in until its weight or a release', async () => {
+    await prisma.controller.deleteMany({})
+
+    await prisma.controller.createMany({
+      data: ['side_a', 'side_b'].map((wbSide) => ({
+        controllerIp: '127.0.0.1',
+        usage: 'WB1',
+        wbSide,
+        isWbController: true,
+        pcIp: '127.0.0.1',
+      })),
+    })
+
+    const tap = async (cardNo: string) =>
+      (await request(app).post('/api/gate/tap').send({ card_no: cardNo })).body
+
+    const onScale = async () => (await agent.get('/api/weighbridge/queue')).body.data.onScale
+
+    const release = (registrationId: string) =>
+      agent.post('/api/weighbridge/release').set('Origin', ORIGIN).send({
+        registrationId,
+        reason: 'Turned back before weighing',
+      })
+
+    const weighIn = (id: string) =>
+      post(id, 'first', {
+        ...header,
+        weightKg: '30000',
+      })
+
+    try {
+      const first = await register({ cardNumber: '8800000001' })
+      const second = await register({ cardNumber: '8800000002' })
+
+      expect((await tap('8800000001')).outcome).toBe('opened')
+
+      expect(await onScale()).toMatchObject({
+        registrationId: first.id,
+        registrationNumber: first.number,
+        step: 'FIRST',
+      })
+
+      expect(await tap('8800000002')).toMatchObject({
+        outcome: 'rejected',
+        message: expect.stringContaining(`WB1 is taken by B 9005 SDC (${first.number})`),
+      })
+
+      expect(
+        await prisma.tapRecord.count({
+          where: { registrationId: second.id },
+        }),
+      ).toBe(0)
+
+      expect((await weighIn(second.id)).status).toBe(409)
+
+      expect((await release(second.id)).status).toBe(409)
+      expect((await release(first.id)).status).toBe(200)
+      expect(await onScale()).toBeNull()
+
+      expect((await tap('8800000002')).outcome).toBe('opened')
+      expect((await tap('8800000001')).outcome).toBe('rejected')
+
+      // The saved weight moves the truck on, which frees the weighbridge; a new tap clears the release.
+      expect((await weighIn(second.id)).status).toBe(200)
+      expect((await tap('8800000001')).outcome).toBe('opened')
+
+      expect(
+        await prisma.tapRecord.findFirst({
+          where: { registrationId: first.id },
+        }),
+      ).toMatchObject({
+        controllerUsage: 'WB1',
+        releasedAt: null,
+      })
+
+      expect((await release(first.id)).status).toBe(200)
+
+      await register({ cardNumber: '8800000003' })
+      await register({ cardNumber: '8800000004' })
+
+      const both = await Promise.all([tap('8800000003'), tap('8800000004')])
+
+      expect(both.map((result) => result.outcome).sort()).toEqual(['opened', 'rejected'])
+    } finally {
+      await prisma.controller.deleteMany({})
+    }
+  })
+
+  it('shows the CCTV of this PC weighbridge, never a camera login', async () => {
+    await prisma.controller.deleteMany({})
+
+    const cctvEnabled = env.CCTV_ENABLED
+
+    const camera = (controllerIp: string, wbSide: string, cctvStreamUrl: string) => ({
+      controllerIp,
+      usage: 'WB1',
+      wbSide,
+      isWbController: true,
+      pcIp: '127.0.0.1',
+      cctvStreamUrl,
+    })
+
+    await prisma.controller.createMany({
+      data: [
+        camera('10.97.0.1', 'side_a', '/cctv-stream/9101/stream/side_a.mjpg'),
+        camera('10.97.0.2', 'side_b', 'rtsp://admin:secret@10.97.0.9/stream1'),
+      ],
+    })
+
+    const cameras = async (id: string) =>
+      (await agent.get(`/api/weighbridge/${id}`)).body.data.cameras
+
+    const sideB = (cctvStreamUrl: string) =>
+      prisma.controller.updateMany({
+        where: { wbSide: 'side_b' },
+        data: { cctvStreamUrl },
+      })
+
+    try {
+      const { id } = await register()
+
+      expect(await cameras(id)).toEqual([
+        {
+          side: 'side_a',
+          streamUrl: '/cctv-stream/9101/stream/side_a.mjpg',
+        },
+        {
+          side: 'side_b',
+          streamUrl: null,
+        },
+      ])
+
+      await sideB('http://viewer:secret@10.97.0.9/stream.mjpg')
+      expect((await cameras(id))[1].streamUrl).toBeNull()
+
+      await sideB('http://10.97.0.9:8081/stream/side_b.mjpg')
+      expect((await cameras(id))[1].streamUrl).toBe('http://10.97.0.9:8081/stream/side_b.mjpg')
+
+      // Without its own URL a side shows the CCTV detector's stream, while CCTV is on.
+      await prisma.controller.updateMany({
+        where: { wbSide: 'side_b' },
+        data: {
+          cctvStreamUrl: null,
+          cctvStreamPort: 9102,
+        },
+      })
+
+      expect((await cameras(id))[1].streamUrl).toBeNull()
+      env.CCTV_ENABLED = 'true'
+      expect((await cameras(id))[1].streamUrl).toBe('/cctv-stream/9102/stream/side_b.mjpg')
+    } finally {
+      env.CCTV_ENABLED = cctvEnabled
+      await prisma.controller.deleteMany({})
+    }
   })
 })

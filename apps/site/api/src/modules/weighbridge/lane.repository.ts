@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { prisma } from '../../config/prisma'
 import { hashPassword } from '../../lib/password'
 import { Prisma } from '../../generated/prisma/client'
+import type { TruckOnWeighbridge } from '../../types/controller'
 
 /** Phases in which a session holds the lane for its card. */
 export const OPEN_PHASES = ['ENTRY_ALLOWED', 'TAP1_VERIFIED', 'CAPTURED']
@@ -13,6 +14,55 @@ export default {
   lane(lane: string) {
     return prisma.wbLane.findUnique({
       where: { lane },
+    })
+  },
+
+  /** The truck holding each lane now: an open, unexpired session or a CCTV hold. */
+  async holders(now: Date): Promise<TruckOnWeighbridge[]> {
+    const lanes = await prisma.wbLane.findMany({
+      where: {
+        registrationId: { not: null },
+        OR: [
+          { phase: CCTV_HOLD },
+          {
+            phase: { in: OPEN_PHASES },
+            expiresAt: { gt: now },
+          },
+        ],
+      },
+    })
+
+    const registrations = await prisma.registration.findMany({
+      where: {
+        id: {
+          in: lanes.flatMap((lane) => (lane.registrationId ? [lane.registrationId] : [])),
+        },
+      },
+      select: {
+        id: true,
+        number: true,
+        plateNumber: true,
+        stageCode: true,
+      },
+    })
+
+    return lanes.flatMap((lane) => {
+      const registration = registrations.find((row) => row.id === lane.registrationId)
+
+      return registration
+        ? [
+            {
+              usage: lane.lane,
+              tapId: null,
+              tappedAt: lane.tap1At ?? lane.updatedAt,
+              registrationId: registration.id,
+              registrationNumber: registration.number,
+              plateNumber: registration.plateNumber,
+              stageCode: registration.stageCode,
+              lanePhase: lane.phase,
+            },
+          ]
+        : []
     })
   },
 

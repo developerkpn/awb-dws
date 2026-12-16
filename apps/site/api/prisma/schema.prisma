@@ -835,6 +835,10 @@ model TapRecord {
   controllerUsage String? @map("controller_usage") @db.NVarChar(20)
   notes          String?  @db.NVarChar(500)
   tappedAt       DateTime @default(now()) @map("tapped_at")
+  // Set when an operator frees the weighbridge without a weight; a new tap there clears it.
+  releasedAt     DateTime? @map("released_at")
+  releasedBy     String?   @map("released_by") @db.NVarChar(100)
+  releaseReason  String?   @map("release_reason") @db.NVarChar(250)
   cycleCount     Int      @default(1) @map("cycle_count")
   retryCounter   Int      @default(0) @map("retry_counter")
   createdAt      DateTime @default(now()) @map("created_at")

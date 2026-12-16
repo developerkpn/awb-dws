@@ -1,4 +1,4 @@
-import type { FlowStageCode } from '@awb/contracts'
+import type { FlowStageCode, WeighingStep } from '@awb/contracts'
 import { prisma } from '../../config/prisma'
 import { Prisma } from '../../generated/prisma/client'
 import type {
@@ -18,12 +18,21 @@ const operatorName = {
   select: { name: true },
 } as const
 
+const STAGE_OF_STEP = {
+  FIRST: 'wb_in',
+  SECOND: 'wb_out',
+} as const satisfies Record<WeighingStep, FlowStageCode>
+
+const QUEUE_STAGES = Object.values(STAGE_OF_STEP)
+
 export const WEIGHING_QUEUE_INCLUDE = {
   dos: {
     select: {
       doNumber: true,
       transactionCode: true,
+      commodityCode: true,
       commodityName: true,
+      relationName: true,
     },
     orderBy: { lineNumber: 'asc' },
   },
@@ -32,6 +41,7 @@ export const WEIGHING_QUEUE_INCLUDE = {
       number: true,
       firstWeightKg: true,
       firstWeighedAt: true,
+      firstWeighbridge: true,
     },
   },
 } as const
@@ -50,6 +60,9 @@ export const WEIGHING_FORM_INCLUDE = {
       firstWeighedBy: operatorName,
       secondWeighedBy: operatorName,
     },
+  },
+  photos: {
+    select: { kind: true },
   },
 } as const
 
@@ -123,59 +136,106 @@ async function moveStage(
 }
 
 export default {
-  queue(filter: WeighingQueueFilter) {
-    const stages: FlowStageCode[] =
-      filter.step === 'FIRST'
-        ? ['wb_in']
-        : filter.step === 'SECOND'
-          ? ['wb_out']
-          : ['wb_in', 'wb_out']
-
+  async queue(filter: WeighingQueueFilter) {
     const search = filter.search?.trim()
 
-    return prisma.registration.findMany({
-      where: {
-        status: 'ACTIVE',
-        stageCode: { in: stages },
-        ...(filter.from || filter.to
-          ? {
-              registeredAt: {
-                ...(filter.from
-                  ? {
-                      gte: localDay(filter.from),
-                    }
-                  : {}),
-                ...(filter.to
-                  ? {
-                      lt: localDay(filter.to, 1),
-                    }
-                  : {}),
-              },
-            }
-          : {}),
-        ...(search
-          ? {
-              OR: [
-                {
-                  number: { contains: search },
-                },
-                {
-                  plateNumber: { contains: search },
-                },
-                {
-                  cardNumber: { contains: search },
-                },
-                {
-                  driverName: { contains: search },
-                },
-              ],
-            }
-          : {}),
+    const where: Prisma.RegistrationWhereInput = {
+      status: 'ACTIVE',
+      stageCode: {
+        in: [...QUEUE_STAGES],
       },
-      include: WEIGHING_QUEUE_INCLUDE,
-      orderBy: [{ registeredAt: 'asc' }, { id: 'asc' }],
-      take: 200,
-    })
+      ...(filter.from || filter.to
+        ? {
+            registeredAt: {
+              ...(filter.from
+                ? {
+                    gte: localDay(filter.from),
+                  }
+                : {}),
+              ...(filter.to
+                ? {
+                    lt: localDay(filter.to, 1),
+                  }
+                : {}),
+            },
+          }
+        : {}),
+      ...(search
+        ? {
+            OR: [
+              {
+                number: { contains: search },
+              },
+              {
+                plateNumber: { contains: search },
+              },
+              {
+                cardNumber: { contains: search },
+              },
+              {
+                driverName: { contains: search },
+              },
+              {
+                queueTicketNumber: { contains: search },
+              },
+              {
+                dos: {
+                  some: {
+                    doNumber: { contains: search },
+                  },
+                },
+              },
+            ],
+          }
+        : {}),
+    }
+
+    const listWhere: Prisma.RegistrationWhereInput = filter.step
+      ? {
+          ...where,
+          stageCode: STAGE_OF_STEP[filter.step],
+        }
+      : where
+
+    const direction = filter.sortDirection
+
+    const [items, total, groups] = await Promise.all([
+      prisma.registration.findMany({
+        where: listWhere,
+        include: WEIGHING_QUEUE_INCLUDE,
+        orderBy: [
+          filter.sortBy === 'firstWeighedAt'
+            ? {
+                weighing: { firstWeighedAt: direction },
+              }
+            : {
+                [filter.sortBy]: direction,
+              },
+          ...(filter.sortBy === 'registeredAt'
+            ? []
+            : [
+                {
+                  registeredAt: direction,
+                },
+              ]),
+          { id: direction },
+        ],
+        skip: (filter.page - 1) * filter.limit,
+        take: filter.limit,
+      }),
+      prisma.registration.count({ where: listWhere }),
+      prisma.registration.groupBy({
+        by: ['stageCode'],
+        where,
+        _count: { _all: true },
+      }),
+    ])
+
+    return {
+      items,
+      total,
+      groups,
+    }
   },
   ticketSource(registrationId: string) {
     return prisma.registration.findUnique({
@@ -353,6 +413,22 @@ export default {
     })
 
     return rows.flatMap((row) => (row.usage ? [row.usage] : []))
+  },
+  camerasOf(weighbridge: string) {
+    return prisma.controller.findMany({
+      where: {
+        usage: weighbridge,
+        isWbController: true,
+        isActive: true,
+        wbSide: { not: null },
+      },
+      select: {
+        wbSide: true,
+        cctvStreamUrl: true,
+        cctvStreamPort: true,
+      },
+      orderBy: { wbSide: 'asc' },
+    })
   },
   form(registrationId: string) {
     return prisma.registration.findUnique({

@@ -16,9 +16,9 @@ import {
   serverFieldErrors,
   useCreateRegistration,
 } from '@/hooks/registration'
+import { DetailPage } from '@/components/DetailPage'
 import { queryClient } from '@/lib/queryClient'
 import { Button } from '@/ui/Button'
-import { PageHeader } from '@/ui/Card'
 import { FormError } from '@/ui/Field'
 import { ArrowLeft } from '@/ui/icons'
 import { getErrorMessage } from '@/utils/errorHandler'
@@ -193,46 +193,42 @@ export default function AddRegistration() {
   }
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="New registration"
-        subtitle="Fill in from top to bottom. Numbered sections are required; extras only when present."
-        action={
-          <Button variant="ghost" onClick={() => void leave()}>
-            <ArrowLeft className="size-4" />
-            Back
-          </Button>
-        }
-      />
-
-      <FormError
-        message={
-          serverError ??
-          (submitted && Object.keys(form.formState.errors).length
-            ? 'Complete the fields marked in red.'
-            : null)
-        }
-      />
-
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="space-y-5">
-          <CardSection form={form} />
-          <TruckSection form={form} />
-          <LoadSection form={form} />
-          <DestinationSection form={form} />
-          <OtherPartySection form={form} />
-          <ExtrasSection form={form} />
-        </div>
-        <div className="xl:sticky xl:top-0">
-          <SummaryPanel
-            form={form}
-            submitted={submitted}
-            isSaving={createMutation.isPending}
-            onSave={save}
-            onCancel={() => void leave()}
-          />
-        </div>
-      </div>
-    </div>
+    <DetailPage
+      title="New registration"
+      subtitle="Fill in from top to bottom. Numbered sections are required; extras only when present."
+      actions={
+        <Button variant="ghost" onClick={() => void leave()}>
+          <ArrowLeft className="size-4" />
+          Back
+        </Button>
+      }
+      alerts={
+        <FormError
+          message={
+            serverError ??
+            (submitted && Object.keys(form.formState.errors).length
+              ? 'Complete the fields marked in red.'
+              : null)
+          }
+        />
+      }
+      asideWidth="md"
+      aside={
+        <SummaryPanel
+          form={form}
+          submitted={submitted}
+          isSaving={createMutation.isPending}
+          onSave={save}
+          onCancel={() => void leave()}
+        />
+      }
+    >
+      <CardSection form={form} />
+      <TruckSection form={form} />
+      <LoadSection form={form} />
+      <DestinationSection form={form} />
+      <OtherPartySection form={form} />
+      <ExtrasSection form={form} />
+    </DetailPage>
   )
 }

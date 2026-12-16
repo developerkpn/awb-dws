@@ -7,6 +7,21 @@ export function formatDateTime(value: string | null) {
   })
 }
 
+/** "15/12/2026, 10:53:16": a weighing moment, to the second. */
+export function formatTimestamp(value: string | null | undefined) {
+  if (!value) return '—'
+
+  return new Date(value).toLocaleString('en-GB', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  })
+}
+
 export function startOfDay(date: string) {
   return date ? new Date(`${date}T00:00:00`).toISOString() : undefined
 }

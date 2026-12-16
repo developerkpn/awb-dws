@@ -2,6 +2,7 @@ import { env } from '../../config/env'
 import { controllerStatuses } from '../../devices'
 import { MobileApiError, wibDayRangeUtc } from '../../lib/mobile-response'
 import { probePort, streamUrl } from '../cctv/cctv.service'
+import { trucksOnWeighbridges } from '../weighbridge/weighbridge.service'
 import adminRepository from './admin.repository'
 import type { MobileAuthUser } from '../../types/tcs'
 
@@ -89,29 +90,19 @@ export default {
 
   async wbStationStatus(user: MobileAuthUser) {
     assertAdmin(user)
-    const activeRegs = await adminRepository.findActiveWbRegistrations()
+    // The same rule the barriers use: a tap-in lock on a manned bridge, the lane on an unmanned one.
+    const onScale = await trucksOnWeighbridges()
 
-    // A truck is on a bridge once it tapped in at that bridge's barrier for its current WB stage.
     return env.SITE_WEIGHBRIDGES.split(',').map((usage) => {
-      const reg =
-        activeRegs.find((r) => {
-          const tap = r.tapRecords[0]
-
-          return (
-            tap?.tapType === 'IN' &&
-            tap.stageCode === r.stageCode &&
-            tap.cycleCount === r.cycleCount &&
-            tap.controllerUsage === usage
-          )
-        }) ?? null
+      const truck = onScale.find((t) => t.usage === usage) ?? null
 
       return {
         usage,
-        busy: Boolean(reg),
-        plate_number: reg?.plateNumber ?? null,
-        wb_ticket_no: reg?.number ?? null,
-        stage_code: reg?.stageCode ?? null,
-        registration_id: reg?.id ?? null,
+        busy: Boolean(truck),
+        plate_number: truck?.plateNumber ?? null,
+        wb_ticket_no: truck?.registrationNumber ?? null,
+        stage_code: truck?.stageCode ?? null,
+        registration_id: truck?.registrationId ?? null,
       }
     })
   },

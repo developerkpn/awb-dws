@@ -1,183 +1,241 @@
-import { useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
-import { weighingSteps, type WeighingQueueItem, type WeighingStep } from '@awb/contracts'
+import {
+  weighingQueueSortFields,
+  weighingSteps,
+  type WeighingQueueItem,
+  type WeighingStep,
+} from '@awb/contracts'
+import { SkeletonCell, type TableColumn } from '@awb/ui'
 import ErrorState from '@/components/ErrorState'
 import { useDebounce } from '@/hooks/useDebounce'
+import { useNow } from '@/hooks/useNow'
+import { usePagination } from '@/hooks/usePagination'
+import { useSorting } from '@/hooks/useSorting'
 import { useWeighingQueue } from '@/hooks/weighbridge'
+import { Button } from '@/ui/Button'
 import { PageHeader } from '@/ui/Card'
 import { FormSuccess, Input } from '@/ui/Field'
-import { Contactless, Search } from '@/ui/icons'
-import { formatKg } from '@/utils/weighbridge'
+import { Contactless, Scale, Search } from '@/ui/icons'
+import { Table } from '@/ui/Table'
 import { getErrorMessage } from '@/utils/errorHandler'
-
-const STEP_LABEL: Record<WeighingStep, string> = {
-  FIRST: 'First weight (in)',
-  SECOND: 'Second weight (out)',
-}
-
-const EMPTY: Record<WeighingStep, string> = {
-  FIRST: 'No trucks waiting for the first weight.',
-  SECOND: 'No trucks waiting for the second weight.',
-}
+import { formatKg } from '@/utils/weighbridge'
+import { LoadCell } from './_components/LoadCell'
+import { PcWeighbridge } from './_components/PcWeighbridge'
+import { STEP, StepTabs } from './_components/StepTabs'
+import { TruckOnScale } from './_components/TruckOnScale'
+import { WaitCell } from './_components/WaitCell'
 
 function parseStep(value: string | null): WeighingStep {
   return weighingSteps.find((step) => step === value) ?? 'FIRST'
-}
-
-function QueueRow({ row, onOpen }: { row: WeighingQueueItem; onOpen: () => void }) {
-  return (
-    <tr
-      tabIndex={0}
-      onClick={onOpen}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') onOpen()
-      }}
-      className="cursor-pointer border-t border-stone-100 hover:bg-stone-50 focus:bg-stone-50 focus:outline-none"
-    >
-      <td className="px-4 py-3">
-        <p className="font-semibold text-stone-900">{row.plateNumber}</p>
-        <p className="mt-0.5 font-mono text-xs text-stone-500">{row.registrationNumber}</p>
-        {row.cardNumber && (
-          <p className="mt-0.5 flex items-center gap-1 text-xs text-stone-600">
-            <Contactless aria-label="RFID card" className="size-3.5 text-stone-400" />
-            <span className="font-mono">{row.cardNumber}</span>
-          </p>
-        )}
-      </td>
-      <td className="px-4 py-3">
-        <p className="text-stone-900">{row.driverName || '—'}</p>
-        <p className="mt-0.5 text-xs text-stone-500">{row.transporterName || 'No transporter'}</p>
-      </td>
-      <td className="px-4 py-3">
-        {row.dos.map((line) => (
-          <p key={line.doNumber} className="text-stone-900">
-            <span className="mr-1.5 rounded bg-stone-100 px-1.5 py-0.5 text-xs font-medium text-stone-700">
-              {line.transactionCode}
-            </span>
-            <span className="font-mono text-xs">{line.doNumber}</span>
-            {line.commodityName && (
-              <span className="ml-1.5 text-xs text-stone-500">{line.commodityName}</span>
-            )}
-          </p>
-        ))}
-      </td>
-      <td className="px-4 py-3 text-right">
-        {row.firstWeightKg ? (
-          <>
-            <p className="font-semibold text-stone-900 tabular-nums">
-              {formatKg(row.firstWeightKg)} kg
-            </p>
-            <p className="mt-0.5 font-mono text-xs text-stone-500">{row.weighingNumber}</p>
-          </>
-        ) : (
-          <span className="text-stone-400">—</span>
-        )}
-      </td>
-      <td className="px-4 py-3 text-right text-xs text-stone-500">
-        {new Date(row.registeredAt).toLocaleString('id-ID', {
-          dateStyle: 'short',
-          timeStyle: 'short',
-        })}
-      </td>
-    </tr>
-  )
 }
 
 export default function ListWeighbridge() {
   const navigate = useNavigate()
   const location = useLocation()
   const [params, setParams] = useSearchParams()
-  const [searchText, setSearchText] = useState('')
-  const [from, setFrom] = useState('')
-  const [to, setTo] = useState('')
-  const search = useDebounce(searchText.trim(), 300)
-  const step = parseStep(params.get('step'))
-  const query = useWeighingQueue(step, search, from, to)
-  const saved = (location.state as { saved?: string } | null)?.saved
+  const pagination = usePagination()
+  const search = useDebounce(pagination.q, 300)
+  const now = useNow(30_000)
 
+  const { sortBy, sortDirection, sorting } = useSorting(
+    weighingQueueSortFields,
+    'registeredAt',
+    'asc',
+  )
+
+  const step = parseStep(params.get('step'))
+  const from = params.get('from') ?? ''
+  const to = params.get('to') ?? ''
+  const saved = (location.state as { saved?: string } | null)?.saved
+  const isSecond = step === 'SECOND'
+
+  const query = useWeighingQueue({
+    step,
+    page: pagination.page,
+    limit: pagination.limit,
+    search: search || undefined,
+    from: from || undefined,
+    to: to || undefined,
+    sortBy,
+    sortDirection,
+  })
+
+  const setFilter = (key: string, value: string) => {
+    const next = new URLSearchParams(params)
+
+    if (value) next.set(key, value)
+    else next.delete(key)
+
+    next.set('page', '1')
+    setParams(next, { replace: true })
+  }
+
+  // Each step sorts by its own waiting time, so switching steps goes back to oldest first.
   const setStep = (value: WeighingStep) => {
     const next = new URLSearchParams(params)
 
     next.set('step', value)
+    next.set('page', '1')
+    next.delete('sortBy')
+    next.delete('sortDirection')
     setParams(next, { replace: true })
   }
+
+  // The 15 s refresh runs in the background; only a new page, sort or filter shows as loading.
+  const changing = query.isFetching && query.isPlaceholderData
+
+  const open = (row: WeighingQueueItem) => navigate(`/weighbridge/${row.registrationId}`)
+
+  const columns: TableColumn<WeighingQueueItem>[] = [
+    {
+      key: 'plateNumber',
+      header: 'Truck',
+      sortKey: 'plateNumber',
+      width: '16%',
+      skeleton: <SkeletonCell lines={2} width="70%" />,
+      render: (row) => (
+        <div className="min-w-0">
+          <p className="text-base font-semibold text-stone-900">{row.plateNumber}</p>
+          <p className="mt-0.5 font-mono text-xs text-stone-500">{row.registrationNumber}</p>
+          {row.cardNumber && (
+            <p className="mt-0.5 flex items-center gap-1 text-xs text-stone-600">
+              <Contactless aria-label="RFID card" className="size-3.5 text-stone-400" />
+              <span className="truncate font-mono">{row.cardNumber}</span>
+            </p>
+          )}
+          {row.queueTicketNumber && (
+            <p className="mt-0.5 truncate text-xs text-stone-600">
+              Queue <span className="font-mono">{row.queueTicketNumber}</span>
+            </p>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'driverName',
+      header: 'Driver & transporter',
+      sortKey: 'driverName',
+      width: '17%',
+      skeleton: <SkeletonCell lines={2} width="75%" />,
+      render: (row) => (
+        <div className="min-w-0">
+          <p className="line-clamp-1 text-stone-900">{row.driverName || '—'}</p>
+          <p className="mt-0.5 line-clamp-1 text-xs text-stone-500">
+            {row.transporterName || row.transporterCode || 'No transporter'}
+          </p>
+        </div>
+      ),
+    },
+    {
+      key: 'load',
+      header: 'Load',
+      width: isSecond ? '27%' : '40%',
+      skeleton: <SkeletonCell lines={2} width="85%" />,
+      render: (row) => <LoadCell row={row} />,
+    },
+    ...(isSecond
+      ? [
+          {
+            key: 'firstWeight',
+            header: '1st weight',
+            align: 'right' as const,
+            width: '13%',
+            skeleton: <SkeletonCell lines={2} width="60%" />,
+            render: (row: WeighingQueueItem) => (
+              <div>
+                <p className="font-semibold text-stone-900 tabular-nums">
+                  {formatKg(row.firstWeightKg)} kg
+                </p>
+                <p className="mt-0.5 font-mono text-xs text-stone-500">
+                  {[row.firstWeighbridge, row.weighingNumber].filter(Boolean).join(' · ')}
+                </p>
+              </div>
+            ),
+          },
+        ]
+      : []),
+    {
+      key: 'waiting',
+      header: 'Waiting',
+      sortKey: isSecond ? 'firstWeighedAt' : 'registeredAt',
+      sortHint: isSecond ? 'Sort by first weight time,' : 'Sort by registration time,',
+      width: '13%',
+      skeleton: <SkeletonCell lines={2} width="60%" />,
+      render: (row) => <WaitCell row={row} now={now} />,
+    },
+    {
+      key: 'action',
+      header: '',
+      align: 'right',
+      width: '14%',
+      skeleton: <SkeletonCell width="6rem" />,
+      render: (row) => (
+        <Button size="sm" icon={<Scale className="size-4" />} onClick={() => open(row)}>
+          {STEP[row.step].title}
+        </Button>
+      ),
+    },
+  ]
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Weighbridge"
-        subtitle="Mulai Penimbangan: pick a truck to weigh it in or out."
+        subtitle="Find the truck on the scale, then press Weigh in or Weigh out."
+        action={
+          query.data && (
+            <PcWeighbridge weighbridge={query.data.weighbridge} pcIp={query.data.pcIp} />
+          )
+        }
       />
 
       <FormSuccess message={saved ?? null} />
 
-      <div
-        role="tablist"
-        aria-label="Weighing step"
-        className="flex gap-1 overflow-x-auto border-b border-stone-200"
-      >
-        {weighingSteps.map((value) => (
-          <button
-            key={value}
-            type="button"
-            role="tab"
-            aria-selected={step === value}
-            onClick={() => setStep(value)}
-            className={`-mb-px border-b-2 px-3 py-2.5 text-sm font-medium whitespace-nowrap ${
-              step === value
-                ? 'border-brand-600 text-brand-700'
-                : 'border-transparent text-stone-600 hover:text-stone-900'
-            }`}
-          >
-            {STEP_LABEL[value]}
-          </button>
-        ))}
-      </div>
+      {query.data?.weighbridge && query.data.onScale && (
+        <TruckOnScale weighbridge={query.data.weighbridge} truck={query.data.onScale} now={now} />
+      )}
+
+      <StepTabs step={step} counts={query.data?.counts} onChange={setStep} />
 
       <div className="flex flex-wrap items-center gap-3">
         <Input
           aria-label="Search trucks"
-          placeholder="Search registration, plate, card, driver…"
+          placeholder="Search plate, card, DO, driver…"
           leadingIcon={<Search className="size-4" />}
-          value={searchText}
-          onChange={(event) => setSearchText(event.target.value)}
+          value={pagination.q}
+          onChange={(event) => pagination.onSearchChange(event.target.value)}
           className="sm:w-80"
         />
-        <div className="flex shrink-0 items-center gap-2 text-sm whitespace-nowrap text-stone-600">
-          <label className="flex items-center gap-2">
-            Registered from
-            <Input
-              type="date"
-              aria-label="Registered from"
-              value={from}
-              max={to || undefined}
-              onChange={(event) => setFrom(event.target.value)}
-              className="w-40"
-            />
-          </label>
-          <label className="flex items-center gap-2">
-            to
-            <Input
-              type="date"
-              aria-label="Registered to"
-              value={to}
-              min={from || undefined}
-              onChange={(event) => setTo(event.target.value)}
-              className="w-40"
-            />
-          </label>
+        <div className="flex items-center gap-2 text-sm text-stone-600">
+          <Input
+            type="date"
+            aria-label="From date"
+            value={from}
+            max={to || undefined}
+            onChange={(event) => setFilter('from', event.target.value)}
+          />
+          <span>–</span>
+          <Input
+            type="date"
+            aria-label="To date"
+            value={to}
+            min={from || undefined}
+            onChange={(event) => setFilter('to', event.target.value)}
+          />
         </div>
-        {(from || to) && (
-          <button
-            type="button"
-            onClick={() => {
-              setFrom('')
-              setTo('')
-            }}
-            className="text-sm text-stone-500 underline hover:text-stone-900"
-          >
-            Clear dates
-          </button>
+        {query.dataUpdatedAt > 0 && (
+          <p className="ml-auto flex items-center gap-1.5 text-xs text-stone-500">
+            <span
+              className={`size-1.5 rounded-full bg-emerald-500 ${query.isFetching ? 'animate-pulse' : ''}`}
+            />
+            Updated{' '}
+            {new Date(query.dataUpdatedAt).toLocaleTimeString('en-GB', {
+              hour: '2-digit',
+              minute: '2-digit',
+              second: '2-digit',
+            })}{' '}
+            · refreshes every 15 s
+          </p>
         )}
       </div>
 
@@ -186,38 +244,26 @@ export default function ListWeighbridge() {
           message={getErrorMessage(query.error, 'Unable to load the weighbridge queue.')}
           onRetry={() => void query.refetch()}
         />
-      ) : query.isPending ? (
-        <p className="py-10 text-center text-sm text-stone-500">Loading the weighbridge queue…</p>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-stone-200 bg-white">
-          <table className="w-full min-w-[56rem] text-left text-sm">
-            <thead className="bg-stone-50 text-xs font-medium text-stone-500">
-              <tr>
-                <th className="px-4 py-2.5">Truck</th>
-                <th className="px-4 py-2.5">Driver & transporter</th>
-                <th className="px-4 py-2.5">DO</th>
-                <th className="px-4 py-2.5 text-right">1st weight</th>
-                <th className="px-4 py-2.5 text-right">Registered</th>
-              </tr>
-            </thead>
-            <tbody>
-              {query.data.map((row) => (
-                <QueueRow
-                  key={row.registrationId}
-                  row={row}
-                  onOpen={() => navigate(`/weighbridge/${row.registrationId}`)}
-                />
-              ))}
-              {query.data.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="px-4 py-10 text-center text-stone-500">
-                    {EMPTY[step]}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+        <Table
+          columns={columns}
+          data={query.data?.items ?? []}
+          keyExtractor={(row) => row.registrationId}
+          isLoading={query.isPending}
+          minWidth="64rem"
+          onRowClick={open}
+          sorting={{
+            ...sorting,
+            isLoading: changing,
+          }}
+          pagination={{
+            ...pagination,
+            total: query.data?.total ?? 0,
+            isLoading: changing,
+          }}
+          emptyMessage={STEP[step].empty}
+          emptyDescription={STEP[step].emptyHint}
+        />
       )}
     </div>
   )

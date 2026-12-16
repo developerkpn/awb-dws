@@ -1,47 +1,39 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
   TicketReprintReason,
+  WeighbridgeReleaseInput,
   WeighingCancelled,
   WeighingCorrectionData,
   WeighingFirstData,
   WeighingForm,
-  WeighingQueueItem,
+  WeighingQueueResult,
   WeighingSaved,
   WeighingSecondData,
   WeighingStep,
   WeighingTicket,
 } from '@awb/contracts'
 import { fetchApi } from '@/utils/api'
+import type { WeighingQueueParams } from '@/types/weighbridge'
 import { registrationKeys } from './registration'
 
 export const weighbridgeKeys = {
   all: ['weighbridge'] as const,
-  queue: (step: WeighingStep | undefined, search: string, from: string, to: string) =>
-    ['weighbridge', 'queue', step ?? 'ALL', search, from, to] as const,
+  queue: (params: WeighingQueueParams) => ['weighbridge', 'queue', params] as const,
   form: (registrationId: string) => ['weighbridge', 'form', registrationId] as const,
 }
 
-/** Trucks waiting at the weighbridge, oldest first; refreshed often since the gate keeps adding trucks. */
-export function useWeighingQueue(
-  step: WeighingStep | undefined,
-  search: string,
-  from = '',
-  to = '',
-) {
+/** Trucks waiting at one weighing step; refreshed often since the gate keeps adding trucks. */
+export function useWeighingQueue(params: WeighingQueueParams) {
   return useQuery({
-    queryKey: weighbridgeKeys.queue(step, search, from, to),
+    queryKey: weighbridgeKeys.queue(params),
     queryFn: ({ signal }) => {
-      const params = new URLSearchParams()
+      const query = new URLSearchParams()
 
-      if (step) params.set('step', step)
+      for (const [key, value] of Object.entries(params)) {
+        if (value !== undefined && value !== '') query.set(key, String(value))
+      }
 
-      if (search) params.set('search', search)
-
-      if (from) params.set('from', from)
-
-      if (to) params.set('to', to)
-
-      return fetchApi<WeighingQueueItem[]>(`/weighbridge/queue?${params.toString()}`, { signal })
+      return fetchApi<WeighingQueueResult>(`/weighbridge/queue?${query.toString()}`, { signal })
     },
     placeholderData: keepPreviousData,
     refetchInterval: 15_000,
@@ -127,6 +119,23 @@ export function useCancelWeighing(registrationId: string) {
         queryClient.invalidateQueries({ queryKey: registrationKeys.all }),
       ])
     },
+  })
+}
+
+/** Frees this PC's weighbridge from a truck that tapped in but leaves without a weight. */
+export function useReleaseWeighbridge() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (data: WeighbridgeReleaseInput) =>
+      fetchApi<{ weighbridge: string; registrationNumber: string; plateNumber: string }>(
+        '/weighbridge/release',
+        {
+          method: 'POST',
+          data,
+        },
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: weighbridgeKeys.all }),
   })
 }
 

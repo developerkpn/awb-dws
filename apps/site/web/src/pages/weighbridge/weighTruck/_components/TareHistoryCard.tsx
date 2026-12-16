@@ -3,6 +3,7 @@ import type { WeighingForm } from '@awb/contracts'
 import { AlertTriangle, History } from '@/ui/icons'
 import { formatKg } from '@/utils/weighbridge'
 import type { WeighForm } from '@/types/weighbridge'
+import { DetailCard } from '@/components/DetailPage'
 
 /** The last completed tares of this plate, to check the tare of this trip against. */
 export function TareHistoryCard({ data, form }: { data: WeighingForm; form: WeighForm }) {
@@ -24,18 +25,18 @@ export function TareHistoryCard({ data, form }: { data: WeighingForm; form: Weig
     tare !== null && ((minKg !== null && tare < minKg) || (maxKg !== null && tare > maxKg))
 
   return (
-    <section className="rounded-2xl border border-stone-200 bg-white">
-      <div className="flex items-center justify-between gap-3 border-b border-stone-100 px-5 py-3">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-stone-900">
-          <History className="size-4 text-stone-400" />
-          Tare history of {data.plateNumber}
-        </h2>
-        {average !== null && (
-          <span className="text-sm text-stone-500">
+    <DetailCard
+      flush
+      title="Tare history"
+      icon={<History className="size-4 text-stone-400" />}
+      action={
+        average !== null && (
+          <span className="text-sm whitespace-nowrap text-stone-500">
             Average <span className="font-semibold text-stone-900">{formatKg(average)} kg</span>
           </span>
-        )}
-      </div>
+        )
+      }
+    >
       {history.range && (
         <p className="border-b border-stone-100 px-5 py-2.5 text-sm text-stone-600">
           Tare range of this truck:{' '}
@@ -59,18 +60,21 @@ export function TareHistoryCard({ data, form }: { data: WeighingForm; form: Weig
         <p className="px-5 py-4 text-sm text-stone-500">No earlier tare for this plate.</p>
       ) : (
         <div className="px-5 py-3">
-          <ul className="flex flex-wrap gap-2">
+          <ul className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm">
             {history.records.map((record) => (
               <li
                 key={record.weighingNumber}
                 title={record.weighingNumber}
-                className="rounded-lg bg-stone-50 px-3 py-1.5 text-sm"
+                className="flex items-baseline justify-between gap-2"
               >
+                <span className="text-xs text-stone-500">
+                  {new Date(record.weighedAt).toLocaleDateString('en-GB', {
+                    day: '2-digit',
+                    month: 'short',
+                  })}
+                </span>
                 <span className="font-semibold text-stone-900 tabular-nums">
                   {formatKg(record.tareKg)} kg
-                </span>
-                <span className="ml-2 text-xs text-stone-500">
-                  {new Date(record.weighedAt).toLocaleDateString('en-GB')}
                 </span>
               </li>
             ))}
@@ -87,6 +91,6 @@ export function TareHistoryCard({ data, form }: { data: WeighingForm; form: Weig
           )}
         </div>
       )}
-    </section>
+    </DetailCard>
   )
 }

@@ -1,4 +1,6 @@
 import type { WeighingCorrection, WeighingCorrectionField } from '@awb/contracts'
+import { DetailCard } from '@/components/DetailPage'
+import { History } from '@/ui/icons'
 
 const FIELD_LABEL: Record<WeighingCorrectionField, string> = {
   reportDate: 'Report Date',
@@ -14,10 +16,7 @@ export function CorrectionHistory({ corrections }: { corrections: WeighingCorrec
   if (!corrections.length) return null
 
   return (
-    <section className="rounded-2xl border border-stone-200 bg-white">
-      <h2 className="border-b border-stone-100 px-5 py-3 text-sm font-semibold text-stone-900">
-        Corrections
-      </h2>
+    <DetailCard flush title="Corrections" icon={<History className="size-4 text-stone-400" />}>
       <ul className="divide-y divide-stone-100">
         {corrections.map((correction) => (
           <li key={correction.correctedAt} className="space-y-1.5 px-5 py-3 text-sm">
@@ -38,6 +37,6 @@ export function CorrectionHistory({ corrections }: { corrections: WeighingCorrec
           </li>
         ))}
       </ul>
-    </section>
+    </DetailCard>
   )
 }

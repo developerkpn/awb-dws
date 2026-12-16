@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { sortDirection } from '../common/sorting'
 import type { WeighingType } from './registration'
 
 /** WB.NET "Mulai Penimbangan", 2X: the first weight at stage wb_in, the second at wb_out. */
@@ -9,13 +10,25 @@ export type WeighingStep = z.infer<typeof weighingStep>
 export const weighingStatuses = ['OPEN', 'COMPLETED', 'CANCELLED'] as const
 export type WeighingStatus = (typeof weighingStatuses)[number]
 
-/** Trucks waiting at the weighbridge; no step means both. from/to filter the registration day. */
+export const weighingQueueSortFields = [
+  'registeredAt',
+  'plateNumber',
+  'driverName',
+  'firstWeighedAt',
+] as const
+export type WeighingQueueSortField = (typeof weighingQueueSortFields)[number]
+
+/** Trucks waiting at the weighbridge, oldest first; no step means both. from/to filter the registration day. */
 export const weighingQueueQuery = z
   .object({
+    page: z.coerce.number().int().min(1).max(1000).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
     step: weighingStep.optional(),
     search: z.string().trim().max(100).optional(),
     from: z.iso.date().optional(),
     to: z.iso.date().optional(),
+    sortBy: z.enum(weighingQueueSortFields).default('registeredAt'),
+    sortDirection: sortDirection.default('asc'),
   })
   .refine((query) => !query.from || !query.to || query.from <= query.to, {
     message: 'The start date is after the end date',
@@ -27,19 +40,50 @@ export interface WeighingQueueItem {
   registrationId: string
   registrationNumber: string
   cardNumber: string | null
+  queueTicketNumber: string | null
   plateNumber: string
   driverName: string | null
+  transporterCode: string | null
   transporterName: string | null
+  /** Net on the other party's own ticket, when the truck brought one. */
+  otherPartyNet: string | null
   registeredAt: string
   step: WeighingStep
   weighingNumber: string | null
   firstWeightKg: string | null
   firstWeighedAt: string | null
+  firstWeighbridge: string | null
   dos: {
     doNumber: string
     transactionCode: string
+    commodityCode: string | null
     commodityName: string | null
+    relationName: string | null
   }[]
+}
+
+export interface WeighingQueueResult {
+  items: WeighingQueueItem[]
+  total: number
+  /** Trucks per step with the same search and dates. */
+  counts: Record<WeighingStep, number>
+  /** This PC's weighbridge (by pc_ip), or null when the PC is not set up for one. */
+  weighbridge: string | null
+  /** The truck that tapped in on this PC's weighbridge and has not been weighed or released yet. */
+  onScale: TruckOnScale | null
+  pcIp: string
+}
+
+/** A weighbridge takes one truck at a time: from its tap-in until its weight is saved or it is released. */
+export interface TruckOnScale {
+  registrationId: string
+  registrationNumber: string
+  plateNumber: string
+  /** The weighing the truck tapped in for; null at a weighbridge stage other than wb_in/wb_out. */
+  step: WeighingStep | null
+  tappedAt: string
+  /** Set on an unmanned weighbridge: the lane phase (CCTV_HOLD waits for a manager); not released by hand. */
+  lanePhase: string | null
 }
 
 /** A DO of the truck. Outstanding is the DO quantity less the net of other trucks already weighed out on it. */
@@ -97,6 +141,7 @@ export interface WeighingRecord {
 export interface WeighingForm {
   registrationId: string
   registrationNumber: string
+  hasDriverPhoto: boolean
   cardNumber: string | null
   registeredAt: string
   weighingType: WeighingType
@@ -134,9 +179,18 @@ export interface WeighingForm {
   isUnmannedLane: boolean
   /** This PC's address as the API sees it, to set as `pc_ip` when the PC is not set up. */
   pcIp: string
+  /** CCTV of this PC's weighbridge, one per barrier side; empty when the PC is not set up. */
+  cameras: WeighbridgeCamera[]
   tareHistory: WeighingTareHistory
   dos: WeighingDoLine[]
   qualities: WeighingQualityLine[]
+}
+
+export interface WeighbridgeCamera {
+  /** `side_a` is where a truck enters to weigh in, `side_b` where it enters to weigh out. */
+  side: string
+  /** MJPEG stream from `mst_controller.cctv_stream_url`; null until one is set or when it is not safe to show. */
+  streamUrl: string | null
 }
 
 /** The last completed tares of the same plate, newest first, to check the tare against. */
@@ -223,6 +277,14 @@ export interface WeighingSaved {
 const reason = (message: string) => z.string().trim().min(3, message).max(500)
 
 /** Cancels a truck after its first weight; it leaves without the second weight. */
+/** Frees this PC's weighbridge from a truck that tapped in but leaves without a weight. */
+export const weighbridgeReleaseInput = z.object({
+  registrationId: z.uuid(),
+  reason: z.string().trim().min(3, 'Enter why the weighbridge is freed').max(250),
+})
+export type WeighbridgeReleaseInput = z.input<typeof weighbridgeReleaseInput>
+export type WeighbridgeReleaseData = z.output<typeof weighbridgeReleaseInput>
+
 export const weighingCancelInput = z.object({
   reason: reason('Enter why the weighing is cancelled'),
 })
