@@ -240,6 +240,22 @@
     {
       "key": "ticket_bl",
       "value": ""
+    },
+    {
+      "key": "reg_id_fail",
+      "value": ""
+    },
+    {
+      "key": "reg_no_fail",
+      "value": ""
+    },
+    {
+      "key": "card_fail",
+      "value": ""
+    },
+    {
+      "key": "ticket_fail",
+      "value": ""
     }
   ],
   "item": [
@@ -7513,6 +7529,1123 @@
                 "exec": [
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "pm.test('status kembali flagged', () => pm.expect(pm.response.json().data.status).to.equal('flagged'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "11 Uji kegagalan",
+      "description": "Satu truk BEL dijalankan sampai keluar; di setiap tahap dicoba dulu permintaan yang salah dan harus ditolak, lalu permintaan yang benar. DO PM-DO-BEL.",
+      "item": [
+        {
+          "name": "Registrasi masuk",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/registrations",
+              "host": ["{{base_url}}"],
+              "path": ["api", "registrations"]
+            },
+            "description": "Nomor kartu dan tiket antrean dibuat acak setiap kali dikirim, jadi tidak bentrok dengan truk lain.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cardNumber\": \"{{card_fail}}\",\n  \"queueTicketNumber\": \"{{ticket_fail}}\",\n  \"driverPhoto\": \"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCeiiivkD6o/9k=\",\n  \"weighingType\": \"2X\",\n  \"plateNumber\": \"{{plate_number}}\",\n  \"transporterCode\": \"{{transporter_code}}\",\n  \"licenseNumber\": \"{{license_number}}\",\n  \"driverName\": \"{{driver_name}}\",\n  \"destinationCode\": \"{{destination_code}}\",\n  \"hasOtherPartyWeight\": false,\n  \"dos\": [\n    {\n      \"transactionCode\": \"BEL\",\n      \"doNumber\": \"PM-DO-BEL\"\n    }\n  ],\n  \"qualities\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const save = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) pm.environment.set(k, v); };",
+                  "save('card_fail', '99' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'));",
+                  "save('ticket_fail', 'PM-' + Date.now().toString().slice(-7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "const save = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) pm.environment.set(k, v); };",
+                  "save('reg_id_fail', body.data.id);",
+                  "save('reg_no_fail', body.data.number);",
+                  "console.log('BEL: ' + body.data.number + ', kartu ' + pm.variables.get('card_fail'));",
+                  "pm.sendRequest({ url: pm.variables.get('base_url') + '/api/manager/registrations/' + pm.variables.get('reg_id_fail'), header: { Authorization: 'Bearer ' + pm.variables.get('token_manager'), Accept: 'application/json' } }, (err, res) => {",
+                  "  const data = res.json().data;",
+                  "  const current = data.timeline.find((s) => s.is_current);",
+                  "  const stage = current ? current.stage_code : data.header.regist_status;",
+                  "  pm.test('tahap sekarang wb_in', () => pm.expect(stage).to.equal('wb_in'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Kartu yang masih dipakai truk lain ditolak",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/registrations",
+              "host": ["{{base_url}}"],
+              "path": ["api", "registrations"]
+            },
+            "description": "Nomor kartu dan tiket antrean dibuat acak setiap kali dikirim, jadi tidak bentrok dengan truk lain.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cardNumber\": \"{{card_fail}}\",\n  \"queueTicketNumber\": \"{{ticket_fail}}\",\n  \"driverPhoto\": \"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCeiiivkD6o/9k=\",\n  \"weighingType\": \"2X\",\n  \"plateNumber\": \"{{plate_number}}\",\n  \"transporterCode\": \"{{transporter_code}}\",\n  \"licenseNumber\": \"{{license_number}}\",\n  \"driverName\": \"{{driver_name}}\",\n  \"destinationCode\": \"{{destination_code}}\",\n  \"hasOtherPartyWeight\": false,\n  \"dos\": [\n    {\n      \"transactionCode\": \"BEL\",\n      \"doNumber\": \"PM-DO-BEL\"\n    }\n  ],\n  \"qualities\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "const text = pm.response.text();",
+                  "pm.test('pesan: card', () => pm.expect(text.toLowerCase()).to.include('card'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tap kartu yang tidak terdaftar ditolak",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/gate/tap",
+              "host": ["{{base_url}}"],
+              "path": ["api", "gate", "tap"]
+            },
+            "description": "Simulasi tap kartu di reader. Controller dikenali dari IP pemanggil (lihat setup.sql).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"card_no\": \"0000000001\",\n  \"reader\": 7\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "const text = pm.response.text();",
+                  "pm.test('ditolak', () => pm.expect(pm.response.json().outcome).to.equal('rejected'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tap WB IN (sisi A)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/gate/tap",
+              "host": ["{{base_url}}"],
+              "path": ["api", "gate", "tap"]
+            },
+            "description": "Simulasi tap kartu di reader. Controller dikenali dari IP pemanggil (lihat setup.sql).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"card_no\": \"{{card_fail}}\",\n  \"reader\": 7\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('outcome opened', () => pm.expect(body.outcome).to.equal('opened'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CCTV force-validate (WB IN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/cctv/session/force-validate/{{reg_id_fail}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "cctv", "session", "force-validate", "{{reg_id_fail}}"]
+            },
+            "description": "Pengganti kamera untuk tes: tandai CCTV valid, lalu timbang lolos tanpa cek kamera. Hanya aktif bila CCTV_TEST_ENDPOINTS=true.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gate_type\": \"IN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('CCTV valid', () => pm.expect(body.data.cctv_validation).to.equal(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Berat 0 kg ditolak",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/weighbridge/{{reg_id_fail}}/first",
+              "host": ["{{base_url}}"],
+              "path": ["api", "weighbridge", "{{reg_id_fail}}", "first"]
+            },
+            "description": "Jembatan timbang diambil dari pc_ip PC pemanggil (setup.sql), tanggal laporan dari server.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"weightKg\": \"0\",\n  \"manualReason\": \"Uji Postman dari konsol\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "const text = pm.response.text();",
+                  "pm.test('pesan: more than 0', () => pm.expect(text.toLowerCase()).to.include('more than 0'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Timbang pertama",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/weighbridge/{{reg_id_fail}}/first",
+              "host": ["{{base_url}}"],
+              "path": ["api", "weighbridge", "{{reg_id_fail}}", "first"]
+            },
+            "description": "Jembatan timbang diambil dari pc_ip PC pemanggil (setup.sql), tanggal laporan dari server.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"weightKg\": \"35000\",\n  \"manualReason\": \"Uji Postman dari konsol\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('lanjut ke sampling', () => pm.expect(body.data.stageCode).to.equal('sampling'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Timbang pertama dua kali ditolak",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/weighbridge/{{reg_id_fail}}/first",
+              "host": ["{{base_url}}"],
+              "path": ["api", "weighbridge", "{{reg_id_fail}}", "first"]
+            },
+            "description": "Jembatan timbang diambil dari pc_ip PC pemanggil (setup.sql), tanggal laporan dari server.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"weightKg\": \"35000\",\n  \"manualReason\": \"Uji Postman dari konsol\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "const text = pm.response.text();",
+                  "pm.test('pesan: not waiting for the first weight', () => pm.expect(text.toLowerCase()).to.include('not waiting for the first weight'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrasi keluar sebelum timbang keluar ditolak",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/registrations/{{reg_id_fail}}/exit",
+              "host": ["{{base_url}}"],
+              "path": ["api", "registrations", "{{reg_id_fail}}", "exit"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "const text = pm.response.text();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tap sampling",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/gate/tap",
+              "host": ["{{base_url}}"],
+              "path": ["api", "gate", "tap"]
+            },
+            "description": "Simulasi tap kartu di reader. Controller dikenali dari IP pemanggil (lihat setup.sql).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"card_no\": \"{{card_fail}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('outcome recorded', () => pm.expect(body.outcome).to.equal('recorded'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Submit tanpa token ditolak",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/stages/submit",
+              "host": ["{{base_url}}"],
+              "path": ["api", "stages", "submit"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"registration_id\": \"{{reg_id_fail}}\",\n  \"stage_code\": \"sampling\",\n  \"status\": \"approved\",\n  \"photos\": [\n    \"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCeiiivkD6o/9k=\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "const text = pm.response.text();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Submit sampling tanpa foto ditolak",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_sampling}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/stages/submit",
+              "host": ["{{base_url}}"],
+              "path": ["api", "stages", "submit"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"registration_id\": \"{{reg_id_fail}}\",\n  \"stage_code\": \"sampling\",\n  \"status\": \"approved\",\n  \"photos\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "const text = pm.response.text();",
+                  "pm.test('pesan: photo', () => pm.expect(text.toLowerCase()).to.include('photo'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sampling approved",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_sampling}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/stages/submit",
+              "host": ["{{base_url}}"],
+              "path": ["api", "stages", "submit"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"registration_id\": \"{{reg_id_fail}}\",\n  \"stage_code\": \"sampling\",\n  \"status\": \"approved\",\n  \"photos\": [\n    \"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCeiiivkD6o/9k=\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.sendRequest({ url: pm.variables.get('base_url') + '/api/manager/registrations/' + pm.variables.get('reg_id_fail'), header: { Authorization: 'Bearer ' + pm.variables.get('token_manager'), Accept: 'application/json' } }, (err, res) => {",
+                  "  const data = res.json().data;",
+                  "  const current = data.timeline.find((s) => s.is_current);",
+                  "  const stage = current ? current.stage_code : data.header.regist_status;",
+                  "  pm.test('tahap sekarang lab', () => pm.expect(stage).to.equal('lab'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lab tanpa hasil uji ditolak",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_lab}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/stages/submit",
+              "host": ["{{base_url}}"],
+              "path": ["api", "stages", "submit"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"registration_id\": \"{{reg_id_fail}}\",\n  \"stage_code\": \"lab\",\n  \"status\": \"approved\",\n  \"spec_status\": \"in_spec\",\n  \"data\": {},\n  \"photos\": [\n    \"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCeiiivkD6o/9k=\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "const text = pm.response.text();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lab approved (in spec)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_lab}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/stages/submit",
+              "host": ["{{base_url}}"],
+              "path": ["api", "stages", "submit"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"registration_id\": \"{{reg_id_fail}}\",\n  \"stage_code\": \"lab\",\n  \"status\": \"approved\",\n  \"spec_status\": \"in_spec\",\n  \"data\": {\n    \"ffa\": 3.9,\n    \"moisture\": 0.2,\n    \"dobi\": 2.4,\n    \"iv\": 52\n  },\n  \"photos\": [\n    \"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCeiiivkD6o/9k=\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const text = pm.response.text();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tap unloading",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/gate/tap",
+              "host": ["{{base_url}}"],
+              "path": ["api", "gate", "tap"]
+            },
+            "description": "Simulasi tap kartu di reader. Controller dikenali dari IP pemanggil (lihat setup.sql).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"card_no\": \"{{card_fail}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('outcome recorded', () => pm.expect(body.outcome).to.equal('recorded'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Start unloading",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_loading}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/stages/submit",
+              "host": ["{{base_url}}"],
+              "path": ["api", "stages", "submit"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"registration_id\": \"{{reg_id_fail}}\",\n  \"stage_code\": \"unloading\",\n  \"status\": \"started\",\n  \"data\": {\n    \"tank_id\": \"{{tank_id}}\",\n    \"hole_id\": \"{{hole_id}}\"\n  },\n  \"photos\": [\n    \"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCeiiivkD6o/9k=\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Finish unloading",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_loading}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/stages/submit",
+              "host": ["{{base_url}}"],
+              "path": ["api", "stages", "submit"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"registration_id\": \"{{reg_id_fail}}\",\n  \"stage_code\": \"unloading\",\n  \"status\": \"approved\",\n  \"data\": {\n    \"tank_id\": \"{{tank_id}}\",\n    \"hole_id\": \"{{hole_id}}\"\n  },\n  \"photos\": [\n    \"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCeiiivkD6o/9k=\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.sendRequest({ url: pm.variables.get('base_url') + '/api/manager/registrations/' + pm.variables.get('reg_id_fail'), header: { Authorization: 'Bearer ' + pm.variables.get('token_manager'), Accept: 'application/json' } }, (err, res) => {",
+                  "  const data = res.json().data;",
+                  "  const current = data.timeline.find((s) => s.is_current);",
+                  "  const stage = current ? current.stage_code : data.header.regist_status;",
+                  "  pm.test('tahap sekarang wb_out', () => pm.expect(stage).to.equal('wb_out'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tap WB OUT (sisi B)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/gate/tap",
+              "host": ["{{base_url}}"],
+              "path": ["api", "gate", "tap"]
+            },
+            "description": "Simulasi tap kartu di reader. Controller dikenali dari IP pemanggil (lihat setup.sql).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"card_no\": \"{{card_fail}}\",\n  \"reader\": 8\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('outcome opened', () => pm.expect(body.outcome).to.equal('opened'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CCTV force-validate (WB OUT)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/cctv/session/force-validate/{{reg_id_fail}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "cctv", "session", "force-validate", "{{reg_id_fail}}"]
+            },
+            "description": "Pengganti kamera untuk tes: tandai CCTV valid, lalu timbang lolos tanpa cek kamera. Hanya aktif bila CCTV_TEST_ENDPOINTS=true.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gate_type\": \"OUT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('CCTV valid', () => pm.expect(body.data.cctv_validation).to.equal(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Timbang kedua sama dengan pertama ditolak (netto 0)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/weighbridge/{{reg_id_fail}}/second",
+              "host": ["{{base_url}}"],
+              "path": ["api", "weighbridge", "{{reg_id_fail}}", "second"]
+            },
+            "description": "Jembatan timbang diambil dari pc_ip PC pemanggil (setup.sql), tanggal laporan dari server.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"weightKg\": \"35000\",\n  \"manualReason\": \"Uji Postman dari konsol\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "const text = pm.response.text();",
+                  "pm.test('pesan: net would be 0', () => pm.expect(text.toLowerCase()).to.include('net would be 0'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Timbang kedua",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/weighbridge/{{reg_id_fail}}/second",
+              "host": ["{{base_url}}"],
+              "path": ["api", "weighbridge", "{{reg_id_fail}}", "second"]
+            },
+            "description": "Jembatan timbang diambil dari pc_ip PC pemanggil (setup.sql), tanggal laporan dari server.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"weightKg\": \"10000\",\n  \"manualReason\": \"Uji Postman dari konsol\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('lanjut ke regist_out', () => pm.expect(body.data.stageCode).to.equal('regist_out'));",
+                  "pm.test('netto terisi', () => pm.expect(body.data.netKg).to.be.ok);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrasi keluar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/registrations/{{reg_id_fail}}/exit",
+              "host": ["{{base_url}}"],
+              "path": ["api", "registrations", "{{reg_id_fail}}", "exit"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buka palang dari konsol tanpa alasan ditolak",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/gate/1/open",
+              "host": ["{{base_url}}"],
+              "path": ["api", "gate", "1", "open"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Sejak K-99 setiap buka palang manual wajib alasan 3–200 huruf dan dicatat sebagai manual_open."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "const text = pm.response.text();",
+                  "pm.test('pesan: reason', () => pm.expect(text.toLowerCase()).to.include('reason'));"
                 ]
               }
             }

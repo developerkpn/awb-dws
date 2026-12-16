@@ -8,6 +8,7 @@ Collection `AWB-DWS_TCS_per_flow.postman_collection.json` menguji alur TCS di AW
 | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `AWB-DWS_TCS_per_flow.postman_collection.json` | Collection Postman                                                                                             |
 | `setup.sql`                                    | Akun tes `pm_*`, controller tes di IP penguji (WB9 dengan dua kamera simulator), tangki dan lubang tes, DO tes |
+| `skenario-uji.md`                              | Urutan uji normal dan uji kegagalan, dengan hasil yang diharapkan                                              |
 
 ## Persiapan
 
@@ -46,6 +47,7 @@ Jalankan **00 Persiapan** dulu, lalu folder flow mana saja. Setiap timbang didah
 | 08 LSM tanpa QC                                 | Seperti 04, tetapi inspection `run_qc = false`: sampling dan lab dilewati, langsung unloading                                                                                   | `PM-DO-LSM`  |
 | 09 BEL ditolak di lab                           | Lab reject: truk langsung ke wb_out tanpa unloading, timbang keluar dengan muatannya (netto 0), registrasi keluar                                                               | `PM-DO-BEL`  |
 | 10 Blacklist supir                              | Jalankan setelah 06b. Manajer memblokir SIM yang ditandai CCTV di 06b, registrasi baru dengan SIM itu ditolak, lalu blokir dibuka                                               |              |
+| 11 Uji kegagalan                                | Satu truk BEL sampai keluar; di setiap tahap permintaan yang salah harus ditolak dulu (lihat `skenario-uji.md`)                                                                 | `PM-DO-BEL`  |
 
 `setup.sql` boleh dijalankan ulang. Akun `pm_*` yang sudah ada hanya disetel ulang password dan role-nya. DO tes dibuka lagi dengan kuantitas besar, jadi tidak habis.
 
@@ -60,7 +62,7 @@ Jalankan **00 Persiapan** dulu, lalu folder flow mana saja. Setiap timbang didah
 
 ## Hasil uji di database lokal (2026-12-16)
 
-Semua flow lolos (189 request, 285 assertion), kecuali satu tes yang menunjukkan temuan (nama request diawali "Temuan:"):
+Semua flow lolos (216 request, 328 assertion), kecuali satu tes yang menunjukkan temuan (nama request diawali "Temuan:"):
 
 1. **Role TCS per komoditi ditolak.** `pm_sampling_cpo` (role `sampling_operator_cpo`) mendapat `Access denied for this station and commodity`. Role per komoditi dari VCF memakai kode pendek (`cpo`), sedangkan registrasi AWB-DWS memakai kode komoditi SAP (`8010-10.11102`). Akibatnya hanya role umum (`sampling_operator`, `lab_operator`, `loading_operator`) dan `admin` yang bisa submit. Hal yang sama terjadi di `mst_flow_rule`: aturan per komoditi (`BEL-CPO`, `JUL-PK`, dan seterusnya) tidak pernah cocok, sehingga semua truk memakai flow umum `BEL`, `JUL`, `LSK` atau `LSM`. Hanya FAME yang cocok karena aturannya memakai kode SAP.
    Temuan lama "override CCTV approve di WB IN melewati timbangan" sudah selesai: berat kini disimpan saat CCTV gagal, sehingga approve memajukan truk yang sudah ditimbang (K-96).
