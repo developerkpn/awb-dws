@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import ExcelJS from 'exceljs'
+import { CustomError } from '@awb/server-core'
 import {
   decimalToNumber,
   isRegistrationActive,
@@ -25,6 +26,7 @@ import {
 import { computeTankTonnageRows } from '../../lib/tank-tonnage'
 import cctvService from '../cctv/cctv.service'
 import stageRepository from '../stage/stage.repository'
+import holdService from '../weighbridge/hold.service'
 import laneService from '../weighbridge/lane.service'
 import { progressAfterStageApproval, routeRejectedRegistration } from '../stage/stage.service'
 import managerRepository from './manager.repository'
@@ -931,6 +933,30 @@ export default {
 
     const actor = user.username || user.name || 'manager'
     const now = new Date()
+    const hold = await holdService.ofManagerCheck(check.id)
+
+    // A weight held at the weighbridge (over tare): the decision saves it or sends the truck back.
+    if (hold) {
+      const decided = await holdService
+        .decideByManager(hold, decision, actor, notes)
+        .catch((error: unknown) => {
+          if (error instanceof CustomError)
+            throw new MobileApiError(error.message, error.statusCode)
+
+          throw error
+        })
+
+      return {
+        message: decided.message,
+        data: {
+          check_id: check.id,
+          check_status: decision === 'approve' ? 'APPROVE' : 'REJECT',
+          decision,
+          regist_status: toTcsStatus(decided.status),
+          current_stage_code: decided.stageCode,
+        },
+      }
+    }
 
     const updatedReg = await stageRepository.runInTransaction(async (tx) => {
       const decided = await managerRepository.decidePendingManagerCheck(

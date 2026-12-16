@@ -10,6 +10,7 @@ import {
   createOperator,
   DRIVER_PHOTO,
   ORIGIN,
+  PASSWORD,
   resetOperators,
   seedSapMasters,
   signIn,
@@ -563,52 +564,105 @@ describe('weighbridge', () => {
     expect(weighing.netKg?.toString()).toBe('19900')
   })
 
-  it('averages the last 10 tares of the plate, saves it at the first weight and filters the queue', async () => {
-    const plateNumber = 'DA 5555 ZZ'
+  /** A completed trip of the plate whose second weight is its tare. */
+  async function tripWithTare(plateNumber: string, tareKg: string, firstKg = '20000') {
+    const { id } = await register({ plateNumber })
 
-    // The oldest trip is the 11th from now, so its tare is left out of the average.
-    const trips = [
-      ['30000', '20000'],
-      ...Array.from({ length: 10 }, (_, i) => ['10000', i % 2 ? '9200' : '9000']),
-    ]
+    expect(
+      (
+        await post(id, 'first', {
+          ...header,
+          weightKg: firstKg,
+        })
+      ).status,
+    ).toBe(200)
 
-    const weighed: string[] = []
+    await toWeighOut(id)
 
-    for (const [firstKg, secondKg] of trips) {
-      const { id } = await register({ plateNumber })
+    expect(
+      (
+        await post(id, 'second', {
+          ...header,
+          weightKg: tareKg,
+        })
+      ).status,
+    ).toBe(200)
 
-      await post(id, 'first', {
-        ...header,
-        weightKg: firstKg,
-      })
+    return id
+  }
 
-      await toWeighOut(id)
+  /** Loading notes come from SAP at registration, so the test turns a registered truck into a sale. */
+  async function julTruck(plateNumber: string) {
+    const truck = await register({ plateNumber })
 
-      expect(
-        (
-          await post(id, 'second', {
-            ...header,
-            weightKg: secondKg,
-          })
-        ).status,
-      ).toBe(200)
-
-      weighed.push(id)
-    }
-
-    const firstTrip = await prisma.weighing.findUniqueOrThrow({
-      where: { registrationId: weighed[0] },
+    await prisma.registrationDo.updateMany({
+      where: { registrationId: truck.id },
+      data: { transactionCode: 'JUL' },
     })
 
-    expect(firstTrip.averageTareKg).toBeNull()
-    expect(firstTrip.averageTareCount).toBe(0)
+    return truck
+  }
+
+  async function managerToken() {
+    const manager = await createOperator('wbtest_manager')
+
+    const role = await prisma.role.upsert({
+      where: { code: 'manager' },
+      create: {
+        code: 'manager',
+        label: 'Manager',
+      },
+      update: {},
+    })
+
+    await prisma.userRole.create({
+      data: {
+        userId: manager.id,
+        roleId: role.id,
+      },
+    })
+
+    const res = await request(app).post('/api/mobile/login').send({
+      username: 'wbtest_manager',
+      password: PASSWORD,
+    })
+
+    expect(res.status).toBe(200)
+
+    return res.body.data.token as string
+  }
+
+  it('keeps the lowest and highest of the last 5 tares, saves them at the first weight and filters the queue', async () => {
+    const plateNumber = 'DA 5555 ZZ'
+
+    // The oldest trip is the 6th from now, so its tare is left out.
+    const oldest = await tripWithTare(plateNumber, '20000', '30000')
+
+    for (let i = 0; i < 5; i++) await tripWithTare(plateNumber, i % 2 ? '9200' : '9000', '10000')
+
+    const firstTrip = await prisma.weighing.findUniqueOrThrow({
+      where: { registrationId: oldest },
+    })
+
+    expect(firstTrip.referenceTareMinKg).toBeNull()
+    expect(firstTrip.referenceTareCount).toBe(0)
 
     const { id, number } = await register({ plateNumber })
     const form = await agent.get(`/api/weighbridge/${id}`)
 
-    expect(form.body.data.tareHistory.averageKg).toBe('9100')
-    expect(form.body.data.tareHistory.records).toHaveLength(10)
-    expect(form.body.data.tareHistory.records[0]).toMatchObject({ tareKg: '9200' })
+    expect(form.body.data.tareHistory).toMatchObject({
+      range: {
+        minKg: '9000',
+        maxKg: '9200',
+      },
+      marginKg: '0',
+      // A purchase weighs in full: its tare comes at weigh out and is not checked.
+      isChecked: false,
+    })
+
+    expect(form.body.data.tareHistory.records).toHaveLength(5)
+    expect(form.body.data.tareHistory.records[0]).toMatchObject({ tareKg: '9000' })
+    expect(form.body.data.hold).toBeNull()
 
     expect(form.body.data.reportDate).toMatch(/^\d{4}-\d{2}-\d{2}$/)
 
@@ -636,78 +690,254 @@ describe('weighbridge', () => {
       where: { registrationId: id },
     })
 
-    expect(started.averageTareKg?.toString()).toBe('9100')
-    expect(started.averageTareCount).toBe(10)
+    expect(started.referenceTareMinKg?.toString()).toBe('9000')
+    expect(started.referenceTareMaxKg?.toString()).toBe('9200')
+    expect(started.referenceTareCount).toBe(5)
+    expect(started.firstWeighbridge).toBe('WB1')
   })
 
-  it('records the weighbridge and marks a tare outside the truck range as over tare', async () => {
+  it('holds a JUL weigh-in outside its last 5 tares until a manager decides in the app', async () => {
     const plateNumber = 'KB 1234 XY'
+    const fewer = await julTruck(plateNumber)
 
-    await prisma.commodity.updateMany({
-      where: { code: '8010-10.11102' },
-      data: { checkTare: true },
+    // Fewer than 5 earlier tares: nothing to check against yet.
+    expect((await agent.get(`/api/weighbridge/${fewer.id}`)).body.data.tareHistory).toMatchObject({
+      range: null,
+      isChecked: false,
     })
 
-    await prisma.vehicle.updateMany({
-      where: { plateNumber },
-      data: {
-        tareMinKg: 4000,
-        tareMaxKg: 6000,
-      },
+    expect(
+      (
+        await post(fewer.id, 'first', {
+          ...header,
+          weightKg: '15000',
+        })
+      ).status,
+    ).toBe(200)
+
+    await prisma.registration.update({
+      where: { id: fewer.id },
+      data: { status: 'CANCELLED' },
+    })
+
+    for (const tareKg of ['9000', '9100', '9200', '9300', '9400'])
+      await tripWithTare(plateNumber, tareKg)
+
+    const token = await managerToken()
+
+    const decide = (checkId: string, decision: string) =>
+      request(app)
+        .post(`/api/manager/checks/${checkId}/decision`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ decision })
+
+    /** A JUL truck weighing in at `kg`: held when outside 9,000–9,400 kg. */
+    async function weighIn(kg: string) {
+      const truck = await julTruck(plateNumber)
+      const form = await agent.get(`/api/weighbridge/${truck.id}`)
+
+      expect(form.body.data.tareHistory).toMatchObject({
+        range: {
+          minKg: '9000',
+          maxKg: '9400',
+        },
+        isChecked: true,
+      })
+
+      const res = await post(truck.id, 'first', {
+        ...header,
+        weightKg: kg,
+      })
+
+      const hold = await prisma.weighingHold.findFirst({
+        where: { registrationId: truck.id },
+      })
+
+      return {
+        ...truck,
+        res,
+        hold,
+      }
+    }
+
+    const inside = await weighIn('9400')
+
+    expect(inside.res.status).toBe(200)
+    expect(inside.hold).toBeNull()
+
+    // Over tare: nothing is saved, the console shows the hold and refuses another weight.
+    const approved = await weighIn('9500')
+
+    expect(approved.res.status).toBe(409)
+    expect(approved.res.body.error).toContain('Over tare')
+
+    expect(approved.hold).toMatchObject({
+      reason: 'OVER_TARE',
+      status: 'PENDING',
+      weighbridge: 'WB1',
+      kioskLane: null,
+    })
+
+    expect(
+      await prisma.weighing.count({
+        where: { registrationId: approved.id },
+      }),
+    ).toBe(0)
+
+    const heldForm = await agent.get(`/api/weighbridge/${approved.id}`)
+
+    expect(heldForm.body.data.hold).toMatchObject({
+      reason: 'OVER_TARE',
+      weightKg: '9500',
+      limitMinKg: '9000',
+      limitMaxKg: '9400',
+      atKiosk: false,
+    })
+
+    const again = await post(approved.id, 'first', {
+      ...header,
+      weightKg: '9300',
+    })
+
+    expect(again.status).toBe(409)
+    expect(again.body.error).toContain('is held')
+
+    const check = await prisma.managerCheck.findUniqueOrThrow({
+      where: { id: approved.hold!.managerCheckId! },
+    })
+
+    expect(check).toMatchObject({
+      registrationId: approved.id,
+      stageCode: 'wb_in',
+      isRandom: false,
+      checkStatus: 'PENDING',
+    })
+
+    const approve = await decide(check.id, 'approve')
+
+    expect(approve.status).toBe(200)
+
+    const weighing = await prisma.weighing.findUniqueOrThrow({
+      where: { registrationId: approved.id },
+    })
+
+    expect(weighing.firstWeightKg.toString()).toBe('9500')
+    expect(weighing.isOverTare).toBe(true)
+    expect(weighing.firstWeighedAt).toEqual(approved.hold!.capturedAt)
+
+    expect(
+      await prisma.weighingHold.findUniqueOrThrow({
+        where: { id: approved.hold!.id },
+      }),
+    ).toMatchObject({
+      status: 'APPROVED',
+      decidedVia: 'MANAGER',
+      decidedBy: 'wbtest_manager',
+      weighingNumber: weighing.number,
+    })
+
+    expect((await decide(check.id, 'approve')).status).toBe(422)
+
+    // Sent back: the truck weighs again, and a tare inside the range is saved as usual.
+    const sentBack = await weighIn('8800')
+
+    expect(sentBack.res.status).toBe(409)
+    expect((await decide(sentBack.hold!.managerCheckId!, 'send_back')).status).toBe(200)
+
+    const retry = await post(sentBack.id, 'first', {
+      ...header,
+      weightKg: '9100',
+    })
+
+    expect(retry.status).toBe(200)
+    expect(retry.body.data.isOverTare).toBe(false)
+
+    // Rejected: the trip ends at the weighbridge with no weight and the card is free.
+    const rejected = await weighIn('12000')
+
+    expect((await decide(rejected.hold!.managerCheckId!, 'reject')).status).toBe(200)
+
+    expect(
+      await prisma.registration.findUniqueOrThrow({
+        where: { id: rejected.id },
+      }),
+    ).toMatchObject({
+      status: 'REJECTED',
+      stageCode: 'wb_in',
+    })
+
+    expect(
+      await prisma.weighingHold.findMany({
+        where: {
+          registrationId: {
+            in: [sentBack.id, rejected.id],
+          },
+        },
+        orderBy: { createdAt: 'asc' },
+        select: { status: true },
+      }),
+    ).toEqual([{ status: 'SENT_BACK' }, { status: 'REJECTED' }])
+
+    // A purchase is not checked: its tare comes at weigh out, after the load is gone.
+    const purchase = await register({ plateNumber })
+
+    expect(
+      (
+        await post(purchase.id, 'first', {
+          ...header,
+          weightKg: '30000',
+        })
+      ).status,
+    ).toBe(200)
+
+    await toWeighOut(purchase.id)
+
+    const tooLight = await post(purchase.id, 'second', {
+      ...header,
+      weightKg: '7000',
+    })
+
+    expect(tooLight.status).toBe(200)
+    expect(tooLight.body.data.isOverTare).toBe(false)
+  })
+
+  it('never gives a security or bypass card to a truck', async () => {
+    await prisma.rfidCard.createMany({
+      data: [
+        {
+          cardNumber: 'SEC-WB-1',
+          isSecurityCard: true,
+          holderName: 'Budi',
+        },
+        {
+          cardNumber: 'BYPASS-WB-1',
+          isBypassCard: true,
+        },
+      ],
     })
 
     try {
-      const weighOut = async (tareKg: string) => {
-        const { id } = await register({ plateNumber })
+      for (const [cardNumber, kind] of [
+        ['SEC-WB-1', 'security'],
+        ['BYPASS-WB-1', 'bypass'],
+      ]) {
+        const res = await agent
+          .post('/api/registrations')
+          .set('Origin', ORIGIN)
+          .send(registration({ cardNumber }))
 
-        await post(id, 'first', {
-          ...header,
-          weightKg: '20000',
-        })
+        expect(res.status).toBe(422)
 
-        await toWeighOut(id)
-
-        const form = await agent.get(`/api/weighbridge/${id}`)
-
-        expect(form.body.data.weighbridge).toBe('WB1')
-
-        expect(form.body.data.tareHistory.range).toEqual({
-          minKg: '4000',
-          maxKg: '6000',
-        })
-
-        const res = await post(id, 'second', {
-          ...header,
-          weightKg: tareKg,
-        })
-
-        expect(res.status).toBe(200)
-
-        const weighing = await prisma.weighing.findUniqueOrThrow({
-          where: { registrationId: id },
-        })
-
-        expect(weighing.firstWeighbridge).toBe('WB1')
-        expect(weighing.secondWeighbridge).toBe('WB1')
-        expect(weighing.isOverTare).toBe(res.body.data.isOverTare)
-
-        return res.body.data.isOverTare as boolean
+        expect(res.body.details.cardNumber).toEqual([
+          `Card ${cardNumber} is a ${kind} card; give the truck another card`,
+        ])
       }
-
-      expect(await weighOut('5000')).toBe(false)
-      expect(await weighOut('7000')).toBe(true)
-      expect(await weighOut('3500')).toBe(true)
     } finally {
-      await prisma.commodity.updateMany({
-        where: { code: '8010-10.11102' },
-        data: { checkTare: false },
-      })
-
-      await prisma.vehicle.updateMany({
-        where: { plateNumber },
-        data: {
-          tareMinKg: null,
-          tareMaxKg: null,
+      await prisma.rfidCard.deleteMany({
+        where: {
+          cardNumber: {
+            in: ['SEC-WB-1', 'BYPASS-WB-1'],
+          },
         },
       })
     }

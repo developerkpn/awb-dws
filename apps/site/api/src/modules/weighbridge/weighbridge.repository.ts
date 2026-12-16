@@ -287,44 +287,6 @@ export default {
       return ticketPrintCount
     })
   },
-  /** The truck's min/max tare, when the commodity checks the tare; null when it does not. */
-  async tareRange(plateNumber: string, commodityCode: string | null) {
-    if (!commodityCode) return null
-
-    const commodity = await prisma.commodity.findFirst({
-      where: {
-        code: commodityCode,
-        source: 'SAP',
-        checkTare: true,
-      },
-      select: { id: true },
-    })
-
-    if (!commodity) return null
-
-    const vehicle = await prisma.vehicle.findFirst({
-      where: {
-        plateNumber,
-        isActive: true,
-      },
-      select: {
-        tareMinKg: true,
-        tareMaxKg: true,
-      },
-      orderBy: [{ source: 'desc' }, { updatedAt: 'desc' }],
-    })
-
-    const minKg = vehicle?.tareMinKg?.isZero() ? null : (vehicle?.tareMinKg ?? null)
-    const maxKg = vehicle?.tareMaxKg?.isZero() ? null : (vehicle?.tareMaxKg ?? null)
-
-    return minKg || maxKg
-      ? {
-          minKg,
-          maxKg,
-        }
-      : null
-  },
-  /** The last completed tares of a plate, newest first, leaving out this registration. */
   tareHistory(plateNumber: string, exceptRegistrationId: string, take: number) {
     return prisma.weighing.findMany({
       where: {
@@ -531,8 +493,10 @@ export default {
           firstIsManual: save.isManual,
           firstManualReason: save.manualReason,
           firstWeighbridge: save.weighbridge,
-          averageTareKg: save.averageTare.kg,
-          averageTareCount: save.averageTare.count,
+          referenceTareMinKg: save.referenceTare.minKg,
+          referenceTareMaxKg: save.referenceTare.maxKg,
+          referenceTareCount: save.referenceTare.count,
+          isOverTare: save.isOverTare,
         },
         select: { number: true },
       })
@@ -569,7 +533,6 @@ export default {
           tareKg: save.tareKg,
           deductionKg: save.deductionKg,
           netKg: save.netKg,
-          isOverTare: save.isOverTare,
         },
         select: { number: true },
       })

@@ -10,6 +10,11 @@ export const OPEN_PHASES = ['ENTRY_ALLOWED', 'TAP1_VERIFIED', 'CAPTURED']
 /** Weighed but failed CCTV: the truck stays on the bridge and the lane is held until a manager decides. */
 export const CCTV_HOLD = 'CCTV_HOLD'
 
+/** A weight broke a limit and was not saved: the lane is held until a manager or a security card decides. */
+export const LIMIT_HOLD = 'LIMIT_HOLD'
+
+export const HOLD_PHASES = [CCTV_HOLD, LIMIT_HOLD]
+
 export default {
   lane(lane: string) {
     return prisma.wbLane.findUnique({
@@ -17,13 +22,15 @@ export default {
     })
   },
 
-  /** The truck holding each lane now: an open, unexpired session or a CCTV hold. */
+  /** The truck holding each lane now: an open, unexpired session or a hold. */
   async holders(now: Date): Promise<TruckOnWeighbridge[]> {
     const lanes = await prisma.wbLane.findMany({
       where: {
         registrationId: { not: null },
         OR: [
-          { phase: CCTV_HOLD },
+          {
+            phase: { in: HOLD_PHASES },
+          },
           {
             phase: { in: OPEN_PHASES },
             expiresAt: { gt: now },
@@ -86,7 +93,7 @@ export default {
     const { count } = await prisma.wbLane.updateMany({
       where: {
         lane,
-        phase: { not: CCTV_HOLD },
+        phase: { notIn: HOLD_PHASES },
         OR: [
           {
             phase: { notIn: OPEN_PHASES },
@@ -135,7 +142,7 @@ export default {
     return count === 1
   },
 
-  /** Another lane this card holds now (an open session or a CCTV hold); null when none. */
+  /** Another lane this card holds now (an open session or a hold); null when none. */
   cardOnOtherLane(cardNumber: string, lane: string, now: Date) {
     return prisma.wbLane.findFirst({
       where: {
@@ -146,7 +153,9 @@ export default {
             phase: { in: OPEN_PHASES },
             expiresAt: { gt: now },
           },
-          { phase: CCTV_HOLD },
+          {
+            phase: { in: HOLD_PHASES },
+          },
         ],
       },
       select: { lane: true },
@@ -179,12 +188,18 @@ export default {
       : stage === 'wb_in' && registration.cctvValidation === false
   },
 
-  /** Ends a CCTV hold of this registration; null when no lane held it. */
-  async releaseHold(registrationId: string, phase: string, message: string) {
+  /** Ends a hold of this registration (a CCTV hold unless `from` says otherwise); null when no lane held it. */
+  async releaseHold(
+    registrationId: string,
+    phase: string,
+    message: string,
+    from = CCTV_HOLD,
+    data: Prisma.WbLaneUpdateManyMutationInput = {},
+  ) {
     const row = await prisma.wbLane.findFirst({
       where: {
         registrationId,
-        phase: CCTV_HOLD,
+        phase: from,
       },
     })
 
@@ -194,12 +209,13 @@ export default {
       where: {
         lane: row.lane,
         registrationId,
-        phase: CCTV_HOLD,
+        phase: from,
       },
       data: {
+        expiresAt: new Date(),
+        ...data,
         phase,
         message,
-        expiresAt: new Date(),
       },
     })
 

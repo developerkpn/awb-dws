@@ -28,6 +28,7 @@ export const environmentSchema = z
     WB_ENTRY_TIMEOUT_SECONDS: z.coerce.number().int().min(10).max(1800).default(300),
     WB_TAP2_TIMEOUT_SECONDS: z.coerce.number().int().min(10).max(1800).default(300),
     KIOSK_OPERATOR_USERNAME: z.string().trim().min(1).max(100).default('kiosk'),
+    WB_TARE_MARGIN_KG: z.coerce.number().min(0).max(10000).default(0),
     CCTV_ENABLED: z.enum(['true', 'false']).default('false'),
     FCM_SERVICE_ACCOUNT_PATH: z.string().trim().optional(),
     CCTV_TEST_ENDPOINTS: z.enum(['true', 'false']).default('false'),

@@ -2,6 +2,8 @@ import type {
   WeighingCorrection,
   WeighingCorrectionData,
   WeighingFirstData,
+  WeighingHoldReason,
+  WeighingStep,
   weighingQueueQuery,
 } from '@awb/contracts'
 import type { z } from 'zod'
@@ -39,18 +41,24 @@ export interface FirstWeightSave {
   weightKg: Prisma.Decimal
   weighedAt: Date
   operatorId: string
-  /** Average of the plate's last tares when the weighing starts, the reference for the tare tolerance. */
-  averageTare: {
-    kg: Prisma.Decimal | null
+  /** Lowest and highest of the plate's last tares when the weighing starts. */
+  referenceTare: {
+    minKg: Prisma.Decimal | null
+    maxKg: Prisma.Decimal | null
     count: number
   }
+  /** A JUL tare outside the reference range, saved on a manager's approval. */
+  isOverTare: boolean
   /** False when the weight came from the indicator (unmanned kiosk). */
   isManual: boolean
   /** Why a console weight was typed on an unmanned weighbridge. */
   manualReason: string | null
 }
 
-export interface SecondWeightSave extends Omit<FirstWeightSave, 'numberPrefix' | 'averageTare'> {
+export interface SecondWeightSave extends Omit<
+  FirstWeightSave,
+  'numberPrefix' | 'referenceTare' | 'isOverTare'
+> {
   qualities: {
     id: string
     factoryValue: string
@@ -59,7 +67,6 @@ export interface SecondWeightSave extends Omit<FirstWeightSave, 'numberPrefix' |
   tareKg: Prisma.Decimal
   deductionKg: Prisma.Decimal
   netKg: Prisma.Decimal
-  isOverTare: boolean
 }
 
 export interface WeighingCancelSave {
@@ -143,3 +150,41 @@ export interface TicketData {
 
 /** Where padding goes when a ticket column is filled to its width. */
 export type TicketPadSide = 'left' | 'right' | 'both'
+
+export type WeighingHoldRow = Prisma.WeighingHoldGetPayload<object>
+
+export interface WeighingHoldCreate {
+  registrationId: string
+  step: WeighingStep
+  reason: WeighingHoldReason
+  weighbridge: string
+  kioskLane: string | null
+  weightKg: Prisma.Decimal
+  checkedKg: Prisma.Decimal
+  limitMinKg: Prisma.Decimal | null
+  limitMaxKg: Prisma.Decimal | null
+  message: string
+  /** The submitted form as JSON, saved as it is when a manager approves. */
+  header: string
+  manualReason: string | null
+  operatorId: string
+  capturedAt: Date
+}
+
+/** The pending manager check a hold opens, when a manager may approve it. */
+export interface WeighingHoldCheck {
+  flowCode: string
+  stageCode: string
+  cycleCount: number
+  retryCounter: number
+}
+
+export interface WeighingHoldDecision {
+  status: 'APPROVED' | 'SENT_BACK' | 'REJECTED'
+  decidedVia: 'MANAGER' | 'SECURITY_CARD'
+  decidedBy: string
+  securityCardNumber?: string
+  notes?: string | null
+}
+
+export type ManagerDecision = 'approve' | 'send_back' | 'reject'

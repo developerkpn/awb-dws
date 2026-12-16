@@ -1,0 +1,212 @@
+import type { WeighingSaved, WeighingStep } from '@awb/contracts'
+import { CustomError } from '@awb/server-core'
+import { bridgeSides } from '../../config/controllers'
+import { publishScreen } from '../../realtime/lane-hub'
+import gateRepository from '../gate/gate.repository'
+import holdRepository from './hold.repository'
+import laneRepository, { CCTV_HOLD, LIMIT_HOLD } from './lane.repository'
+import { openSide } from './lane.barrier'
+import weighbridge, { trucksOnWeighbridges } from './weighbridge.service'
+import type { ManagerDecision, WeighingHoldRow } from '../../types/weighing'
+
+const kgText = (value: { toString(): string } | null) =>
+  value === null ? '—' : Number(value.toString()).toLocaleString('id-ID')
+
+/** What the kiosk shows while a weight is held. */
+export function kioskHoldMessage(hold: WeighingHoldRow) {
+  const range = `${kgText(hold.limitMinKg)}–${kgText(hold.limitMaxKg)} kg`
+
+  const what =
+    hold.reason === 'OVER_TARE'
+      ? `Over tare: tara ${kgText(hold.checkedKg)} kg di luar batas ${range}.`
+      : `Muatan ${kgText(hold.checkedKg)} kg melebihi batas DO ${kgText(hold.limitMaxKg)} kg.`
+
+  return hold.managerCheckId
+    ? `${what} Tunggu persetujuan manajer, atau security tap kartu agar truk mundur dan timbang ulang.`
+    : `${what} Panggil security untuk tap kartu agar truk mundur dan timbang ulang.`
+}
+
+/** A sent-back or rejected truck backs off the way it came; its lane or tap lock lets go of the bridge. */
+async function backOff(hold: WeighingHoldRow, message: string, by: string) {
+  if (hold.kioskLane) {
+    await laneRepository.releaseHold(hold.registrationId, 'RELEASED', message, LIMIT_HOLD)
+
+    publishScreen({
+      laneId: hold.kioskLane,
+      phase: 'FAULT',
+      journeyId: hold.registrationId,
+      message,
+      at: new Date().toISOString(),
+    })
+  } else {
+    const truck = (await trucksOnWeighbridges()).find(
+      (row) => row.registrationId === hold.registrationId && row.tapId,
+    )
+
+    if (truck?.tapId) await gateRepository.releaseTap(truck.tapId, by, message.slice(0, 500))
+  }
+
+  await openSide(hold.weighbridge, bridgeSides(hold.step as WeighingStep).entry)
+}
+
+/** An approved weight at the kiosk: the lane moves on as after a normal capture. */
+async function afterApproval(hold: WeighingHoldRow, saved: WeighingSaved) {
+  if (!hold.kioskLane) return
+
+  const weighed = {
+    journeyId: hold.registrationId,
+    weighingNumber: saved.weighingNumber,
+    weightKg: hold.weightKg.toString(),
+    netKg: saved.netKg,
+  }
+
+  if (saved.cctvMessage) {
+    await laneRepository.releaseHold(
+      hold.registrationId,
+      CCTV_HOLD,
+      saved.cctvMessage.slice(0, 500),
+      LIMIT_HOLD,
+      {
+        weighingNumber: saved.weighingNumber,
+        expiresAt: null,
+      },
+    )
+
+    publishScreen({
+      laneId: hold.kioskLane,
+      phase: 'FAULT',
+      held: true,
+      message: saved.cctvMessage,
+      at: new Date().toISOString(),
+      ...weighed,
+    })
+
+    return
+  }
+
+  const message = 'Disetujui manajer. Palang keluar terbuka; silakan lanjut.'
+
+  await laneRepository.releaseHold(hold.registrationId, 'EXIT_AUTHORIZED', message, LIMIT_HOLD, {
+    weighingNumber: saved.weighingNumber,
+  })
+
+  await openSide(hold.weighbridge, bridgeSides(hold.step as WeighingStep).exit)
+
+  publishScreen({
+    laneId: hold.kioskLane,
+    phase: 'EXIT_AUTHORIZED',
+    message,
+    at: new Date().toISOString(),
+    ...weighed,
+  })
+}
+
+export default {
+  ofManagerCheck: (managerCheckId: string) => holdRepository.ofManagerCheck(managerCheckId),
+
+  /**
+   * A manager's decision in the manager app: approve saves the held weight; send back lets the truck
+   * back off to weigh again; reject ends the truck here.
+   */
+  async decideByManager(
+    hold: WeighingHoldRow,
+    decision: ManagerDecision,
+    by: string,
+    notes?: string | null,
+  ) {
+    const status =
+      decision === 'approve' ? 'APPROVED' : decision === 'send_back' ? 'SENT_BACK' : 'REJECTED'
+
+    const decided = await holdRepository.decide(hold.id, {
+      status,
+      decidedVia: 'MANAGER',
+      decidedBy: by,
+      notes: notes?.trim() || null,
+    })
+
+    if (!decided) throw new CustomError('This held weight was already decided.', 422)
+
+    if (decision === 'approve') {
+      let saved: WeighingSaved
+
+      try {
+        saved = await weighbridge.firstFromHold(hold)
+      } catch (error) {
+        await holdRepository.reopen(hold.id)
+        throw error
+      }
+
+      await holdRepository.setWeighingNumber(hold.id, saved.weighingNumber)
+      await afterApproval(hold, saved)
+
+      return {
+        message: `Approved: ${saved.weighingNumber} is saved, marked over tare.`,
+        status: 'ACTIVE',
+        stageCode: saved.stageCode,
+      }
+    }
+
+    if (decision === 'reject') await holdRepository.rejectRegistration(hold.registrationId, by)
+
+    await backOff(
+      hold,
+      decision === 'reject'
+        ? 'Ditolak manajer. Palang belakang terbuka; mundur keluar dari timbangan.'
+        : 'Dikembalikan manajer. Palang belakang terbuka; mundur keluar dari timbangan, lalu timbang ulang.',
+      by,
+    )
+
+    return {
+      message:
+        decision === 'reject'
+          ? 'Rejected: the truck backs off the weighbridge and its trip ends.'
+          : 'Sent back: the truck backs off the weighbridge and weighs again.',
+      status: decision === 'reject' ? 'REJECTED' : 'ACTIVE',
+      stageCode: hold.step === 'FIRST' ? 'wb_in' : 'wb_out',
+    }
+  },
+
+  /**
+   * A security card at a kiosk: it only sends back the weight this lane holds, opening the barrier
+   * behind the truck. Null when the card is no security card.
+   */
+  async securityTap(lane: string, cardNumber: string) {
+    const card = await holdRepository.securityCard(cardNumber)
+
+    if (!card) return null
+
+    const row = await laneRepository.lane(lane)
+    const hold = row?.registrationId ? await holdRepository.pendingOf(row.registrationId) : null
+
+    if (row?.phase !== LIMIT_HOLD || hold?.kioskLane !== lane)
+      return {
+        ok: false,
+        message: 'Kartu security hanya berlaku saat truk di timbangan ini ditahan.',
+      }
+
+    const by = card.holderName ? `${card.holderName} (security)` : `Security ${card.cardNumber}`
+
+    const decided = await holdRepository.decide(hold.id, {
+      status: 'SENT_BACK',
+      decidedVia: 'SECURITY_CARD',
+      decidedBy: by,
+      securityCardNumber: card.cardNumber,
+    })
+
+    if (!decided)
+      return {
+        ok: false,
+        message: 'Timbangan ini sudah diputuskan.',
+      }
+
+    const message = `Dikembalikan oleh ${by}. Palang belakang terbuka; mundur keluar dari timbangan, lalu timbang ulang.`
+
+    await backOff(hold, message, by)
+
+    return {
+      ok: true,
+      message,
+      registrationId: hold.registrationId,
+    }
+  },
+}

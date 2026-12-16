@@ -1,8 +1,8 @@
 {
   "source": "BLUEPRINT.md",
-  "source_sha256": "e50cb78f6186c6a2945825b9f039ccc7cc06af600edb35b318d2a69be0c42e6c",
+  "source_sha256": "32270d2641c9e43d038d460c2bd1e07ca708c2edafe888bf1fc9f2a37dbc7e70",
   "pdf": "docs/documents/Blueprint-AWB-DWS-v2026.12.16.pdf",
-  "pages": 29,
+  "pages": 30,
   "version": "2026.12.16",
-  "generated_at": "2026-12-16T10:49:07"
+  "generated_at": "2026-12-16T15:52:57"
 }

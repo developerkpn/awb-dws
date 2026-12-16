@@ -112,7 +112,7 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
   const doNumbers = data.dos.map((line) => line.doNumber)
   const firstDo = doNumbers[0]
 
-  const [masters, qualityLists, cardHolder, blacklisted] = await Promise.all([
+  const [masters, qualityLists, cardHolder, blacklisted, staffCard] = await Promise.all([
     masterService.forRegistration({
       plateNumber,
       licenseNumber: data.licenseNumber || null,
@@ -126,6 +126,7 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
     data.licenseNumber
       ? driverBlacklistService.findActiveBlacklistByLicense(data.licenseNumber)
       : Promise.resolve(null),
+    repository.staffCard(data.cardNumber),
   ])
 
   const errors: Record<string, string[]> = {}
@@ -155,6 +156,12 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
 
   if (env.REGISTRATION_QUEUE_TICKET === 'required' && !data.queueTicketNumber)
     fail('queueTicketNumber', 'Enter the queue ticket number')
+
+  if (staffCard)
+    fail(
+      'cardNumber',
+      `Card ${data.cardNumber} is a ${staffCard.isSecurityCard ? 'security' : 'bypass'} card; give the truck another card`,
+    )
 
   if (cardHolder)
     fail(

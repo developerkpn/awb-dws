@@ -222,6 +222,16 @@ export default {
       },
     })
   },
+  /** A security or bypass card belongs to staff and is never given to a truck. */
+  staffCard(cardNumber: string) {
+    return prisma.rfidCard.findFirst({
+      where: {
+        cardNumber,
+        OR: [{ isSecurityCard: true }, { isBypassCard: true }],
+      },
+      select: { isSecurityCard: true },
+    })
+  },
   holderOfCard(cardNumber: string) {
     return prisma.registration.findFirst({
       where: {

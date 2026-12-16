@@ -11,6 +11,7 @@ import { clearReadings, currentReading, noteFrame } from '../src/devices'
 import { LineReader, parseIndicatorLine } from '../src/devices/indicator/indicator.protocol'
 import { serialByKey } from '../src/lib/serial'
 import { gateHandlers } from '../src/modules/gate/gate.service'
+import holdService from '../src/modules/weighbridge/hold.service'
 import laneService from '../src/modules/weighbridge/lane.service'
 import { trucksOnWeighbridges } from '../src/modules/weighbridge/weighbridge.service'
 import {
@@ -31,7 +32,6 @@ const CARD_E = '7800000005'
 const CARD_F = '7800000006'
 const CARD_G = '7800000007'
 const CARD_H = '7800000008'
-const CARD_I = '7800000009'
 const CARD_J = '7800000010'
 const CARD_K = '7800000011'
 const CARD_L = '7800000012'
@@ -39,6 +39,10 @@ const CARD_M = '7800000013'
 const CARD_N = '7800000014'
 const CARD_O = '7800000015'
 const CARD_P = '7800000016'
+const CARD_Q = '7800000017'
+const CARD_R = '7800000018'
+const CARD_S = '7800000019'
+const SECURITY_CARD = '7899999999'
 
 /**
  * supertest calls from 127.0.0.1; a tap without a reader is the entry barrier of the truck's side.
@@ -206,7 +210,7 @@ describe('unmanned weighbridge lane', () => {
   let truckA: string
   let truckB: string
 
-  async function register(cardNumber: string) {
+  async function register(cardNumber: string, plateNumber = 'B 9005 SDC') {
     const res = await agent
       .post('/api/registrations')
       .set('Origin', ORIGIN)
@@ -214,7 +218,7 @@ describe('unmanned weighbridge lane', () => {
         cardNumber,
         driverPhoto: DRIVER_PHOTO,
         weighingType: '2X',
-        plateNumber: 'B 9005 SDC',
+        plateNumber,
         transporterCode: 'BMS',
         licenseNumber: '000815290110',
         driverName: 'AGIL HASAN',
@@ -746,64 +750,149 @@ describe('unmanned weighbridge lane', () => {
     ).toBe(0)
   })
 
-  it('an over-tare truck is not weighed out at the kiosk; staff finish it', async () => {
+  it('a JUL truck over its tare range is held at the kiosk until a security card or a manager ends it', async () => {
     await prisma.wbLane.deleteMany({})
 
-    const truckI = await register(CARD_I)
+    const plateNumber = 'KB 1234 XY'
 
-    await onBridge(CARD_I)
-    weigh(30_000)
-    expect((await captureTap(CARD_I)).body.data.lane_phase).toBe('EXIT_AUTHORIZED')
+    const atConsole = (id: string, step: 'first' | 'second', weightKg: string) =>
+      agent.post(`/api/weighbridge/${id}/${step}`).set('Origin', ORIGIN).send({
+        weightKg,
+        manualReason: 'Riwayat tara',
+      })
 
-    await prisma.wbLane.deleteMany({})
+    // Five earlier trips of the plate leave a tare range of 9,000–9,400 kg.
+    for (const [i, tareKg] of ['9000', '9100', '9200', '9300', '9400'].entries()) {
+      const id = await register(`78000001${i}0`, plateNumber)
 
-    await prisma.registration.update({
-      where: { id: truckI },
-      data: { stageCode: 'wb_out' },
-    })
+      expect((await atConsole(id, 'first', '20000')).status).toBe(200)
 
-    await prisma.commodity.updateMany({
-      where: { code: '8010-10.11102' },
-      data: { checkTare: true },
-    })
+      await prisma.registration.update({
+        where: { id },
+        data: { stageCode: 'wb_out' },
+      })
 
-    await prisma.vehicle.updateMany({
-      where: { plateNumber: 'B 9005 SDC' },
+      expect((await atConsole(id, 'second', tareKg)).status).toBe(200)
+    }
+
+    const sale = async (cardNumber: string) => {
+      const id = await register(cardNumber, plateNumber)
+
+      await prisma.registrationDo.updateMany({
+        where: { registrationId: id },
+        data: { transactionCode: 'JUL' },
+      })
+
+      return id
+    }
+
+    const truckQ = await sale(CARD_Q)
+    const truckS = await sale(CARD_S)
+
+    await register(CARD_R)
+
+    await prisma.rfidCard.create({
       data: {
-        tareMinKg: 4000,
-        tareMaxKg: 6000,
+        cardNumber: SECURITY_CARD,
+        isSecurityCard: true,
+        holderName: 'Budi',
       },
     })
 
     try {
+      const unheld = await captureTap(SECURITY_CARD)
+
+      expect(unheld.status).toBe(403)
+      expect(unheld.body.message).toContain('hanya berlaku')
+
       clearReadings()
-      await onBridge(CARD_I)
-      weigh(10_000)
+      await onBridge(CARD_Q)
+      weigh(9_800)
 
-      const res = await captureTap(CARD_I)
+      const held = await captureTap(CARD_Q)
 
-      expect(res.body.data.lane_phase).toBe('FAULT')
-      expect(res.body.message).toContain('over tare')
+      expect(held.body.data.lane_phase).toBe('FAULT')
+      expect(held.body.message).toContain('Over tare')
+      expect(held.body.message).toContain('security')
 
       expect(
-        (
-          await prisma.weighing.findUniqueOrThrow({
-            where: { registrationId: truckI },
-          })
-        ).status,
-      ).toBe('OPEN')
-    } finally {
-      await prisma.commodity.updateMany({
-        where: { code: '8010-10.11102' },
-        data: { checkTare: false },
+        await prisma.wbLane.findUniqueOrThrow({
+          where: { lane: LANE },
+        }),
+      ).toMatchObject({
+        phase: 'LIMIT_HOLD',
+        registrationId: truckQ,
       })
 
-      await prisma.vehicle.updateMany({
-        where: { plateNumber: 'B 9005 SDC' },
-        data: {
-          tareMinKg: null,
-          tareMaxKg: null,
-        },
+      expect(
+        await prisma.weighing.count({
+          where: { registrationId: truckQ },
+        }),
+      ).toBe(0)
+
+      // Nothing ends the hold but a decision: not the driver's card, not another truck.
+      expect((await captureTap(CARD_Q)).body.message).toContain('Over tare')
+      clearReadings()
+      expect((await entryTap(CARD_R)).body.message).toContain('dipakai truk lain')
+
+      const sentBack = await dataTap(SECURITY_CARD)
+
+      expect(sentBack.status).toBe(200)
+      expect(sentBack.body.data.lane_phase).toBe('RELEASED')
+      expect(sentBack.body.message).toContain('Budi')
+
+      expect(
+        await prisma.weighingHold.findFirstOrThrow({
+          where: { registrationId: truckQ },
+        }),
+      ).toMatchObject({
+        status: 'SENT_BACK',
+        decidedVia: 'SECURITY_CARD',
+        decidedBy: 'Budi (security)',
+        securityCardNumber: SECURITY_CARD,
+        kioskLane: LANE,
+      })
+
+      // Backed off and lighter, the truck weighs in again as usual.
+      clearReadings()
+      await onBridge(CARD_Q)
+      weigh(9_200)
+      expect((await captureTap(CARD_Q)).body.data.lane_phase).toBe('EXIT_AUTHORIZED')
+
+      expect(
+        await prisma.weighing.findUniqueOrThrow({
+          where: { registrationId: truckQ },
+        }),
+      ).toMatchObject({ isOverTare: false })
+
+      // A manager's approval saves the held weight and opens the exit.
+      clearReadings()
+      await onBridge(CARD_S)
+      weigh(9_900)
+      expect((await captureTap(CARD_S)).body.data.lane_phase).toBe('FAULT')
+
+      const hold = await prisma.weighingHold.findFirstOrThrow({
+        where: { registrationId: truckS },
+      })
+
+      await holdService.decideByManager(hold, 'approve', 'lanetest_manager')
+
+      expect(
+        await prisma.wbLane.findUniqueOrThrow({
+          where: { lane: LANE },
+        }),
+      ).toMatchObject({ phase: 'EXIT_AUTHORIZED' })
+
+      const weighing = await prisma.weighing.findUniqueOrThrow({
+        where: { registrationId: truckS },
+      })
+
+      expect(weighing.firstWeightKg.toString()).toBe('9900')
+      expect(weighing.isOverTare).toBe(true)
+      expect(weighing.firstIsManual).toBe(false)
+    } finally {
+      await prisma.rfidCard.deleteMany({
+        where: { cardNumber: SECURITY_CARD },
       })
     }
   })

@@ -1,4 +1,5 @@
 import {
+  weighingFirstInput,
   type TicketReprintReason,
   type WeighbridgeReleaseData,
   type WeighingCancelled,
@@ -8,6 +9,7 @@ import {
   type WeighingDoLine,
   type WeighingFirstData,
   type WeighingForm,
+  type WeighingHoldInfo,
   type WeighingQueueItem,
   type WeighingQueueResult,
   type WeighingRecord,
@@ -25,6 +27,7 @@ import type {
   TicketData,
   TicketRow,
   WeighingFormRow,
+  WeighingHoldRow,
   WeighingQueueFilter,
 } from '../../types/weighing'
 import type { TruckOnWeighbridge } from '../../types/controller'
@@ -33,6 +36,7 @@ import { env } from '../../config/env'
 import { serialByKey } from '../../lib/serial'
 import cctvService, { streamUrl as detectorStreamUrl } from '../cctv/cctv.service'
 import gateRepository from '../gate/gate.repository'
+import holdRepository from './hold.repository'
 import laneRepository from './lane.repository'
 import repository, { Decimal, ReprintReasonError, StageMovedError } from './weighbridge.repository'
 import { ticketText } from './weighbridge.ticket'
@@ -43,7 +47,20 @@ const ZERO = new Decimal(0)
 const iso = (value: Date | null | undefined) => (value ? value.toISOString() : null)
 const kg = (value: Kg | null | undefined) => value?.toString() ?? null
 
-const TARE_HISTORY_SIZE = 10
+const TARE_HISTORY_SIZE = 5
+/** Trucks that come in empty: their weigh-in is the tare, checked against the plate's last tares. */
+const TARE_CHECKED_TRANSACTIONS = new Set(['JUL'])
+
+/** A weight that broke a limit: nothing was saved, and the hold waits for a manager or a security card. */
+export class WeighingHeldError extends CustomError {
+  readonly hold: WeighingHoldRow
+
+  constructor(hold: WeighingHoldRow) {
+    super(hold.message, 409)
+    this.name = 'WeighingHeldError'
+    this.hold = hold
+  }
+}
 
 const weighbridges = () => env.SITE_WEIGHBRIDGES.split(',')
 
@@ -151,14 +168,23 @@ async function scaleFreeOrFail(weighbridge: string, registrationId: string) {
     )
 }
 
-/** Outside the truck's min/max tare; a bound of 0 or none is not checked. */
-function isOutside(tare: Kg, range: { minKg: Kg | null; maxKg: Kg | null } | null) {
-  if (!range) return false
+const isOutside = (value: Kg, range: { minKg: Kg; maxKg: Kg }) =>
+  value.lessThan(range.minKg) || value.greaterThan(range.maxKg)
 
-  return (
-    (range.minKg !== null && tare.lessThan(range.minKg)) ||
-    (range.maxKg !== null && tare.greaterThan(range.maxKg))
-  )
+const tareChecked = (row: WeighingFormRow) =>
+  row.dos.some((line) => TARE_CHECKED_TRANSACTIONS.has(line.transactionCode ?? ''))
+
+function holdInfo(hold: WeighingHoldRow): WeighingHoldInfo {
+  return {
+    reason: hold.reason as WeighingHoldInfo['reason'],
+    message: hold.message,
+    weightKg: hold.weightKg.toString(),
+    checkedKg: hold.checkedKg.toString(),
+    limitMinKg: kg(hold.limitMinKg),
+    limitMaxKg: kg(hold.limitMaxKg),
+    heldAt: hold.capturedAt.toISOString(),
+    atKiosk: hold.kioskLane !== null,
+  }
 }
 
 const STEP_OF_STAGE: Record<string, WeighingStep> = {
@@ -328,7 +354,10 @@ function detailsOf(row: Awaited<ReturnType<typeof ticketable>>): WeighingTicket[
   }
 }
 
-/** The plate's last completed tares, newest first, and their average in whole kg. */
+/**
+ * The plate's last completed tares, newest first. With a full history, their lowest and highest (the
+ * reference) and that range widened by the margin (what a JUL tare must fall in).
+ */
 async function lastTares(plateNumber: string, exceptRegistrationId: string) {
   const rows = await repository.tareHistory(plateNumber, exceptRegistrationId, TARE_HISTORY_SIZE)
 
@@ -344,29 +373,43 @@ async function lastTares(plateNumber: string, exceptRegistrationId: string) {
       : [],
   )
 
-  const total = records.reduce((sum, item) => sum.plus(item.tareKg), ZERO)
+  const tares = records.map((item) => new Decimal(item.tareKg))
+  const margin = new Decimal(env.WB_TARE_MARGIN_KG)
+
+  const reference = tares.length
+    ? {
+        minKg: Decimal.min(...tares),
+        maxKg: Decimal.max(...tares),
+      }
+    : null
 
   return {
     records,
-    averageKg: records.length ? total.dividedBy(records.length).toDecimalPlaces(0) : null,
+    reference,
+    allowed:
+      reference && tares.length >= TARE_HISTORY_SIZE
+        ? {
+            minKg: reference.minKg.minus(margin),
+            maxKg: reference.maxKg.plus(margin),
+          }
+        : null,
+    margin,
   }
 }
 
 async function tareHistoryOf(row: WeighingFormRow): Promise<WeighingTareHistory> {
-  const [{ records, averageKg }, range] = await Promise.all([
-    lastTares(row.plateNumber, row.id),
-    repository.tareRange(row.plateNumber, row.dos[0]?.commodityCode ?? null),
-  ])
+  const { records, allowed, margin } = await lastTares(row.plateNumber, row.id)
 
   return {
     records,
-    averageKg: kg(averageKg),
-    range: range
+    range: allowed
       ? {
-          minKg: kg(range.minKg),
-          maxKg: kg(range.maxKg),
+          minKg: allowed.minKg.toString(),
+          maxKg: allowed.maxKg.toString(),
         }
       : null,
+    marginKg: margin.toString(),
+    isChecked: allowed !== null && tareChecked(row) && row.stageCode === 'wb_in',
   }
 }
 
@@ -504,6 +547,117 @@ function singleDoOrFail<T extends { number: string; dos: unknown[] }>(row: T) {
   return line as T['dos'][number]
 }
 
+/** Saves a first weight that passed its checks, or one a manager approved (`isOverTare`). */
+async function commitFirst(
+  row: WeighingFormRow,
+  data: WeighingFirstData,
+  save: {
+    weighbridge: string
+    operatorId: string
+    kioskLane: string | null
+    manualReason: string | null
+    isOverTare: boolean
+    weighedAt: Date
+  },
+): Promise<WeighingSaved> {
+  const [nextStage, tares] = await Promise.all([
+    nextStageOrFail(row),
+    lastTares(row.plateNumber, row.id),
+  ])
+
+  const cctv = await cctvAt(row, 'FIRST', save.weighedAt)
+  const stageCode = cctv.held ? 'wb_in' : nextStage
+
+  const saved = await repository
+    .saveFirst({
+      registrationId: row.id,
+      numberPrefix: env.SITE_COMPANY_CODE + env.SITE_LOCATION_CODE,
+      nextStage: stageCode,
+      header: header(data),
+      weighedAt: save.weighedAt,
+      reportDate: reportDateOf(reportDayOf(save.weighedAt)),
+      weighbridge: save.weighbridge,
+      weightKg: new Decimal(data.weightKg),
+      referenceTare: {
+        minKg: tares.reference?.minKg ?? null,
+        maxKg: tares.reference?.maxKg ?? null,
+        count: tares.records.length,
+      },
+      isOverTare: save.isOverTare,
+      operatorId: save.operatorId,
+      isManual: !save.kioskLane,
+      manualReason: save.manualReason,
+    })
+    .catch((error: unknown) => stillThere(error, row))
+
+  return {
+    registrationId: row.id,
+    registrationNumber: row.number,
+    weighingNumber: saved.number,
+    step: 'FIRST',
+    netKg: null,
+    isOverTare: save.isOverTare,
+    stageCode,
+    cctvMessage: cctv.message,
+  }
+}
+
+/** Nothing is weighed while a held weight waits for its decision. */
+async function notHeldOrFail(row: WeighingFormRow) {
+  const hold = await holdRepository.pendingOf(row.id)
+
+  if (hold)
+    throw new CustomError(
+      `${row.number} is held: ${hold.message} It waits for a manager${hold.kioskLane ? ' or a security card at the kiosk' : ''}.`,
+      409,
+    )
+}
+
+/** A JUL tare outside the plate's last tares is held, not saved: a manager or a security card decides. */
+async function holdOverTare(
+  row: WeighingFormRow,
+  data: WeighingFirstData,
+  held: {
+    weighbridge: string
+    operatorId: string
+    kioskLane: string | null
+    manualReason: string | null
+  },
+) {
+  if (!tareChecked(row)) return
+
+  const { allowed, margin } = await lastTares(row.plateNumber, row.id)
+  const tare = new Decimal(data.weightKg)
+
+  if (!allowed || !isOutside(tare, allowed)) return
+
+  const range = `${allowed.minKg.toString()}–${allowed.maxKg.toString()} kg`
+
+  const hold = await holdRepository.create(
+    {
+      registrationId: row.id,
+      step: 'FIRST',
+      reason: 'OVER_TARE',
+      ...held,
+      weightKg: tare,
+      checkedKg: tare,
+      limitMinKg: allowed.minKg,
+      limitMaxKg: allowed.maxKg,
+      message: `Over tare: ${row.plateNumber} weighs in empty at ${tare.toString()} kg, outside ${range} (its last ${TARE_HISTORY_SIZE} tares${margin.isZero() ? '' : ` ± ${margin.toString()} kg`}).`,
+      header: JSON.stringify(data),
+      capturedAt: new Date(),
+    },
+    {
+      flowCode: row.flowCode,
+      stageCode: 'wb_in',
+      cycleCount: row.cycleCount,
+      retryCounter: row.retryCounter,
+    },
+  )
+
+  throw new WeighingHeldError(hold)
+}
+
 export default {
   async queue(filter: WeighingQueueFilter, pcIp: string): Promise<WeighingQueueResult> {
     const [{ items, total, groups }, weighbridge] = await Promise.all([
@@ -553,6 +707,12 @@ export default {
 
     if (!truck.tapId)
       throw new CustomError(`${weighbridge} weighs unmanned; its lane frees itself`, 409)
+
+    if (await holdRepository.pendingOf(truck.registrationId))
+      throw new CustomError(
+        `${truck.plateNumber} is held over a limit; a manager decides whether it is weighed or sent back`,
+        409,
+      )
 
     const { count } = await gateRepository.releaseTap(truck.tapId, releasedBy, input.reason)
 
@@ -679,10 +839,11 @@ export default {
     if (row.status !== 'ACTIVE' || !step)
       throw new CustomError(`${row.number} is not at the weighbridge (stage ${row.stageCode})`, 409)
 
-    const [left, tareHistory, weighbridge] = await Promise.all([
+    const [left, tareHistory, weighbridge, hold] = await Promise.all([
       outstanding(row),
       tareHistoryOf(row),
       weighbridgeOfPc(pcIp),
+      holdRepository.pendingOf(row.id),
     ])
 
     const cameras = await camerasOf(weighbridge)
@@ -750,6 +911,7 @@ export default {
       pcIp,
       cameras,
       tareHistory,
+      hold: hold && holdInfo(hold),
       dos: row.dos.map((line): WeighingDoLine => {
         const deduction = deductionsOf(line)
         const quantity = left.get(line.doNumber)
@@ -806,6 +968,8 @@ export default {
           409,
         )
 
+      await notHeldOrFail(row)
+
       const weighbridge = kioskLane ?? (await weighbridgeOrFail(pcIp))
       const manualReason = await manualReasonOrFail(weighbridge, data.manualReason, kioskLane)
 
@@ -813,44 +977,37 @@ export default {
 
       singleDoOrFail(row)
 
-      const [nextStage, tares] = await Promise.all([
-        nextStageOrFail(row),
-        lastTares(row.plateNumber, row.id),
-      ])
-
-      const now = weighedNow()
-      const cctv = await cctvAt(row, 'FIRST', now.weighedAt)
-      const stageCode = cctv.held ? 'wb_in' : nextStage
-
-      const saved = await repository
-        .saveFirst({
-          registrationId: row.id,
-          numberPrefix: env.SITE_COMPANY_CODE + env.SITE_LOCATION_CODE,
-          nextStage: stageCode,
-          header: header(data),
-          ...now,
-          weighbridge,
-          weightKg: new Decimal(data.weightKg),
-          averageTare: {
-            kg: tares.averageKg,
-            count: tares.records.length,
-          },
-          operatorId,
-          isManual: !kioskLane,
-          manualReason,
-        })
-        .catch((error: unknown) => stillThere(error, row))
-
-      return {
-        registrationId: row.id,
-        registrationNumber: row.number,
-        weighingNumber: saved.number,
-        step: 'FIRST',
-        netKg: null,
-        isOverTare: false,
-        stageCode,
-        cctvMessage: cctv.message,
+      const save = {
+        weighbridge,
+        operatorId,
+        kioskLane: kioskLane ?? null,
+        manualReason,
       }
+
+      await holdOverTare(row, data, save)
+
+      return commitFirst(row, data, {
+        ...save,
+        isOverTare: false,
+        weighedAt: new Date(),
+      })
+    })
+  },
+  /** A manager approved a held first weight: it is saved as captured, marked over tare. */
+  async firstFromHold(hold: WeighingHoldRow): Promise<WeighingSaved> {
+    return oneAtATime(hold.registrationId, async () => {
+      const row = await weighable(hold.registrationId, 'FIRST')
+
+      if (row.weighing) throw new CustomError(`${row.number} already has its first weight`, 409)
+
+      return commitFirst(row, weighingFirstInput.parse(JSON.parse(hold.header)), {
+        weighbridge: hold.weighbridge,
+        operatorId: hold.operatorId,
+        kioskLane: hold.kioskLane,
+        manualReason: hold.manualReason,
+        isOverTare: true,
+        weighedAt: hold.capturedAt,
+      })
     })
   },
   /**
@@ -877,6 +1034,8 @@ export default {
             : `${row.number} has no first weight to complete`,
           409,
         )
+
+      await notHeldOrFail(row)
 
       const weighbridge = kioskLane ?? (await weighbridgeOrFail(pcIp))
       const manualReason = await manualReasonOrFail(weighbridge, data.manualReason, kioskLane)
@@ -938,18 +1097,6 @@ export default {
 
       if (Object.keys(errors).length) throw new ValidationError(errors)
 
-      const isOverTare = isOutside(
-        tare,
-        await repository.tareRange(row.plateNumber, line.commodityCode),
-      )
-
-      // Unmanned: an over-tare truck is settled by staff at the console, so the kiosk saves nothing.
-      if (kioskLane && isOverTare)
-        throw new CustomError(
-          `Tara ${tare.toString()} kg di luar batas truk ${row.plateNumber} (over tare).`,
-          409,
-        )
-
       const nextStage = await nextStageOrFail(row)
       const now = weighedNow()
       const cctv = await cctvAt(row, 'SECOND', now.weighedAt)
@@ -974,7 +1121,6 @@ export default {
           tareKg: tare,
           deductionKg,
           netKg: net,
-          isOverTare,
         })
         .catch((error: unknown) => stillThere(error, row))
 
@@ -984,7 +1130,7 @@ export default {
         weighingNumber: saved.number,
         step: 'SECOND',
         netKg: net.toString(),
-        isOverTare,
+        isOverTare: weighing.isOverTare,
         stageCode,
         cctvMessage: cctv.message,
       }

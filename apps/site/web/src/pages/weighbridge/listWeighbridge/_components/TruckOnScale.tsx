@@ -61,9 +61,11 @@ export function TruckOnScale({ weighbridge, truck, now }: TruckOnScaleProps) {
           {formatDuration(now - new Date(truck.tappedAt).getTime())} ago).{' '}
           {truck.lanePhase === 'CCTV_HOLD'
             ? 'Held by CCTV: the lane stays closed until a manager decides.'
-            : truck.lanePhase
-              ? 'The lane lets no other truck in until this one is done or its session times out.'
-              : 'The barrier lets no other truck in until this one is weighed or released.'}
+            : truck.lanePhase === 'LIMIT_HOLD'
+              ? 'Held over a limit: the lane stays closed until a manager decides or security sends the truck back.'
+              : truck.lanePhase
+                ? 'The lane lets no other truck in until this one is done or its session times out.'
+                : 'The barrier lets no other truck in until this one is weighed or released.'}
         </p>
       </div>
       <div className="flex gap-2">

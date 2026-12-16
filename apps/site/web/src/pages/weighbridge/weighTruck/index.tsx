@@ -20,6 +20,7 @@ import type { WeighForm } from '@/types/weighbridge'
 import { CctvCard } from './_components/CctvCard'
 import { DeliveryOrdersCard } from './_components/DeliveryOrdersCard'
 import { DetailsCard } from './_components/DetailsCard'
+import { HoldAlert } from './_components/HoldAlert'
 import { OtherPartyCard } from './_components/OtherPartyCard'
 import { QualityCard } from './_components/QualityCard'
 import { TareHistoryCard } from './_components/TareHistoryCard'
@@ -83,7 +84,7 @@ function WeighTruckForm({ data }: { data: WeighingForm }) {
         label: 'Weighbridge',
         onClick: back,
       }}
-      alerts={<FormError message={serverError} />}
+      alerts={data.hold ? <HoldAlert hold={data.hold} /> : <FormError message={serverError} />}
       aside={
         <WeighPanel
           data={data}

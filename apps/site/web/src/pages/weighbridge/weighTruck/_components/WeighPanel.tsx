@@ -234,7 +234,7 @@ export function WeighPanel({
             size="lg"
             fullWidth
             isLoading={isSaving}
-            disabled={!data.weighbridge}
+            disabled={!data.weighbridge || data.hold !== null}
             icon={<Save className="size-5" />}
             onClick={onSave}
           >

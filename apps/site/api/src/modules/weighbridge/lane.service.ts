@@ -8,15 +8,17 @@ import {
 } from '@awb/contracts'
 import { CustomError, ValidationError } from '@awb/server-core'
 import { env } from '../../config/env'
-import { barriersOf, bridgeSides, loadControllers } from '../../config/controllers'
-import { currentReading, readSteadilySince, requestOpen } from '../../devices'
+import { bridgeSides } from '../../config/controllers'
+import { currentReading, readSteadilySince } from '../../devices'
 import { lastScreenOf, publishScreen } from '../../realtime/lane-hub'
 import gateRepository from '../gate/gate.repository'
 import cctvService from '../cctv/cctv.service'
 import driverBlacklistService from '../driver-blacklist/driver-blacklist.service'
-import repository, { CCTV_HOLD, OPEN_PHASES } from './lane.repository'
-import weighbridge from './weighbridge.service'
-import type { GateCommandResult } from '../../types/controller'
+import holdService, { kioskHoldMessage } from './hold.service'
+import holdRepository from './hold.repository'
+import repository, { CCTV_HOLD, HOLD_PHASES, LIMIT_HOLD, OPEN_PHASES } from './lane.repository'
+import weighbridge, { WeighingHeldError } from './weighbridge.service'
+import { openSide } from './lane.barrier'
 import type { KioskReader, LaneCheck, LaneTapInput, LaneTapResult } from '../../types/lane'
 
 /** A repeated tap 2 within this time returns the weight already saved instead of starting a new session. */
@@ -73,13 +75,6 @@ const ENTRY_MESSAGE = 'Matikan mesin, turun, lalu tap kartu di reader data kiosk
 const BUSY = 'Timbangan sedang dipakai truk lain. Tunggu sampai selesai.'
 const HELD = 'Berat sudah tercatat. Validasi CCTV gagal; tunggu keputusan manajer.'
 
-/** Opens the lane's barrier on one side; the result of the first barrier that took the command. */
-async function openSide(lane: string, side: string): Promise<GateCommandResult> {
-  const results = barriersOf(await loadControllers(), lane, side).map((row) => requestOpen(row.id))
-
-  return results.find((outcome) => outcome === 'sent') ?? results[0] ?? 'not_found'
-}
-
 /** Card, journey and stage of a truck about to use the lane. */
 async function check(lane: string, cardNumber: string): Promise<LaneCheck> {
   const refuse = (message: string): LaneCheck => ({
@@ -109,16 +104,26 @@ async function check(lane: string, cardNumber: string): Promise<LaneCheck> {
   }
 }
 
-/** A CCTV hold whose truck no longer waits for a manager (cancelled, or decided elsewhere) frees the lane. */
+/** A hold whose truck no longer waits for a decision (cancelled, or decided elsewhere) frees the lane. */
 async function releaseStaleHold(lane: string, row: Awaited<ReturnType<typeof repository.lane>>) {
-  if (row?.phase !== CCTV_HOLD || !row.registrationId) return row
+  if (!row?.registrationId || !HOLD_PHASES.includes(row.phase)) return row
 
-  if (await repository.awaitsCctvDecision(row.registrationId)) return row
+  const waiting =
+    row.phase === CCTV_HOLD
+      ? await repository.awaitsCctvDecision(row.registrationId)
+      : (await holdRepository.pendingOf(row.registrationId)) !== null
 
-  await repository.releaseHold(row.registrationId, 'RELEASED', 'Tahanan CCTV ditutup.')
+  if (waiting) return row
+
+  await repository.releaseHold(row.registrationId, 'RELEASED', 'Tahanan ditutup.', row.phase)
   screen(lane, 'IDLE')
 
   return repository.lane(lane)
+}
+
+/** The driver's own card on a held lane gets what it waits for; any other card is told the lane is busy. */
+function heldText(row: { phase: string; message: string | null }) {
+  return row.phase === LIMIT_HOLD ? (row.message ?? BUSY) : HELD
 }
 
 /** Tap at the entry barrier: holds the lane for this card until its kiosk taps. Nothing is weighed yet. */
@@ -181,7 +186,9 @@ async function enter(lane: string, cardNumber: string): Promise<LaneTapResult> {
       false,
       lane,
       'IDLE',
-      held?.phase === CCTV_HOLD && held.cardNumber === cardNumber ? HELD : BUSY,
+      held && HOLD_PHASES.includes(held.phase) && held.cardNumber === cardNumber
+        ? heldText(held)
+        : BUSY,
     )
 
   const message = ENTRY_MESSAGE
@@ -370,6 +377,26 @@ async function capture(
       command,
     })
   } catch (error) {
+    if (error instanceof WeighingHeldError) {
+      const message = kioskHoldMessage(error.hold)
+
+      await repository.move(lane, cardNumber, 'CAPTURED', LIMIT_HOLD, {
+        weightKg,
+        expiresAt: null,
+        message: message.slice(0, 500),
+      })
+
+      screen(lane, 'FAULT', {
+        journeyId: session.registrationId,
+        truck: held?.truck,
+        weightKg,
+        held: true,
+        message,
+      })
+
+      return result(false, lane, 'FAULT', message, { registrationId: session.registrationId })
+    }
+
     if (!(error instanceof CustomError)) {
       await repository.move(lane, cardNumber, 'CAPTURED', 'TAP1_VERIFIED')
       throw error
@@ -432,6 +459,16 @@ export default {
    */
   async tap(input: LaneTapInput): Promise<LaneTapResult> {
     const { lane, cardNumber } = input
+    const security = await holdService.securityTap(lane, cardNumber)
+
+    if (security) {
+      if (security.ok) screen(lane, 'FAULT', { message: security.message })
+
+      return result(security.ok, lane, security.ok ? 'RELEASED' : 'IDLE', security.message, {
+        registrationId: security.registrationId,
+      })
+    }
+
     const now = new Date()
     const row = await repository.lane(lane)
     const mine = row?.cardNumber === cardNumber
@@ -477,8 +514,8 @@ export default {
       )
     }
 
-    if (row?.phase === CCTV_HOLD)
-      return result(false, lane, 'FAULT', mine ? HELD : BUSY, {
+    if (row && HOLD_PHASES.includes(row.phase))
+      return result(false, lane, 'FAULT', mine ? heldText(row) : BUSY, {
         registrationId: mine ? (row.registrationId ?? undefined) : undefined,
       })
 
@@ -496,7 +533,7 @@ export default {
 
     const row = await repository.lane(lane)
 
-    if (row?.phase === CCTV_HOLD)
+    if (row && HOLD_PHASES.includes(row.phase))
       return {
         laneId: lane,
         phase: 'FAULT',
@@ -505,7 +542,7 @@ export default {
         journeyId: row.registrationId ?? undefined,
         weighingNumber: row.weighingNumber ?? undefined,
         weightKg: row.weightKg?.toString(),
-        message: row.message ?? HELD,
+        message: row.message ?? heldText(row),
       }
 
     const open = row && OPEN_PHASES.includes(row.phase) && row.expiresAt && row.expiresAt > now

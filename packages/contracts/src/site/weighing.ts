@@ -182,8 +182,25 @@ export interface WeighingForm {
   /** CCTV of this PC's weighbridge, one per barrier side; empty when the PC is not set up. */
   cameras: WeighbridgeCamera[]
   tareHistory: WeighingTareHistory
+  /** A weight that broke a limit and waits for a manager or a security card; nothing can be saved meanwhile. */
+  hold: WeighingHoldInfo | null
   dos: WeighingDoLine[]
   qualities: WeighingQualityLine[]
+}
+
+export type WeighingHoldReason = 'OVER_TARE' | 'OVER_DO'
+
+export interface WeighingHoldInfo {
+  reason: WeighingHoldReason
+  message: string
+  weightKg: string
+  /** The tare (over tare) or net (over DO) that broke the limit. */
+  checkedKg: string
+  limitMinKg: string | null
+  limitMaxKg: string | null
+  heldAt: string
+  /** Weighed at the kiosk, so a security card there can also send the truck back. */
+  atKiosk: boolean
 }
 
 export interface WeighbridgeCamera {
@@ -200,12 +217,14 @@ export interface WeighingTareHistory {
     weighedAt: string
     tareKg: string
   }[]
-  averageKg: string | null
-  /** The truck's min/max tare when its commodity checks it; a tare outside is marked over tare. */
+  /** Lowest to highest of the last 5 tares widened by the margin; null with fewer than 5. */
   range: {
-    minKg: string | null
-    maxKg: string | null
+    minKg: string
+    maxKg: string
   } | null
+  marginKg: string
+  /** This trip's tare is checked against the range: a JUL truck at weigh in. */
+  isChecked: boolean
 }
 
 const text = (max: number) => z.string().trim().max(max).default('')

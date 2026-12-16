@@ -61,7 +61,8 @@ export function useSaveWeight(registrationId: string, step: WeighingStep) {
           data,
         },
       ),
-    onSuccess: async () => {
+    // A refused weight may have been held, which the form then shows.
+    onSettled: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: weighbridgeKeys.all }),
         queryClient.invalidateQueries({ queryKey: registrationKeys.all }),
