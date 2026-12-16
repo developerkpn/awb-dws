@@ -42,6 +42,10 @@ Jalankan **00 Persiapan** dulu, lalu folder flow mana saja. Setiap timbang didah
 | 05 FAME (hanya timbang)                         | wb_in, wb_out                                                                                                                                                                   | `PM-DO-FAME` |
 | 06a CCTV: sesi manual                           | Start, status, detect (502 tanpa kamera asli), force-validate, stop, lalu manajer reject untuk membersihkan                                                                     | `PM-DO-BEL`  |
 | 06b CCTV: orang di timbangan, keputusan manajer | Tap WB IN memulai kamera, simulator diisi 1 orang, timbang pertama: berat disimpan dan truk ditahan di `wb_in`, timbang ulang 409, manajer approve memajukan truk ke `sampling` | `PM-DO-BEL`  |
+| 07 LSK dengan QC                                | Seperti 03, tetapi inspection `run_qc = true`: loading, sampling dan lab lalu wb_out                                                                                            | `PM-DO-LSK`  |
+| 08 LSM tanpa QC                                 | Seperti 04, tetapi inspection `run_qc = false`: sampling dan lab dilewati, langsung unloading                                                                                   | `PM-DO-LSM`  |
+| 09 BEL ditolak di lab                           | Lab reject: truk langsung ke wb_out tanpa unloading, timbang keluar dengan muatannya (netto 0), registrasi keluar                                                               | `PM-DO-BEL`  |
+| 10 Blacklist supir                              | Jalankan setelah 06b. Manajer memblokir SIM yang ditandai CCTV di 06b, registrasi baru dengan SIM itu ditolak, lalu blokir dibuka                                               |              |
 
 `setup.sql` boleh dijalankan ulang. Akun `pm_*` yang sudah ada hanya disetel ulang password dan role-nya. DO tes dibuka lagi dengan kuantitas besar, jadi tidak habis.
 
@@ -51,11 +55,12 @@ Jalankan **00 Persiapan** dulu, lalu folder flow mana saja. Setiap timbang didah
 - Setiap submit tahap mengirim `stage_code`. Di JUL, sampling dan lab aktif bersamaan, jadi tanpa `stage_code` server bisa memilih tahap yang salah dan menolak dengan `Access denied`.
 - `reference_data` di config unloading kosong karena field `tank_id` dan `hole_id` tidak punya `source`. Collection memakai tangki tes dari `setup.sql`.
 - Inspection diisi akun sampling: role `sampling_operator` juga melayani stasiun inspection.
+- Folder 10 memblokir SIM `license_number`. Bila berhenti di tengah, jalankan request "Buka blokir" di folder itu; selama SIM masih diblokir, registrasi di folder lain ditolak.
 - Setiap timbang mengirim `manualReason`. Timbang dari konsol di jembatan timbang yang punya `kiosk_reader` (tanpa operator) wajib beralasan (K-99); di jembatan biasa isian ini diabaikan.
 
 ## Hasil uji di database lokal (2026-12-16)
 
-Semua flow lolos (131 request, 193 assertion), kecuali satu tes yang menunjukkan temuan (nama request diawali "Temuan:"):
+Semua flow lolos (189 request, 285 assertion), kecuali satu tes yang menunjukkan temuan (nama request diawali "Temuan:"):
 
 1. **Role TCS per komoditi ditolak.** `pm_sampling_cpo` (role `sampling_operator_cpo`) mendapat `Access denied for this station and commodity`. Role per komoditi dari VCF memakai kode pendek (`cpo`), sedangkan registrasi AWB-DWS memakai kode komoditi SAP (`8010-10.11102`). Akibatnya hanya role umum (`sampling_operator`, `lab_operator`, `loading_operator`) dan `admin` yang bisa submit. Hal yang sama terjadi di `mst_flow_rule`: aturan per komoditi (`BEL-CPO`, `JUL-PK`, dan seterusnya) tidak pernah cocok, sehingga semua truk memakai flow umum `BEL`, `JUL`, `LSK` atau `LSM`. Hanya FAME yang cocok karena aturannya memakai kode SAP.
    Temuan lama "override CCTV approve di WB IN melewati timbangan" sudah selesai: berat kini disimpan saat CCTV gagal, sehingga approve memajukan truk yang sudah ditimbang (K-96).
