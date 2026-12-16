@@ -428,6 +428,51 @@ describe('weighbridge', () => {
 
     expect(cardStatus.body.data.heldBy).toBeNull()
     expect((await agent.get(`/api/weighbridge/${id}/ticket`)).status).toBe(200)
+
+    // The whole trip is on the journey log, oldest first, with who did it and the stage it left.
+    const journey = (await agent.get(`/api/journeys/${id}`).set('Origin', ORIGIN)).body.data
+
+    expect(
+      journey.events.map((event: { event: string; fromStageCode: string | null }) => [
+        event.event,
+        event.fromStageCode,
+      ]),
+    ).toEqual([
+      ['REGISTERED', null],
+      ['CCTV_CHECKED', null],
+      ['WEIGHED_IN', 'wb_in'],
+      ['CCTV_CHECKED', null],
+      ['WEIGHED_OUT', 'wb_out'],
+      ['TICKET_PRINTED', null],
+      ['TICKET_PRINTED', null],
+      ['CHECKED_OUT', null],
+    ])
+
+    expect(journey).toMatchObject({
+      registrationNumber: number,
+      plateNumber: 'B 9005 SDC',
+    })
+
+    expect(journey.events[4]).toMatchObject({
+      source: 'CONSOLE',
+      actor: 'wbtest_operator',
+      weightKg: '5000',
+      stageCode: 'regist_out',
+      detail: {
+        netKg: '19900',
+        doNets: [
+          {
+            doNumber: 'SK01II02-00139',
+            netKg: '19900',
+          },
+        ],
+      },
+    })
+
+    expect(journey.events[6]).toMatchObject({
+      message: 'PRINTER ERROR/KERTAS RUSAK',
+      detail: { copyNumber: 2 },
+    })
   })
 
   it('cancels a truck between its two weights and frees its card', async () => {
@@ -837,6 +882,23 @@ describe('weighbridge', () => {
     })
 
     expect((await decide(check.id, 'approve')).status).toBe(422)
+
+    // The journey shows the held weight and the manager's decision once, as a hold decision.
+    const held = await prisma.journeyEvent.findMany({
+      where: {
+        registrationId: approved.id,
+        event: {
+          in: ['WEIGHING_HELD', 'HOLD_DECIDED', 'MANAGER_DECIDED', 'WEIGHED_IN'],
+        },
+      },
+      orderBy: { occurredAt: 'asc' },
+    })
+
+    expect(held.map((event) => [event.event, event.source, event.actor])).toEqual([
+      ['WEIGHING_HELD', 'CONSOLE', 'wbtest_operator'],
+      ['WEIGHED_IN', 'CONSOLE', 'wbtest_operator'],
+      ['HOLD_DECIDED', 'MOBILE', 'wbtest_manager'],
+    ])
 
     // Sent back: the truck weighs again, and a tare inside the range is saved as usual.
     const sentBack = await weighIn('8800')

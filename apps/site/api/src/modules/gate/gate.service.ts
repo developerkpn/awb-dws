@@ -2,6 +2,7 @@ import { CustomError, NotFoundError } from '@awb/server-core'
 import { isUnmannedWeighbridge, kioskReaderAt, loadControllers } from '../../config/controllers'
 import { requestOpen, requestSiren, stationAt } from '../../devices'
 import cctvService from '../cctv/cctv.service'
+import journeyService from '../journey/journey.service'
 import laneService from '../weighbridge/lane.service'
 import repository from './gate.repository'
 import type {
@@ -36,7 +37,7 @@ function preferReader(rows: ControllerConfig[], reader: number | null) {
   return rows.find((c) => reader !== null && c.gate.reader === reader) ?? rows[0]
 }
 
-async function handleTap({
+async function decideTap({
   controllers,
   cardNumber,
   source,
@@ -205,13 +206,61 @@ async function handleTap({
   })
 }
 
+/** Every tap of a card that belongs to a truck is logged on its journey, opened or refused. */
+async function handleTap(input: GateTapInput): Promise<GateTapResult> {
+  const result = await decideTap(input)
+
+  if (result.registrationId)
+    await journeyService.record({
+      registrationId: result.registrationId,
+      event: 'TAP',
+      source: 'CONTROLLER',
+      actor: result.controller.host,
+      cardNumber: input.cardNumber,
+      weighbridge: result.controller.isWbController ? result.controller.usage : null,
+      message: result.message,
+      detail: {
+        outcome: result.outcome,
+        command: result.command,
+        usage: result.controller.usage,
+        side: result.controller.wbSide,
+        tapSource: input.source,
+      },
+    })
+
+  return result
+}
+
 /** Kiosk reader of a WB lane: the tap goes to the lane session. */
-function handleKioskTap({ controller, cardNumber, reader }: KioskTapInput): Promise<LaneTapResult> {
-  return laneService.tap({
+async function handleKioskTap({
+  controller,
+  cardNumber,
+  reader,
+}: KioskTapInput): Promise<LaneTapResult> {
+  const result = await laneService.tap({
     lane: controller.usage ?? '',
     cardNumber,
     reader,
   })
+
+  if (result.registrationId)
+    await journeyService.record({
+      registrationId: result.registrationId,
+      event: 'KIOSK_TAP',
+      source: 'KIOSK',
+      actor: controller.host,
+      cardNumber,
+      weighbridge: result.lane,
+      message: result.message,
+      detail: {
+        reader,
+        ok: result.ok,
+        phase: result.phase,
+        weighingNumber: result.weighingNumber ?? null,
+      },
+    })
+
+  return result
 }
 
 function recordEvent({ controller, eventType, detail }: Parameters<GateHandlers['onEvent']>[0]) {

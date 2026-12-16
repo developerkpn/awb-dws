@@ -1149,3 +1149,30 @@ model WbLane {
 
   @@map("awb_wb_lane")
 }
+
+// One row per thing that happened to a truck, kept even if its registration goes; no foreign key on purpose.
+model JourneyEvent {
+  id                 String   @id @default(uuid(7))
+  registrationId     String   @map("registration_id") @db.NVarChar(36)
+  registrationNumber String?  @map("registration_number") @db.NVarChar(20)
+  plateNumber        String?  @map("plate_number") @db.NVarChar(20)
+  event              String   @db.NVarChar(40)
+  source             String   @db.NVarChar(20)
+  flowCode           String?  @map("flow_code") @db.NVarChar(20)
+  fromStageCode      String?  @map("from_stage_code") @db.NVarChar(30)
+  stageCode          String?  @map("stage_code") @db.NVarChar(30)
+  doneBy             String?  @map("done_by") @db.NVarChar(36)
+  actor              String?  @db.NVarChar(100)
+  cardNumber         String?  @map("card_number") @db.NVarChar(40)
+  weighbridge        String?  @db.NVarChar(20)
+  weightKg           Decimal? @map("weight_kg") @db.Decimal(15, 3)
+  message            String?  @db.NVarChar(500)
+  detail             String?  @db.NVarChar(Max)
+  occurredAt         DateTime @default(now()) @map("occurred_at")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  @@index([registrationId, occurredAt])
+  @@index([event, occurredAt])
+  @@map("awb_journey_event")
+}

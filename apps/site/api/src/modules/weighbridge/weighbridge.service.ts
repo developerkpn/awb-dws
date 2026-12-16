@@ -37,6 +37,7 @@ import { env } from '../../config/env'
 import { serialByKey } from '../../lib/serial'
 import cctvService, { streamUrl as detectorStreamUrl } from '../cctv/cctv.service'
 import gateRepository from '../gate/gate.repository'
+import journeyService from '../journey/journey.service'
 import holdRepository from './hold.repository'
 import laneRepository from './lane.repository'
 import repository, { Decimal, ReprintReasonError, StageMovedError } from './weighbridge.repository'
@@ -509,6 +510,18 @@ function weighedNow() {
 async function cctvAt(row: WeighingFormRow, step: WeighingStep, weighedAt: Date) {
   const check = await cctvService.checkWeighing(row.id, step === 'FIRST' ? 'IN' : 'OUT', weighedAt)
 
+  await journeyService.record({
+    registrationId: row.id,
+    event: 'CCTV_CHECKED',
+    source: 'SYSTEM',
+    message: check.message || null,
+    detail: {
+      step,
+      status: check.status,
+      needsManager: check.needsManager,
+    },
+  })
+
   if (check.status === 'not_positioned' || (check.status === 'invalid' && !check.needsManager))
     throw new CustomError(check.message, 409)
 
@@ -646,6 +659,8 @@ async function holdOverDo(
     null,
   )
 
+  await recordHeld(hold)
+
   throw new WeighingHeldError(hold)
 }
 
@@ -692,6 +707,24 @@ async function commitFirst(
     })
     .catch((error: unknown) => stillThere(error, row))
 
+  await journeyService.record({
+    registrationId: row.id,
+    event: 'WEIGHED_IN',
+    source: save.kioskLane ? 'KIOSK' : 'CONSOLE',
+    fromStageCode: 'wb_in',
+    doneBy: save.operatorId,
+    weighbridge: save.weighbridge,
+    weightKg: data.weightKg,
+    message: cctv.message,
+    detail: {
+      weighingNumber: saved.number,
+      weighedAt: save.weighedAt.toISOString(),
+      manualReason: save.manualReason,
+      isOverTare: save.isOverTare,
+      cctvHeld: cctv.held,
+    },
+  })
+
   return {
     registrationId: row.id,
     registrationNumber: row.number,
@@ -702,6 +735,27 @@ async function commitFirst(
     stageCode,
     cctvMessage: cctv.message,
   }
+}
+
+function recordHeld(hold: WeighingHoldRow) {
+  return journeyService.record({
+    registrationId: hold.registrationId,
+    event: 'WEIGHING_HELD',
+    source: hold.kioskLane ? 'KIOSK' : 'CONSOLE',
+    doneBy: hold.operatorId,
+    weighbridge: hold.weighbridge,
+    weightKg: hold.weightKg,
+    message: hold.message,
+    detail: {
+      holdId: hold.id,
+      reason: hold.reason,
+      step: hold.step,
+      checkedKg: hold.checkedKg.toString(),
+      limitMinKg: kg(hold.limitMinKg),
+      limitMaxKg: kg(hold.limitMaxKg),
+      managerCheckId: hold.managerCheckId,
+    },
+  })
 }
 
 /** Nothing is weighed while a held weight waits for its decision. */
@@ -762,6 +816,8 @@ async function holdOverTare(
       retryCounter: row.retryCounter,
     },
   )
+
+  await recordHeld(hold)
 
   throw new WeighingHeldError(hold)
 }
@@ -826,6 +882,15 @@ export default {
 
     if (!count) throw new CustomError(`${weighbridge} was released at the same moment`, 409)
 
+    await journeyService.record({
+      registrationId: truck.registrationId,
+      event: 'WEIGHBRIDGE_RELEASED',
+      source: 'CONSOLE',
+      actor: releasedBy,
+      weighbridge,
+      message: input.reason,
+    })
+
     return {
       weighbridge,
       registrationNumber: truck.registrationNumber,
@@ -855,6 +920,15 @@ export default {
 
         throw error
       })
+
+    await journeyService.record({
+      registrationId: row.id,
+      event: 'TICKET_PRINTED',
+      source: 'CONSOLE',
+      doneBy: operatorId,
+      message: reason ?? null,
+      detail: { copyNumber },
+    })
 
     return presentTicket(row, copyNumber, true, operatorId)
   },
@@ -895,6 +969,15 @@ export default {
       })
       .catch((error: unknown) => stillThere(error, row))
 
+    await journeyService.record({
+      registrationId: row.id,
+      event: 'WEIGHING_CANCELLED',
+      source: 'CONSOLE',
+      doneBy: operatorId,
+      message: reason,
+      detail: { weighingNumber: saved.number },
+    })
+
     return {
       registrationId: row.id,
       registrationNumber: row.number,
@@ -931,6 +1014,15 @@ export default {
       },
       reportDate: reportDateOf(after.reportDate),
       changes,
+    })
+
+    await journeyService.record({
+      registrationId: row.id,
+      event: 'TICKET_CORRECTED',
+      source: 'CONSOLE',
+      doneBy: operatorId,
+      message: reason,
+      detail: { changes },
     })
 
     const corrected = await ticketable(registrationId)
@@ -1226,12 +1318,28 @@ export default {
           limits,
         )
 
-      if (overKg.greaterThan(ZERO))
+      if (overKg.greaterThan(ZERO)) {
+        await journeyService.record({
+          registrationId: row.id,
+          event: 'WEIGHING_REFUSED',
+          source: 'CONSOLE',
+          doneBy: operatorId,
+          weighbridge,
+          weightKg: second,
+          message: `Over DO: net ${net.toString()} kg, ${allowedKg.toString()} kg allowed`,
+          detail: {
+            reason: 'OVER_DO',
+            netKg: net.toString(),
+            allowedKg: allowedKg.toString(),
+          },
+        })
+
         throw new ValidationError({
           weightKg: [
             `Net ${net.toString()} kg is more than the ${allowedKg.toString()} kg allowed on ${doList(limits)}; the truck unloads the extra and weighs out again`,
           ],
         })
+      }
 
       const nextStage = await nextStageOrFail(row)
       const now = weighedNow()
@@ -1263,6 +1371,30 @@ export default {
           })),
         })
         .catch((error: unknown) => stillThere(error, row))
+
+      await journeyService.record({
+        registrationId: row.id,
+        event: 'WEIGHED_OUT',
+        source: kioskLane ? 'KIOSK' : 'CONSOLE',
+        fromStageCode: 'wb_out',
+        doneBy: operatorId,
+        weighbridge,
+        weightKg: second,
+        message: cctv.message,
+        detail: {
+          weighingNumber: saved.number,
+          grossKg: gross.toString(),
+          tareKg: tare.toString(),
+          deductionKg: deductionKg.toString(),
+          netKg: net.toString(),
+          doNets: limits.map((limit, index) => ({
+            doNumber: limit.doNumber,
+            netKg: (shares[index] ?? ZERO).toString(),
+          })),
+          manualReason,
+          cctvHeld: cctv.held,
+        },
+      })
 
       return {
         registrationId: row.id,

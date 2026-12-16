@@ -316,6 +316,21 @@ describe('SAP loading notes of a JUL DO', () => {
 
     expect(line.loadingNotePlannedKg?.toString()).toBe('6500')
     expect(line.overDeliveryPercent?.toString()).toBe('2')
+
+    // SAP down: the note typed from the driver's papers is kept without a plan (K-64), still once only.
+    vi.restoreAllMocks()
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('fetch failed'))
+
+    const typed = await register('1000000006999')
+
+    expect(typed.status).toBe(201)
+
+    const typedLine = await prisma.registrationDo.findFirstOrThrow({
+      where: { registrationId: typed.body.data.id },
+    })
+
+    expect(typedLine.loadingNotePlannedKg).toBeNull()
+    expect((await register('1000000006999')).body.details.dos[0]).toMatch(/is already on GP/)
   })
 
   it('only builds URLs for SAP sets on the read list', () => {

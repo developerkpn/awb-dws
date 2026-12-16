@@ -10,6 +10,7 @@ import {
   toTcsStatus,
 } from '../../lib/flow-helpers'
 import { MobileApiError, safeJsonParse } from '../../lib/mobile-response'
+import journeyService from '../journey/journey.service'
 import stageRepository from './stage.repository'
 import type {
   LoadedRegistrationWithFlow,
@@ -738,7 +739,7 @@ export default {
 
     const now = new Date()
 
-    return stageRepository.runInTransaction(async (tx: Prisma.TransactionClient) => {
+    const result = await stageRepository.runInTransaction(async (tx: Prisma.TransactionClient) => {
       if (!(await stageRepository.claimRegistration(registration.id, registration.updatedAt, tx))) {
         throw new MobileApiError('Data truk baru saja berubah. Muat ulang lalu coba lagi.', 409)
       }
@@ -940,6 +941,26 @@ export default {
         },
       }
     })
+
+    await journeyService.record({
+      registrationId: registration.id,
+      event: 'STAGE_SUBMITTED',
+      source: 'MOBILE',
+      fromStageCode: registration.stageCode,
+      doneBy: user.id,
+      actor: user.username,
+      message: input.remarks ?? null,
+      detail: {
+        stageCode: stage.stageCode,
+        status: input.status,
+        specStatus: result.submission.spec_status,
+        submissionId: result.submission.submission_id,
+        randomCheck: result.random_check ?? null,
+        baNumber: result.ba_number ?? null,
+      },
+    })
+
+    return result
   },
 
   async latestForStage(registrationId: string, stageCode: string) {

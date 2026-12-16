@@ -1,6 +1,7 @@
 import { parseStageConfig, primaryDoOf } from '../../lib/flow-helpers'
 import { MobileApiError, safeJsonParse, toWibDateTimeString } from '../../lib/mobile-response'
 import { buildBeritaAcaraPdf } from '../../lib/pdf'
+import journeyService from '../journey/journey.service'
 import stageRepository from '../stage/stage.repository'
 import { settleLabHold } from '../stage/stage.service'
 import labLeaderRepository from './lab-leader.repository'
@@ -63,7 +64,7 @@ function buildLabParameters(
     })
 }
 
-export default {
+const service = {
   async listHolds(user: MobileAuthUser, commodityCode?: string) {
     assertLabLeader(user)
 
@@ -397,5 +398,28 @@ export default {
   async registerFcmToken(user: MobileAuthUser, input: { device_token: string; platform?: string }) {
     assertLabLeader(user)
     await labLeaderRepository.upsertFcmToken(user.id, input.device_token, input.platform)
+  },
+}
+
+export default {
+  ...service,
+  decideHold(...args: Parameters<typeof service.decideHold>) {
+    const [user, registrationId, input] = args
+
+    return journeyService.around(
+      {
+        registrationId,
+        event: 'LAB_HOLD_DECIDED',
+        source: 'MOBILE',
+        doneBy: user.id,
+        actor: user.username,
+        message: (input.note ?? input.notes ?? '').trim() || null,
+        detail: {
+          decision: input.decision,
+          baNumber: input.ba_number?.trim() || null,
+        },
+      },
+      () => service.decideHold(...args),
+    )
   },
 }

@@ -28,6 +28,7 @@ import { CustomError, NotFoundError, ValidationError } from '@awb/server-core'
 import { env } from '../../config/env'
 import { isSapConfigured, odataLiteral, sapCollection, sapUrl } from '../../lib/sap'
 import driverBlacklistService from '../driver-blacklist/driver-blacklist.service'
+import journeyService from '../journey/journey.service'
 import { plate } from '../master/master.mappers'
 import masterService from '../master/master.service'
 import repository from './registration.repository'
@@ -360,17 +361,26 @@ async function openLoadingNotes(salesDocument: string) {
   return found
 }
 
-/** A sales order's open loading notes and its over-delivery tolerance in % (`UebtoInv`, 0 when SAP has none). */
+/**
+ * A sales order's open loading notes and its over-delivery tolerance in % (`UebtoInv`, 0 when SAP
+ * has none); null when SAP cannot be reached, as the operator then types the note (K-64).
+ */
 async function sapOrder(salesDocument: string) {
-  const [notes, slips] = await Promise.all([
-    openLoadingNotes(salesDocument),
-    sapCollection(sapUrl('ZSLIPSet', `Vbeln eq ${odataLiteral(salesDocument)}`)),
-  ])
+  try {
+    const [notes, slips] = await Promise.all([
+      openLoadingNotes(salesDocument),
+      sapCollection(sapUrl('ZSLIPSet', `Vbeln eq ${odataLiteral(salesDocument)}`)),
+    ])
 
-  return {
-    salesDocument,
-    notes,
-    overDeliveryPercent: sapKg(slips[0]?.UebtoInv),
+    return {
+      salesDocument,
+      notes,
+      overDeliveryPercent: sapKg(slips[0]?.UebtoInv),
+    }
+  } catch (error) {
+    if (error instanceof CustomError && error.statusCode === 502) return null
+
+    throw error
   }
 }
 
@@ -407,17 +417,27 @@ async function withSapLoadingNotes(
     Promise.all([...new Set(documents.values())].map(sapOrder)),
   ])
 
-  const byDocument = new Map(orders.map((order) => [order.salesDocument, order]))
+  const byDocument = new Map(
+    orders.flatMap((order) => (order ? [[order.salesDocument, order] as const] : [])),
+  )
 
   return dos.map((line) => {
-    const order = byDocument.get(documents.get(line.doNumber) ?? '')
     const number = line.loadingNoteNumber
 
-    if (!order || line.transactionCode !== 'JUL' || !number) return line
+    if (line.transactionCode !== 'JUL' || !number) return line
+
+    const heldBy = holders.get(number)
+
+    if (heldBy)
+      fail('dos', `Loading note ${number} is already on ${heldBy.number} (${heldBy.plateNumber})`)
+
+    // Without SAP the plan is unknown; the DO remainder limits the weigh-out instead.
+    const order = byDocument.get(documents.get(line.doNumber) ?? '')
+
+    if (!order) return line
 
     const note = order.notes.get(number)
     const plannedKg = sapKg(note?.PlnLfimg)
-    const heldBy = holders.get(number)
 
     if (!note)
       fail(
@@ -427,9 +447,6 @@ async function withSapLoadingNotes(
     else if (sapKg(note.LLfimg) > 0)
       fail('dos', `Loading note ${number} was already weighed in SAP`)
     else if (plannedKg <= 0) fail('dos', `Loading note ${number} has no planned quantity in SAP`)
-
-    if (heldBy)
-      fail('dos', `Loading note ${number} is already on ${heldBy.number} (${heldBy.plateNumber})`)
 
     return {
       ...line,
@@ -473,6 +490,13 @@ export default {
 
     if (!(await repository.checkOut(row.id, operatorId)))
       throw new CustomError(`${row.number} was checked out by someone else; reload it`, 409)
+
+    await journeyService.record({
+      registrationId: row.id,
+      event: 'CHECKED_OUT',
+      source: 'CONSOLE',
+      doneBy: operatorId,
+    })
 
     return {
       id: row.id,
@@ -553,7 +577,27 @@ export default {
 
     for (let attempt = 1; ; attempt++) {
       try {
-        return await repository.create(data, placement, driverPhoto, operatorId)
+        const created = await repository.create(data, placement, driverPhoto, operatorId)
+
+        await journeyService.record({
+          registrationId: created.id,
+          event: 'REGISTERED',
+          source: 'CONSOLE',
+          doneBy: operatorId,
+          cardNumber: data.cardNumber,
+          detail: {
+            weighingType: data.weighingType,
+            dos: data.dos.map((line) => ({
+              doNumber: line.doNumber,
+              transactionCode: line.transactionCode,
+              loadingNoteNumber: line.loadingNoteNumber || null,
+              loadingNotePlannedKg: line.loadingNotePlannedKg || null,
+              overDeliveryPercent: line.overDeliveryPercent || null,
+            })),
+          },
+        })
+
+        return created
       } catch (error) {
         if (attempt >= 3 || !retryable(error)) throw error
       }

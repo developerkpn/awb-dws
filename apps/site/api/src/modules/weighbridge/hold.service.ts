@@ -3,6 +3,7 @@ import { CustomError } from '@awb/server-core'
 import { bridgeSides } from '../../config/controllers'
 import { publishScreen } from '../../realtime/lane-hub'
 import gateRepository from '../gate/gate.repository'
+import journeyService from '../journey/journey.service'
 import holdRepository from './hold.repository'
 import laneRepository, { CCTV_HOLD, LIMIT_HOLD } from './lane.repository'
 import { openSide } from './lane.barrier'
@@ -27,6 +28,31 @@ export function kioskHoldMessage(hold: WeighingHoldRow) {
   return hold.reason === 'OVER_DO'
     ? `${what} Panggil security untuk tap kartu; truk mundur, kurangi muatan, lalu timbang ulang.`
     : `${what} Panggil security untuk tap kartu agar truk mundur dan timbang ulang.`
+}
+
+function recordDecision(
+  hold: WeighingHoldRow,
+  status: string,
+  source: 'MOBILE' | 'KIOSK',
+  by: string,
+  extra: { notes?: string | null; cardNumber?: string; weighingNumber?: string } = {},
+) {
+  return journeyService.record({
+    registrationId: hold.registrationId,
+    event: 'HOLD_DECIDED',
+    source,
+    actor: by,
+    cardNumber: extra.cardNumber ?? null,
+    weighbridge: hold.weighbridge,
+    weightKg: hold.weightKg,
+    message: extra.notes ?? null,
+    detail: {
+      holdId: hold.id,
+      reason: hold.reason,
+      status,
+      weighingNumber: extra.weighingNumber ?? null,
+    },
+  })
 }
 
 /** A sent-back or rejected truck backs off the way it came; its lane or tap lock lets go of the bridge. */
@@ -140,6 +166,12 @@ export default {
       }
 
       await holdRepository.setWeighingNumber(hold.id, saved.weighingNumber)
+
+      await recordDecision(hold, status, 'MOBILE', by, {
+        notes,
+        weighingNumber: saved.weighingNumber,
+      })
+
       await afterApproval(hold, saved)
 
       return {
@@ -150,6 +182,8 @@ export default {
     }
 
     if (decision === 'reject') await holdRepository.rejectRegistration(hold.registrationId, by)
+
+    await recordDecision(hold, status, 'MOBILE', by, { notes })
 
     await backOff(
       hold,
@@ -204,6 +238,7 @@ export default {
 
     const message = `Dikembalikan oleh ${by}. Palang belakang terbuka; mundur keluar dari timbangan, lalu timbang ulang.`
 
+    await recordDecision(hold, 'SENT_BACK', 'KIOSK', by, { cardNumber: card.cardNumber })
     await backOff(hold, message, by)
 
     return {

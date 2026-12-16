@@ -27,6 +27,7 @@ import { computeTankTonnageRows } from '../../lib/tank-tonnage'
 import cctvService from '../cctv/cctv.service'
 import stageRepository from '../stage/stage.repository'
 import holdService from '../weighbridge/hold.service'
+import journeyService from '../journey/journey.service'
 import laneService from '../weighbridge/lane.service'
 import { progressAfterStageApproval, routeRejectedRegistration } from '../stage/stage.service'
 import managerRepository from './manager.repository'
@@ -206,7 +207,25 @@ function resolveReportSpecStatus(reg: {
   return `${spec}${rejected ? '_rejected' : '_approved'}`
 }
 
-export default {
+/** A manager's decision on a truck, logged on its journey; a held weight logs its own decision. */
+function decided(
+  user: MobileAuthUser,
+  registrationId: string,
+  detail: Record<string, unknown>,
+  notes: string | null | undefined,
+) {
+  return {
+    registrationId,
+    event: 'MANAGER_DECIDED' as const,
+    source: 'MOBILE' as const,
+    doneBy: user.id,
+    actor: user.username,
+    message: notes?.trim() || null,
+    detail,
+  }
+}
+
+const service = {
   async overview(user: MobileAuthUser, query: { date_from?: string; date_to?: string }) {
     assertManagerUser(user)
     const allowedStages = allowedStagesForManager(user.roles)
@@ -1041,6 +1060,21 @@ export default {
     } else if (decision === 'send_back') {
       message = 'Sent back to the operator for a corrected submission.'
     }
+
+    await journeyService.record({
+      ...decided(
+        user,
+        check.registrationId,
+        {
+          kind: check.isRandom ? 'RANDOM_CHECK' : 'TARGETED_CHECK',
+          checkId: check.id,
+          stageCode: check.stage.stageCode,
+          decision,
+        },
+        notes,
+      ),
+      fromStageCode: check.registration.stageCode,
+    })
 
     return {
       message,
@@ -1893,5 +1927,73 @@ export default {
       filename: `KPN-AWB-Report-${report.date_from}_to_${report.date_to}.xlsx`,
       bytes: Buffer.from(buffer),
     }
+  },
+}
+
+export default {
+  ...service,
+  cctvOverride(...args: Parameters<typeof service.cctvOverride>) {
+    const [user, registrationId, decision, notes] = args
+
+    return journeyService.around(
+      decided(
+        user,
+        registrationId,
+        {
+          kind: 'CCTV_OVERRIDE',
+          decision,
+        },
+        notes,
+      ),
+      () => service.cctvOverride(...args),
+    )
+  },
+  manualTap(...args: Parameters<typeof service.manualTap>) {
+    const [user, registrationId, notes] = args
+
+    return journeyService.around(decided(user, registrationId, { kind: 'MANUAL_TAP' }, notes), () =>
+      service.manualTap(...args),
+    )
+  },
+  async decideReadoptRequest(...args: Parameters<typeof service.decideReadoptRequest>) {
+    const [user, requestId, input] = args
+    const row = await managerRepository.findReadoptRequestById(requestId)
+
+    if (!row) return service.decideReadoptRequest(...args)
+
+    return journeyService.around(
+      decided(
+        user,
+        row.registrationId,
+        {
+          kind: 'READOPT',
+          requestId,
+          decision: input.decision,
+          stageAction: input.stage_action ?? null,
+        },
+        input.note,
+      ),
+      () => service.decideReadoptRequest(...args),
+    )
+  },
+  async decideCancelRequest(...args: Parameters<typeof service.decideCancelRequest>) {
+    const [user, requestId, decision, note] = args
+    const row = await managerRepository.findCancelRequestById(requestId)
+
+    if (!row) return service.decideCancelRequest(...args)
+
+    return journeyService.around(
+      decided(
+        user,
+        row.registrationId,
+        {
+          kind: 'CANCEL',
+          requestId,
+          decision,
+        },
+        note,
+      ),
+      () => service.decideCancelRequest(...args),
+    )
   },
 }

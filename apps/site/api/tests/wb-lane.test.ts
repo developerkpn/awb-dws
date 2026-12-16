@@ -987,6 +987,39 @@ describe('unmanned weighbridge lane', () => {
       })
 
       expect(line.netKg?.toString()).toBe('5050')
+
+      const events = await prisma.journeyEvent.findMany({
+        where: {
+          registrationId: id,
+          event: {
+            in: ['WEIGHING_HELD', 'HOLD_DECIDED', 'WEIGHED_OUT'],
+          },
+        },
+        orderBy: { occurredAt: 'asc' },
+      })
+
+      expect(events.map((event) => [event.event, event.source, event.actor])).toEqual([
+        ['WEIGHING_HELD', 'KIOSK', 'kiosk'],
+        ['HOLD_DECIDED', 'KIOSK', `Security ${SECURITY_CARD}`],
+        ['WEIGHED_OUT', 'KIOSK', 'kiosk'],
+      ])
+
+      // Every tap on the truck's journey: two at the barrier, four kiosk taps and the security card.
+      const taps = await prisma.journeyEvent.groupBy({
+        by: ['event'],
+        where: {
+          registrationId: id,
+          event: {
+            in: ['TAP', 'KIOSK_TAP'],
+          },
+        },
+        _count: { _all: true },
+      })
+
+      expect(Object.fromEntries(taps.map((tap) => [tap.event, tap._count._all]))).toEqual({
+        TAP: 2,
+        KIOSK_TAP: 5,
+      })
     } finally {
       await prisma.rfidCard.deleteMany({
         where: { cardNumber: SECURITY_CARD },

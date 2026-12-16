@@ -758,6 +758,24 @@ describe('Site API TCS Migration & Blacklist', () => {
     expect(racing.map((r) => r.status).sort()).toEqual([200, 409])
     expect(submitSampling.status).toBe(200)
 
+    // The manual tap and the one approval that moved the truck are on its journey.
+    const journey = await prisma.journeyEvent.findMany({
+      where: {
+        registrationId: regId,
+        event: {
+          in: ['MANAGER_DECIDED', 'STAGE_SUBMITTED'],
+        },
+      },
+      orderBy: { occurredAt: 'asc' },
+    })
+
+    expect(
+      journey.map((event) => [event.event, event.source, event.fromStageCode, event.stageCode]),
+    ).toEqual([
+      ['MANAGER_DECIDED', 'MOBILE', null, 'sampling'],
+      ['STAGE_SUBMITTED', 'MOBILE', 'sampling', 'lab'],
+    ])
+
     const replayedSampling = await request(app)
       .post('/api/stages/submit')
       .set('Authorization', `Bearer ${samplerToken}`)
