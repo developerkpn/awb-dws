@@ -287,6 +287,7 @@ Tabel master memakai awalan `mst_`, tabel transaksi `awb_`. Kolom memakai `snake
 | R-196 | 2026-12-16 | Collection Postman TCS | Timbang di collection gagal 422 bila jembatan timbang PC penguji punya `kiosk_reader` | Setiap request timbang mengirim `manualReason` | Validasi alasan timbang manual (K-99) |
 | R-197 | 2026-12-16 | Collection Postman TCS | Hanya jalur disetujui, LSK tanpa QC dan LSM dengan QC; blacklist supir tidak diuji | Folder 07 LSK dengan QC, 08 LSM tanpa QC, 09 BEL ditolak di lab (wb_out dengan netto 0), 10 blacklist supir (blokir, registrasi ditolak, buka blokir) | Menyamakan cakupan dengan collection VCF |
 | R-198 | 2026-12-16 | Skenario uji Postman | Tidak ada urutan uji tertulis; kasus gagal tersebar di folder flow | `docs/postman/tcs-e2e/skenario-uji.md` (uji normal dan uji kegagalan) dan folder 11 Uji kegagalan (10 kasus yang harus ditolak). Temuan: timbang dari konsol tidak mewajibkan tap WB | Permintaan pengguna untuk alur uji berhasil dan gagal |
+| R-199 | 2026-12-16 | Susunan collection Postman TCS | Folder 01–11 bercampur; kasus negatif ada di folder BEL | Dua kelompok yang bisa dijalankan sendiri: A. Uji normal (A1–A8) dan B. Uji kegagalan (B1–B4); kasus negatif BEL pindah ke B1 | Uji berhasil dan uji gagal bisa dijalankan terpisah |
 
 Riwayat dari branch kedua dipetakan R-029 → R-034, R-031 → R-035, R-032 → R-036, R-033 → R-037 dan R-034 → R-038 karena nomornya berbenturan. Isi historis dipertahankan; kondisi terkini dijelaskan di R-039.
 
