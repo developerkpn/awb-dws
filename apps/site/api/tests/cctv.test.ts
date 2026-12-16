@@ -453,14 +453,21 @@ describe('cctv at the weighbridge', () => {
     expect(again.body.error).toContain("manager's CCTV decision")
   })
 
-  it('needs both cameras: a weighing without a session waits for a manager', async () => {
+  it('for now a weighing without camera sessions passes without a check', async () => {
     env.CCTV_ENABLED = 'true'
 
     const { id } = await register()
     const res = await weighIn(id)
 
     expect(res.status).toBe(200)
-    expect(res.body.data.stageCode).toBe('wb_in')
+    expect(res.body.data.cctvMessage).toBeNull()
+    expect(res.body.data.stageCode).not.toBe('wb_in')
+
+    expect(
+      await prisma.driverInfraction.count({
+        where: { registrationId: id },
+      }),
+    ).toBe(0)
   })
 
   it('force-validates only where the test endpoints are on, and the weighing then passes', async () => {

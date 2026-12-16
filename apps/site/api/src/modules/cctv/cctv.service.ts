@@ -213,8 +213,7 @@ async function startBridge(
 
   if (!cameras.length) return []
 
-  if (cameras.length < 2)
-    console.warn(`[cctv] ${usage} has one camera; both sides are needed for a valid weighing`)
+  if (cameras.length < 2) console.warn(`[cctv] ${usage} has one camera; only that side is checked`)
 
   const port = cameras.find((row) => row.cctvStreamPort)?.cctvStreamPort ?? (await freePort())
   const now = new Date()
@@ -520,7 +519,7 @@ export default {
 
   /**
    * Checks a weighing against both cameras of the bridge, around the weigh instant.
-   * A camera that cannot be read passes; a missing side, a person in the perimeter or a jerrycan fails.
+   * A camera that cannot be read or has no session passes; a person in the perimeter or a jerrycan fails.
    */
   async checkWeighing(registrationId: string, gateType: CctvGateType, weighedAt: Date) {
     const result = (check: Omit<CctvWeighingCheck, 'message'>): CctvWeighingCheck => ({
@@ -550,6 +549,17 @@ export default {
       })
     }
 
+    const logs = await repository.currentLogs(registration, gateType)
+
+    // For now a weighing without camera sessions (cameras off, barrier opened by hand) passes (K-105).
+    if (!logs.length)
+      return result({
+        status: 'skipped',
+        severity: null,
+        needsManager: false,
+        cameras: 0,
+      })
+
     if (env.CCTV_REQUIRE_POSITION_LOCK === 'true') {
       const live = await statusOf(registration, gateType, 'none')
 
@@ -562,7 +572,6 @@ export default {
         })
     }
 
-    const logs = await repository.currentLogs(registration, gateType)
     const read = healthReader()
 
     const judged = await Promise.all(
@@ -577,13 +586,8 @@ export default {
       }),
     )
 
-    const allValid = logs.length >= 2 && judged.every(({ verdict }) => verdict.isValid)
-
-    const severity = allValid
-      ? null
-      : logs.length < 2
-        ? 'critical'
-        : worstSeverity(judged.map(({ verdict }) => verdict.severity))
+    const allValid = judged.every(({ verdict }) => verdict.isValid)
+    const severity = allValid ? null : worstSeverity(judged.map(({ verdict }) => verdict.severity))
 
     const needsManager = !allValid && (severity === null || MANAGER_SEVERITIES.includes(severity))
     // A minor fault is weighed again: the cameras keep running and nothing is stored against the truck.

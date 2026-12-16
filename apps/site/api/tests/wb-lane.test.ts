@@ -1,5 +1,7 @@
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import request from 'supertest'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type TestAgent from 'supertest/lib/agent'
 import app from '../src/app'
 import { env } from '../src/config/env'
@@ -512,12 +514,65 @@ describe('unmanned weighbridge lane', () => {
 
     await register(CARD_E)
 
-    // No camera is set up on WB1, which counts as a critical CCTV failure.
+    // Both cameras of WB1 see a person on the bridge.
+    const streamer = createServer((req, res) => {
+      const camera = {
+        ready: true,
+        stream_healthy: true,
+        frame_age_seconds: 0.1,
+        people_count: 1,
+        detection_log: [
+          {
+            timestamp: new Date().toISOString(),
+            person_count: 1,
+          },
+        ],
+      }
+
+      res.setHeader('content-type', 'application/json')
+
+      res.end(
+        req.url === '/health'
+          ? JSON.stringify({
+              cameras: {
+                side_a: camera,
+                side_b: camera,
+              },
+            })
+          : '{}',
+      )
+    })
+
+    await new Promise<void>((done) => streamer.listen(0, '127.0.0.1', done))
+
+    const host = env.CCTV_STREAM_HOST
+
+    env.CCTV_STREAM_HOST = '127.0.0.1'
+
+    await prisma.controller.updateMany({
+      where: { usage: LANE },
+      data: {
+        cctvIp: '10.98.1.1',
+        cctvStreamPort: (streamer.address() as AddressInfo).port,
+      },
+    })
+
     env.CCTV_ENABLED = 'true'
 
     try {
       expect((await entryTap(CARD_D)).status).toBe(200)
       expect((await dataTap(CARD_D)).body.data.lane_phase).toBe('TAP1_VERIFIED')
+
+      await vi.waitFor(async () =>
+        expect(
+          await prisma.cctvLog.count({
+            where: {
+              registrationId: held,
+              sessionStatus: 'running',
+            },
+          }),
+        ).toBe(2),
+      )
 
       weigh(30_000)
 
@@ -563,6 +618,18 @@ describe('unmanned weighbridge lane', () => {
       expect((await entryTap(CARD_E)).status).toBe(200)
     } finally {
       env.CCTV_ENABLED = previous
+      env.CCTV_STREAM_HOST = host
+
+      await prisma.controller.updateMany({
+        where: { usage: LANE },
+        data: {
+          cctvIp: null,
+          cctvStreamPort: null,
+        },
+      })
+
+      await prisma.cctvLog.deleteMany({})
+      await new Promise((done) => streamer.close(done))
     }
   })
 
