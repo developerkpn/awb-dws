@@ -759,7 +759,7 @@
             "description": "Jembatan timbang diambil dari pc_ip PC pemanggil (setup.sql), tanggal laporan dari server.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"weightKg\": \"35000\"\n}",
+              "raw": "{\n  \"weightKg\": \"35000\",\n  \"manualReason\": \"Uji Postman dari konsol\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1675,7 +1675,7 @@
             "description": "Jembatan timbang diambil dari pc_ip PC pemanggil (setup.sql), tanggal laporan dari server.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"weightKg\": \"10000\"\n}",
+              "raw": "{\n  \"weightKg\": \"10000\",\n  \"manualReason\": \"Uji Postman dari konsol\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2024,7 +2024,7 @@
             "description": "Jembatan timbang diambil dari pc_ip PC pemanggil (setup.sql), tanggal laporan dari server.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"weightKg\": \"10000\"\n}",
+              "raw": "{\n  \"weightKg\": \"10000\",\n  \"manualReason\": \"Uji Postman dari konsol\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2462,7 +2462,7 @@
             "description": "Jembatan timbang diambil dari pc_ip PC pemanggil (setup.sql), tanggal laporan dari server.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"weightKg\": \"35000\"\n}",
+              "raw": "{\n  \"weightKg\": \"35000\",\n  \"manualReason\": \"Uji Postman dari konsol\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2741,7 +2741,7 @@
             "description": "Jembatan timbang diambil dari pc_ip PC pemanggil (setup.sql), tanggal laporan dari server.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"weightKg\": \"10000\"\n}",
+              "raw": "{\n  \"weightKg\": \"10000\",\n  \"manualReason\": \"Uji Postman dari konsol\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3119,7 +3119,7 @@
             "description": "Jembatan timbang diambil dari pc_ip PC pemanggil (setup.sql), tanggal laporan dari server.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"weightKg\": \"35000\"\n}",
+              "raw": "{\n  \"weightKg\": \"35000\",\n  \"manualReason\": \"Uji Postman dari konsol\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3398,7 +3398,7 @@
             "description": "Jembatan timbang diambil dari pc_ip PC pemanggil (setup.sql), tanggal laporan dari server.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"weightKg\": \"35000\"\n}",
+              "raw": "{\n  \"weightKg\": \"35000\",\n  \"manualReason\": \"Uji Postman dari konsol\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3880,7 +3880,7 @@
             "description": "Jembatan timbang diambil dari pc_ip PC pemanggil (setup.sql), tanggal laporan dari server.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"weightKg\": \"10000\"\n}",
+              "raw": "{\n  \"weightKg\": \"10000\",\n  \"manualReason\": \"Uji Postman dari konsol\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4159,7 +4159,7 @@
             "description": "Jembatan timbang diambil dari pc_ip PC pemanggil (setup.sql), tanggal laporan dari server.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"weightKg\": \"10000\"\n}",
+              "raw": "{\n  \"weightKg\": \"10000\",\n  \"manualReason\": \"Uji Postman dari konsol\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4299,7 +4299,7 @@
             "description": "Jembatan timbang diambil dari pc_ip PC pemanggil (setup.sql), tanggal laporan dari server.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"weightKg\": \"35000\"\n}",
+              "raw": "{\n  \"weightKg\": \"35000\",\n  \"manualReason\": \"Uji Postman dari konsol\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4992,7 +4992,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"weightKg\": \"30000\"\n}",
+              "raw": "{\n  \"weightKg\": \"30000\",\n  \"manualReason\": \"Uji Postman dari konsol\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5040,7 +5040,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"weightKg\": \"30000\"\n}",
+              "raw": "{\n  \"weightKg\": \"30000\",\n  \"manualReason\": \"Uji Postman dari konsol\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
