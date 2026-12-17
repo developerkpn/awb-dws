@@ -14,7 +14,8 @@ import { hasPermission } from '@/utils/permission'
 import { quantityUnits, unitsText } from '@/utils/quantity'
 import { BelSkeleton } from '../_components/BelSkeleton'
 import CancelBelModal from '../_components/CancelBelModal'
-import { BEL_STATUS_BADGE, transportLabel } from '../_components/belStatus'
+import { transportLabel } from '@/utils/transport'
+import { BEL_STATUS_BADGE } from '../_components/belStatus'
 
 export default function BelDetail() {
   const { id } = useParams()

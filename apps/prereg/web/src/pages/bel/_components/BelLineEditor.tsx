@@ -6,7 +6,7 @@ import { useDebounce } from '@/hooks/useDebounce'
 import type { BelLineDraft } from '@/types/bel'
 import { X } from '@/ui/icons'
 import { quantityUnits, unitsText } from '@/utils/quantity'
-import { TRANSPORT_OPTIONS } from './belStatus'
+import { TRANSPORT_OPTIONS } from '@/utils/transport'
 
 export default function BelLineEditor({
   index,

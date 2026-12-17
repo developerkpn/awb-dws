@@ -1,9 +1,12 @@
 import type {
   JulDocumentChoice,
   JulDraftInput,
+  JulLineStatus,
   JulRequestLine,
+  JulRequestStatus,
   JulRequestSummary,
 } from '@awb/contracts'
+import type { BadgeVariant } from '@/types/ui'
 
 export interface JulConfiguration {
   canReview: boolean
@@ -65,4 +68,27 @@ export interface JulReviewLineProps {
   line: JulRequestLine
   selected?: ApprovalSelection
   change: (value?: ApprovalSelection) => void
+}
+
+export interface JulStatusBadge {
+  label: string
+  variant: BadgeVariant
+}
+export type JulRequestBadgeMap = Record<JulRequestStatus, JulStatusBadge>
+export type JulLineBadgeMap = Record<JulLineStatus, JulStatusBadge>
+
+export interface CancelJulModalProps {
+  number: string
+  /** Trucks that are cancelled and those that keep their loading note. */
+  cancelled: number
+  kept: number
+  isPending: boolean
+  /** Resolves to the error to show, or null once cancelled. */
+  onConfirm: (reason: string) => Promise<string | null>
+  onClose: () => void
+}
+
+export interface JulChecklistItem {
+  label: string
+  done: boolean
 }

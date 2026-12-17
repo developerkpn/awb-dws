@@ -8,7 +8,9 @@ import { useDebounce } from '@/hooks/useDebounce'
 import { useAuth } from '@/hooks/auth'
 import { hasPermission } from '@/utils/permission'
 import ErrorState from '@/components/ErrorState'
+import { Badge } from '@/ui'
 import { ArrowRight, Plus } from '@/ui/icons'
+import { JUL_REQUEST_BADGE } from '../_components/julStatus'
 
 export default function ListJul({ review = false }: { review?: boolean }) {
   const navigate = useNavigate()
@@ -67,9 +69,13 @@ export default function ListJul({ review = false }: { review?: boolean }) {
       skeleton: <SkeletonCell lines={2} width="70%" />,
       render: (row) => (
         <div>
-          <p>{row.status.replaceAll('_', ' ')}</p>
+          <Badge variant={JUL_REQUEST_BADGE[row.status].variant}>
+            {JUL_REQUEST_BADGE[row.status].label}
+          </Badge>
           <p className="mt-1 text-xs text-stone-500">
-            {row.completedCount} / {row.lineCount} loading notes
+            {row.status === 'DRAFT'
+              ? `${row.lineCount} truck${row.lineCount === 1 ? '' : 's'}`
+              : `${row.completedCount} of ${row.lineCount} loading notes ready`}
           </p>
         </div>
       ),
@@ -141,7 +147,7 @@ export default function ListJul({ review = false }: { review?: boolean }) {
           <option value="">All statuses</option>
           {julRequestStatus.options.map((value) => (
             <option key={value} value={value}>
-              {value.replaceAll('_', ' ')}
+              {JUL_REQUEST_BADGE[value].label}
             </option>
           ))}
         </Select>

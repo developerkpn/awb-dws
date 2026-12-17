@@ -3,7 +3,7 @@ import { CustomError } from '@awb/server-core'
 import type { JulDocument } from '@awb/contracts'
 import { prisma } from '../../config/prisma'
 import type { Prisma } from '../../generated/prisma/client'
-import { quantity, quantityText } from '../../lib/quantity'
+import { businessDate, quantity, quantityText } from '../../lib/quantity'
 import type { Tx, JulScope, PreparedLine } from '../../types/jul'
 import type { StagePayload, StageResult } from '../../types/sap'
 import truckRepository from '../truck/truck.repository'
@@ -412,7 +412,11 @@ export default {
                 createdById: actorId,
                 providerMode: PROVIDER_MODE,
                 isMulti,
-                number: 'JUL-' + randomUUID().toUpperCase(),
+                number:
+                  'JUL-' +
+                  businessDate().replace(/-/g, '') +
+                  '-' +
+                  randomUUID().slice(0, 8).toUpperCase(),
                 truckCode: isMulti ? await truckRepository.freeCode(tx) : null,
               },
             })

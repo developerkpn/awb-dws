@@ -538,6 +538,7 @@ describe('downstream JUL', () => {
     })
 
     expect(created.status).toBe(201)
+    expect(created.body.data.number).toMatch(/^JUL-\d{8}-[0-9A-F]{8}$/)
     const submitted = await submit(created.body.data as JulRequestDetail)
 
     expect(submitted.lines[0]).toMatchObject({
