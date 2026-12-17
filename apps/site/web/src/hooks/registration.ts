@@ -8,7 +8,7 @@ import type {
   RegistrationCreateData,
   RegistrationCreated,
   RegistrationListResult,
-  RegistrationPrefill,
+  RegistrationLookup,
   RegistrationSettings,
 } from '@awb/contracts'
 import { queryClient } from '@/lib/queryClient'
@@ -120,7 +120,7 @@ export function useCreateRegistration() {
 export function useRegistrationLookup() {
   return useMutation({
     mutationFn: (code: string) =>
-      fetchApi<RegistrationPrefill>(`/registrations/lookup?code=${encodeURIComponent(code)}`, {
+      fetchApi<RegistrationLookup>(`/registrations/lookup?code=${encodeURIComponent(code)}`, {
         timeout: 30_000,
       }),
   })

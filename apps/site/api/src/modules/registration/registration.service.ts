@@ -1,4 +1,5 @@
 import {
+  isPreregTruckCode,
   registrationPhaseOf,
   registrationPhases,
   type RegistrationCardStatus,
@@ -10,7 +11,8 @@ import {
   type RegistrationCreated,
   type RegistrationListItem,
   type RegistrationListResult,
-  type RegistrationPrefill,
+  type PreregTruck,
+  type RegistrationLookup,
   type RegistrationSettings,
   type RegistrationStatus,
   type WeighingType,
@@ -33,7 +35,8 @@ import journeyService from '../journey/journey.service'
 import { plate } from '../master/master.mappers'
 import masterService from '../master/master.service'
 import upstreamService from '../upstream/upstream.service'
-import { upstreamPrefill } from './registration.prefill'
+import preregService from '../prereg/prereg.service'
+import { preregPrefill, upstreamPrefill } from './registration.prefill'
 import repository from './registration.repository'
 
 const iso = (value: Date | null) => (value ? value.toISOString() : null)
@@ -116,8 +119,8 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
   const doNumbers = data.dos.map((line) => line.doNumber)
   const firstDo = doNumbers[0]
 
-  const [masters, qualityLists, cardHolder, blacklisted, staffCard, codeHolder] = await Promise.all(
-    [
+  const [masters, qualityLists, cardHolder, blacklisted, staffCard, codeHolder, preregStatus] =
+    await Promise.all([
       masterService.forRegistration({
         plateNumber,
         licenseNumber: data.licenseNumber || null,
@@ -133,8 +136,8 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
         : Promise.resolve(null),
       repository.staffCard(data.cardNumber),
       data.source !== 'MANUAL' ? repository.holderOfCode(data.sourceCode) : Promise.resolve(null),
-    ],
-  )
+      data.source === 'PREREG' ? preregService.localStatus(data.sourceCode) : Promise.resolve(null),
+    ])
 
   const errors: Record<string, string[]> = {}
   const fail = (field: string, message: string) => (errors[field] ??= []).push(message)
@@ -181,6 +184,9 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
       'sourceCode',
       `Code ${data.sourceCode} is already on ${codeHolder.number} (${codeHolder.plateNumber})`,
     )
+
+  if (preregStatus === 'CANCELLED')
+    fail('sourceCode', `Truck ${data.sourceCode} was cancelled in pre-registration`)
 
   if (data.licenseNumber && !masters.driver)
     fail('licenseNumber', 'Driver licence is not in the SAP driver master')
@@ -480,6 +486,52 @@ async function withSapLoadingNotes(
   })
 }
 
+const PREREG_NUMBER = /^(JUL|BEL)-/
+
+function readyTruck(truck: PreregTruck) {
+  if (truck.status === 'CANCELLED')
+    throw new CustomError(`Truck ${truck.truckCode} was cancelled in pre-registration`, 422)
+
+  if (truck.status === 'PENDING')
+    throw new CustomError(
+      truck.kind === 'JUL'
+        ? `Truck ${truck.truckCode} has no confirmed loading note yet`
+        : `Truck ${truck.truckCode} is not approved by Logistics yet`,
+      422,
+    )
+
+  return truck
+}
+
+/** A bare prereg number: one ready truck fills the form, several are offered to pick from. */
+async function preregNumberLookup(number: string): Promise<RegistrationLookup> {
+  const ready = (await preregService.find({ number })).filter((truck) => truck.status === 'READY')
+  const held = await repository.heldCodes(ready.map((truck) => truck.truckCode))
+  const open = ready.filter((truck) => !held.has(truck.truckCode))
+  const [only] = open
+
+  if (!open.length)
+    throw ready.length
+      ? new CustomError(`Every ready truck of ${number} is already registered`, 409)
+      : new NotFoundError(`No ready truck of ${number} for this plant`)
+
+  if (only && open.length === 1) return preregPrefill(only)
+
+  return {
+    number,
+    partnerName: open[0]?.partner.name ?? '',
+    trucks: open.map((truck) => ({
+      code: truck.truckCode,
+      plateNumber: truck.plateNumber,
+      driverName: truck.driverName,
+      documents: truck.lines.map((line) =>
+        [line.documentNumber, line.documentItem].filter(Boolean).join('/'),
+      ),
+      loadingDate: truck.loadingDate,
+    })),
+  }
+}
+
 export default {
   async list(query: RegistrationListFilter): Promise<RegistrationListResult> {
     const { items, total, groups } = await repository.list(query)
@@ -592,7 +644,16 @@ export default {
     }
   },
   /** Fills the form from a code the driver brings; a code already on a registration is refused. */
-  async lookup(code: string): Promise<RegistrationPrefill> {
+  async lookup(typed: string): Promise<RegistrationLookup> {
+    if (PREREG_NUMBER.test(typed)) return preregNumberLookup(typed)
+
+    const code = typed.startsWith('PR-')
+      ? 'PR-' + typed.slice(3).replace(/O/g, '0').replace(/[IL]/g, '1')
+      : typed
+
+    if (code.startsWith('PR-') && !isPreregTruckCode(code))
+      throw new CustomError(`${typed} is not a pre-registration code; check the characters`, 422)
+
     const holder = await repository.holderOfCode(code)
 
     if (holder)
@@ -600,6 +661,14 @@ export default {
         `Code ${code} is already on ${holder.number} (${holder.plateNumber}); open that registration instead`,
         409,
       )
+
+    if (isPreregTruckCode(code)) {
+      const [truck] = await preregService.find({ code })
+
+      if (!truck) throw new NotFoundError(`No pre-registration truck ${code} for this plant`)
+
+      return preregPrefill(readyTruck(truck))
+    }
 
     const ticket = await upstreamService.ticket(code)
 

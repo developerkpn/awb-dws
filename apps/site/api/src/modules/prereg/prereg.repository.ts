@@ -26,6 +26,15 @@ export default {
     )
   },
 
+  async status(code: string) {
+    const row = await prisma.preregTruck.findUnique({
+      where: { truckCode: code },
+      select: { status: true },
+    })
+
+    return row?.status ?? null
+  },
+
   /** Asks HO directly, for a truck whose outbox event has not arrived yet. */
   async fromHo(query: PreregTruckQuery): Promise<PreregTruck[]> {
     const url = new URL('/api/internal/prereg/trucks', env.PREREG_API_URL)

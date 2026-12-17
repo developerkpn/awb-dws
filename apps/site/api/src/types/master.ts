@@ -5,6 +5,11 @@ import type repository from '../modules/master/master.repository'
 export type MasterListFilter = z.output<typeof masterListQuery>
 export type ListedMasters = Awaited<ReturnType<typeof repository.list>>
 
+/** The master rows behind a registration, with the names of its DOs' codes. */
+export type RegistrationMasters = Awaited<ReturnType<typeof repository.forRegistration>> & {
+  names: Awaited<ReturnType<typeof repository.contractNames>>
+}
+
 export type SapRow = Record<string, unknown>
 
 export interface SapPaging {

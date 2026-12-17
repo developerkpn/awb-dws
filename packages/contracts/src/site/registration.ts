@@ -404,6 +404,24 @@ export interface RegistrationPrefill {
   }
 }
 
+/** A ready prereg truck not yet on a registration here, offered when a bare prereg number is typed. */
+export interface RegistrationTruckChoice {
+  code: string
+  plateNumber: string | null
+  driverName: string | null
+  documents: string[]
+  loadingDate: string | null
+}
+
+export interface RegistrationTruckChoices {
+  number: string
+  partnerName: string
+  trucks: RegistrationTruckChoice[]
+}
+
+/** A code fills the form; a prereg number with several ready trucks asks which one. */
+export type RegistrationLookup = RegistrationPrefill | RegistrationTruckChoices
+
 export const loadingNoteListQuery = z.object({
   doNumber: requiredCode(100, 'Enter the DO number'),
 })

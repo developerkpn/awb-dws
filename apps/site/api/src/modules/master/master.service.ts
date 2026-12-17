@@ -335,6 +335,8 @@ export default {
 
   upstreamDrivers: (licenses: string[], name: string) => repository.upstreamDrivers(licenses, name),
 
+  preregContracts: (numbers: string[]) => repository.preregContracts(numbers),
+
   /** Writes WB.NET backfill rows as SAP rows and stamps the backfill time for the kind. */
   async backfill<K extends MasterKind>(kind: K, rows: MasterInputByKind[K][], at = new Date()) {
     const save: {

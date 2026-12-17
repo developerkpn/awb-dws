@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { RegistrationPrefill } from '@awb/contracts'
+import type { RegistrationPrefill, RegistrationTruckChoices } from '@awb/contracts'
 import { useConfirm } from '@awb/ui'
 import { useRegistrationLookup } from '@/hooks/registration'
 import { Button } from '@/ui/Button'
@@ -16,6 +16,7 @@ export function SourceSection({ form }: RegistrationSectionProps) {
   const lookup = useRegistrationLookup()
   const [typed, setTyped] = useState('')
   const [filled, setFilled] = useState<RegistrationPrefill | null>(null)
+  const [choices, setChoices] = useState<RegistrationTruckChoices | null>(null)
   const sourceError = form.formState.errors.sourceCode?.message
 
   // The card, queue ticket and photo belong to this visit, so a code never replaces them.
@@ -38,15 +39,23 @@ export function SourceSection({ form }: RegistrationSectionProps) {
     setFilled(prefill)
   }
 
-  const search = async () => {
-    const code = typed.trim().toUpperCase()
+  const search = async (value = typed) => {
+    const code = value.trim().toUpperCase()
 
     if (!code || lookup.isPending) return
 
     let prefill: RegistrationPrefill
 
     try {
-      prefill = await lookup.mutateAsync(code)
+      const found = await lookup.mutateAsync(code)
+
+      if ('trucks' in found) {
+        setChoices(found)
+
+        return
+      }
+
+      prefill = found
     } catch {
       return
     }
@@ -67,10 +76,12 @@ export function SourceSection({ form }: RegistrationSectionProps) {
 
     restart(prefill)
     setTyped('')
+    setChoices(null)
   }
 
   const clear = () => {
     restart(null)
+    setChoices(null)
     lookup.reset()
   }
 
@@ -78,7 +89,7 @@ export function SourceSection({ form }: RegistrationSectionProps) {
     <Section
       id="source"
       title="Driver's code"
-      description="Scan the QR the driver brings, or type the upstream weighbridge ticket number. The form fills in; check it before saving."
+      description="Scan the QR the driver brings, or type the pre-registration code or number or the upstream weighbridge ticket number. The form fills in; check it before saving."
       invalid={!!sourceError}
     >
       {filled ? (
@@ -98,6 +109,42 @@ export function SourceSection({ form }: RegistrationSectionProps) {
             Clear and fill in by hand
           </Button>
         </div>
+      ) : choices ? (
+        <div className="space-y-3 rounded-lg bg-stone-50 p-4 ring-1 ring-stone-200">
+          <p className="font-medium text-stone-900">
+            {choices.number} · {choices.partnerName}: pick the truck at the gate
+          </p>
+          <ul className="divide-y divide-stone-200 rounded-lg bg-white ring-1 ring-stone-200">
+            {choices.trucks.map((truck) => (
+              <li key={truck.code}>
+                <button
+                  type="button"
+                  disabled={lookup.isPending}
+                  onClick={() => void search(truck.code)}
+                  className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 text-left text-sm hover:bg-stone-50 disabled:opacity-60"
+                >
+                  <span className="font-mono font-semibold text-stone-900">
+                    {truck.plateNumber ?? 'No plate'}
+                  </span>
+                  <span className="text-stone-600">{truck.driverName ?? 'No driver'}</span>
+                  <span className="text-stone-600">
+                    {truck.documents.join(', ')}
+                    {truck.loadingDate ? ` · ${truck.loadingDate}` : ''}
+                  </span>
+                  <span className="font-mono text-xs text-stone-500">{truck.code}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {lookup.isError && (
+            <p className="text-sm text-red-700">
+              {getErrorMessage(lookup.error, 'The code was not found')}
+            </p>
+          )}
+          <Button type="button" variant="ghost" size="sm" onClick={clear}>
+            Back
+          </Button>
+        </div>
       ) : (
         <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
           <Field
@@ -111,7 +158,7 @@ export function SourceSection({ form }: RegistrationSectionProps) {
             <Input
               autoComplete="off"
               spellCheck={false}
-              placeholder="Scan the QR or type the ticket number"
+              placeholder="Scan the QR or type the code or number"
               className="uppercase placeholder:normal-case"
               value={typed}
               onChange={(event) => {

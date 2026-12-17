@@ -1281,6 +1281,31 @@ export default {
       take: 10,
     })
   },
+  /** Open DOs whose DO or contract number is one of a prereg truck's DO or PO numbers. */
+  preregContracts(numbers: string[]) {
+    if (!numbers.length) return Promise.resolve([])
+
+    return prisma.contract.findMany({
+      where: {
+        ...sapActive,
+        isClosed: false,
+        OR: [
+          {
+            doNumber: { in: numbers },
+          },
+          {
+            contractNumber: { in: numbers },
+          },
+        ],
+      },
+      orderBy: { doNumber: 'asc' },
+      select: {
+        doNumber: true,
+        contractNumber: true,
+      },
+      take: 50,
+    })
+  },
   /** At most two active drivers with this licence (with or without dashes) or name, enough to tell a unique match. */
   upstreamDrivers(licenses: string[], name: string) {
     const match = [

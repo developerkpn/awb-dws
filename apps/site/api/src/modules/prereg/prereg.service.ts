@@ -10,4 +10,7 @@ export default {
 
     return repository.fromHo(query)
   },
+
+  /** The state this plant last received for a truck code, without asking HO. */
+  localStatus: (code: string) => repository.status(code),
 }

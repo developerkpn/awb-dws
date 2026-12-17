@@ -261,6 +261,20 @@ export default {
       },
     })
   },
+  /** Which of these codes are already on a registration that is not cancelled. */
+  async heldCodes(codes: string[]) {
+    if (!codes.length) return new Set<string>()
+
+    const rows = await prisma.registration.findMany({
+      where: {
+        sourceCode: { in: codes },
+        status: { not: 'CANCELLED' },
+      },
+      select: { sourceCode: true },
+    })
+
+    return new Set(rows.flatMap((row) => (row.sourceCode ? [row.sourceCode] : [])))
+  },
   /** The first registration, not cancelled, that carries each loading note. */
   async loadingNoteHolders(numbers: string[]) {
     const rows = await prisma.registrationDo.findMany({
