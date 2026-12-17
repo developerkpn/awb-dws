@@ -138,3 +138,8 @@ export interface CameraCaptureProps {
   onCapture: (dataUrl: string) => void
   onClose: () => void
 }
+
+export interface QrScannerProps {
+  onScan: (text: string) => void
+  onClose: () => void
+}

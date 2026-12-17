@@ -2,11 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/ui/Button'
 import { Camera } from '@/ui/icons'
 import { Modal } from '@/ui/Modal'
-import { cameraErrorMessage, toJpeg } from '@/utils/photo'
+import { cameraErrorMessage, canOpenCamera, toJpeg } from '@/utils/photo'
 import type { CameraCaptureProps } from '@/types/registration'
-
-// Browsers only open the camera on HTTPS or localhost.
-const canOpenCamera = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia
 
 export function CameraCapture({ onCapture, onClose }: CameraCaptureProps) {
   const videoRef = useRef<HTMLVideoElement>(null)

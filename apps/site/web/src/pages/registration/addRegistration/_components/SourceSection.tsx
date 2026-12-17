@@ -4,10 +4,11 @@ import { useConfirm } from '@awb/ui'
 import { useRegistrationLookup } from '@/hooks/registration'
 import { Button } from '@/ui/Button'
 import { Field, Input } from '@/ui/Field'
-import { CheckCircle, QrCode } from '@/ui/icons'
+import { Camera, CheckCircle, QrCode } from '@/ui/icons'
 import { getErrorMessage } from '@/utils/errorHandler'
 import type { RegistrationSectionProps } from '@/types/registration'
 import { emptyRegistration } from './defaults'
+import { QrScanner } from './QrScanner'
 import { Section } from './Section'
 
 /** A scanner types the QR text and presses Enter, the same as typing the number by hand. */
@@ -17,6 +18,7 @@ export function SourceSection({ form }: RegistrationSectionProps) {
   const [typed, setTyped] = useState('')
   const [filled, setFilled] = useState<RegistrationPrefill | null>(null)
   const [choices, setChoices] = useState<RegistrationTruckChoices | null>(null)
+  const [scanning, setScanning] = useState(false)
   const sourceError = form.formState.errors.sourceCode?.message
 
   // The card, queue ticket and photo belong to this visit, so a code never replaces them.
@@ -155,24 +157,36 @@ export function SourceSection({ form }: RegistrationSectionProps) {
             }
             hint="Leave empty to fill in the form by hand."
           >
-            <Input
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="Scan the QR or type the code or number"
-              className="uppercase placeholder:normal-case"
-              value={typed}
-              onChange={(event) => {
-                setTyped(event.target.value)
+            <div className="relative">
+              <Input
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="Scan the QR or type the code or number"
+                className="pr-12 uppercase placeholder:normal-case"
+                value={typed}
+                onChange={(event) => {
+                  setTyped(event.target.value)
 
-                if (lookup.isError) lookup.reset()
-              }}
-              onKeyDown={(event) => {
-                if (event.key !== 'Enter') return
+                  if (lookup.isError) lookup.reset()
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== 'Enter') return
 
-                event.preventDefault()
-                void search()
-              }}
-            />
+                  event.preventDefault()
+                  void search()
+                }}
+              />
+              <button
+                type="button"
+                title="Scan with the camera"
+                aria-label="Scan with the camera"
+                disabled={lookup.isPending}
+                onClick={() => setScanning(true)}
+                className="absolute inset-y-1 right-1 flex items-center rounded-md px-2.5 text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-800 disabled:opacity-50"
+              >
+                <Camera className="size-5" />
+              </button>
+            </div>
           </Field>
           <Button
             type="button"
@@ -185,6 +199,16 @@ export function SourceSection({ form }: RegistrationSectionProps) {
             {lookup.isPending ? 'Looking up…' : 'Fill in'}
           </Button>
         </div>
+      )}
+      {scanning && (
+        <QrScanner
+          onClose={() => setScanning(false)}
+          onScan={(text) => {
+            setScanning(false)
+            setTyped(text)
+            void search(text)
+          }}
+        />
       )}
     </Section>
   )

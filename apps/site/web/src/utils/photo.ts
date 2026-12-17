@@ -1,3 +1,6 @@
+// Browsers only open the camera on HTTPS or localhost.
+export const canOpenCamera = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia
+
 const MAX_SIDE = 960
 
 /** Scales the frame to at most 960 px on its longest side and encodes it as JPEG. */
