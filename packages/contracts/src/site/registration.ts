@@ -380,12 +380,18 @@ export const registrationLookupQuery = z.object({
 export type RegistrationLookupQuery = z.input<typeof registrationLookupQuery>
 
 /** What a code fills in on the form; the operator checks it and every save check still runs. */
+/** The inputs a code can leave empty, each with the reason shown under it. */
+export type RegistrationPrefillField =
+  'plateNumber' | 'licenseNumber' | 'transporterCode' | 'dos' | 'hasOtherPartyWeight'
+
 export interface RegistrationPrefill {
   source: Exclude<RegistrationSource, 'MANUAL'>
   code: string
   /** Where the data came from, e.g. the upstream plant and ticket. */
   title: string
-  /** What the operator must still do or check, in plain sentences. */
+  /** Why an input the code could not fill is empty, in plain sentences. */
+  fieldNotes: Partial<Record<RegistrationPrefillField, string>>
+  /** What is not about one input, e.g. a planned loading date that is not today. */
   notes: string[]
   values: {
     plateNumber: string

@@ -222,6 +222,7 @@ describe('registration from a pre-registration code', () => {
       source: 'PREREG',
       code: 'PR-MX7Q2K9D',
       title: 'JUL pre-registration truck PR-MX7Q2K9D for PT Customer Fixture, 2 DOs',
+      fieldNotes: {},
       notes: [],
       values: {
         plateNumber: 'KB 1234 XY',
@@ -264,9 +265,14 @@ describe('registration from a pre-registration code', () => {
       licenseNumber: '',
     })
 
+    expect(response.body.data.fieldNotes).toEqual({
+      plateNumber:
+        'Truck XX 9 XX from pre-registration is not in the truck master; pick the truck.',
+      licenseNumber:
+        'Driver licence 999 from pre-registration is not in the driver master; pick the driver.',
+    })
+
     expect(response.body.data.notes).toEqual([
-      'Truck XX 9 XX from pre-registration is not in the truck master; pick the truck.',
-      'Driver licence 999 from pre-registration is not in the driver master; pick the driver.',
       'The planned loading date is 2026-01-02; check the truck is expected today.',
     ])
   })

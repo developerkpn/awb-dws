@@ -42,7 +42,7 @@ function ticketQualities(ticket: UpstreamTicket, codes: string[]) {
 
 /**
  * Turns a dispatch ticket of an upstream plant into form values. Only master rows are filled, so
- * the save checks pass on what is shown; anything the operator must pick is listed in notes.
+ * the save checks pass on what is shown; what the operator must pick gets a note on its input.
  */
 export async function upstreamPrefill(ticket: UpstreamTicket): Promise<RegistrationPrefill> {
   const number = ticket.ticketNumber
@@ -78,49 +78,42 @@ export async function upstreamPrefill(ticket: UpstreamTicket): Promise<Registrat
     masterService.qualityLists(doNumber ? [doNumber] : []),
   ])
 
-  const notes: string[] = []
+  const fieldNotes: RegistrationPrefill['fieldNotes'] = {}
   const contract = masters.contracts[0]
   const { names } = masters
 
   if (!masters.vehicle)
-    notes.push(
-      ticket.plateNumber
-        ? `Truck ${ticket.plateNumber} on the ticket is not in the truck master; pick the truck.`
-        : 'The ticket has no truck plate; pick the truck.',
-    )
+    fieldNotes.plateNumber = ticket.plateNumber
+      ? `Truck ${ticket.plateNumber} on the ticket is not in the truck master; pick the truck.`
+      : 'The ticket has no truck plate; pick the truck.'
 
   const ticketLicense = ticket.driverLicenses.at(-1)
 
-  if (driver)
-    notes.push(
-      `Driver ${driver.name} (licence ${driver.licenseNumber}) was found from the ticket; check the driver.`,
-    )
-  else if (ticketLicense)
-    notes.push(
-      `Driver licence ${ticketLicense} on the ticket is not in the driver master; pick the driver.`,
-    )
-  else if (ticket.driverName)
-    notes.push(`The ticket names driver ${ticket.driverName}; pick the driver licence.`)
-  else notes.push('Pick the driver licence.')
+  if (!driver)
+    fieldNotes.licenseNumber = ticketLicense
+      ? `Driver licence ${ticketLicense} on the ticket is not in the driver master; pick the driver.`
+      : ticket.driverName
+        ? `The ticket names driver ${ticket.driverName}; pick the driver licence.`
+        : 'The ticket has no driver; pick the driver licence.'
 
   if (ticket.transporterCode && !masters.transporter)
-    notes.push(`Transporter ${ticket.transporterCode} is not in the master; pick the transporter.`)
+    fieldNotes.transporterCode = `Transporter ${ticket.transporterCode} is not in the master; pick the transporter.`
 
   if (!contract)
-    notes.push(
+    fieldNotes.dos =
       contracts.length > 1
         ? `DOs ${contracts.map((row) => row.doNumber).join(', ')} all match ${documents}; add the right one.`
         : documents
           ? `No open DO in the register matches ${documents}; add the DO by hand.`
-          : 'The ticket has no SO or STO; add the DO by hand.',
-    )
+          : 'The ticket has no SO or STO; add the DO by hand.'
 
   const gross = kgText(ticket.grossKg)
   const tare = kgText(ticket.tareKg)
   const hasWeights = !!gross && !!tare && !!ticket.weighedAt && Number(tare) < Number(gross)
 
   if (!hasWeights)
-    notes.push('The ticket weights are incomplete; enter the other-party ticket by hand.')
+    fieldNotes.hasOtherPartyWeight =
+      'The ticket weights are incomplete; enter the other-party ticket by hand.'
 
   const line =
     contract &&
@@ -140,7 +133,8 @@ export async function upstreamPrefill(ticket: UpstreamTicket): Promise<Registrat
     ]
       .filter(Boolean)
       .join(', '),
-    notes,
+    fieldNotes,
+    notes: [],
     values: {
       plateNumber: masters.vehicle?.plateNumber ?? '',
       transporterCode: masters.transporter?.code ?? '',
@@ -186,7 +180,7 @@ function doLine(
 
 /**
  * Turns a ready prereg truck into form values: its DOs in the order the customer entered them,
- * with the loading note from SAP. Only master rows are filled; the rest becomes notes.
+ * with the loading note from SAP. Only master rows are filled; the rest gets a note on its input.
  */
 export async function preregPrefill(truck: PreregTruck): Promise<RegistrationPrefill> {
   const contracts = await masterService.preregContracts([
@@ -211,22 +205,20 @@ export async function preregPrefill(truck: PreregTruck): Promise<RegistrationPre
     doNumbers: [...new Set(picks.filter(Boolean))],
   })
 
+  const fieldNotes: RegistrationPrefill['fieldNotes'] = {}
   const notes: string[] = []
+  const missingDos: string[] = []
   const { vehicle, driver, names } = masters
 
   if (!vehicle)
-    notes.push(
-      truck.plateNumber
-        ? `Truck ${truck.plateNumber} from pre-registration is not in the truck master; pick the truck.`
-        : 'Pre-registration has no truck plate; pick the truck.',
-    )
+    fieldNotes.plateNumber = truck.plateNumber
+      ? `Truck ${truck.plateNumber} from pre-registration is not in the truck master; pick the truck.`
+      : 'Pre-registration has no truck plate; pick the truck.'
 
   if (!driver)
-    notes.push(
-      truck.driverLicenseNumber
-        ? `Driver licence ${truck.driverLicenseNumber} from pre-registration is not in the driver master; pick the driver.`
-        : 'Pick the driver licence.',
-    )
+    fieldNotes.licenseNumber = truck.driverLicenseNumber
+      ? `Driver licence ${truck.driverLicenseNumber} from pre-registration is not in the driver master; pick the driver.`
+      : 'Pre-registration has no driver licence; pick the driver.'
 
   const dos = truck.lines.flatMap((line, index) => {
     const contract = masters.contracts.find((row) => row.doNumber === picks[index])
@@ -239,7 +231,7 @@ export async function preregPrefill(truck: PreregTruck): Promise<RegistrationPre
         }),
       ]
 
-    notes.push(
+    missingDos.push(
       line.documentItem
         ? `PO ${line.documentNumber} item ${line.documentItem} has no open DO in the register here; add the DO by hand.`
         : `DO ${line.documentNumber} is not open in the DO register here; add the DO by hand.`,
@@ -247,6 +239,8 @@ export async function preregPrefill(truck: PreregTruck): Promise<RegistrationPre
 
     return []
   })
+
+  if (missingDos.length) fieldNotes.dos = missingDos.join(' ')
 
   const today = new Date(Date.now() + PLANT_UTC_OFFSET_MS).toISOString().slice(0, 10)
 
@@ -264,6 +258,7 @@ export async function preregPrefill(truck: PreregTruck): Promise<RegistrationPre
     ]
       .filter(Boolean)
       .join(', '),
+    fieldNotes,
     notes,
     values: {
       plateNumber: vehicle?.plateNumber ?? '',

@@ -184,9 +184,8 @@ describe('registration from a code the driver brings', () => {
         source: 'UPSTREAM',
         code: SO_TICKET,
         title: `Upstream ticket ${SO_TICKET} from plant WS2A, estate WEST ESTATE`,
-        notes: [
-          'Driver AGIL HASAN (licence 000815290110) was found from the ticket; check the driver.',
-        ],
+        fieldNotes: {},
+        notes: [],
       })
 
       expect(prefill.values).toMatchObject({
@@ -243,13 +242,16 @@ describe('registration from a code the driver brings', () => {
 
       expect(response.status).toBe(200)
 
-      expect(response.body.data.notes).toEqual([
-        'Truck XX 1 XX on the ticket is not in the truck master; pick the truck.',
-        'The ticket names driver NOBODY; pick the driver licence.',
-        'Transporter NOPE is not in the master; pick the transporter.',
-        'DOs LOOKUP-STO-1, LOOKUP-STO-2 all match 4500000777; add the right one.',
-        'The ticket weights are incomplete; enter the other-party ticket by hand.',
-      ])
+      expect(response.body.data.fieldNotes).toEqual({
+        plateNumber: 'Truck XX 1 XX on the ticket is not in the truck master; pick the truck.',
+        licenseNumber: 'The ticket names driver NOBODY; pick the driver licence.',
+        transporterCode: 'Transporter NOPE is not in the master; pick the transporter.',
+        dos: 'DOs LOOKUP-STO-1, LOOKUP-STO-2 all match 4500000777; add the right one.',
+        hasOtherPartyWeight:
+          'The ticket weights are incomplete; enter the other-party ticket by hand.',
+      })
+
+      expect(response.body.data.notes).toEqual([])
 
       expect(response.body.data.values).toMatchObject({
         plateNumber: '',
@@ -267,9 +269,10 @@ describe('registration from a code the driver brings', () => {
 
       expect(response.status).toBe(200)
 
-      expect(response.body.data.notes).toEqual([
-        'Driver licence 1931-9602-000142 on the ticket is not in the driver master; pick the driver.',
-      ])
+      expect(response.body.data.fieldNotes).toEqual({
+        licenseNumber:
+          'Driver licence 1931-9602-000142 on the ticket is not in the driver master; pick the driver.',
+      })
 
       expect(response.body.data.values.licenseNumber).toBe('')
     })

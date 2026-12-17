@@ -1,5 +1,11 @@
-import { useState } from 'react'
-import type { RegistrationPrefill, RegistrationTruckChoices } from '@awb/contracts'
+import { useEffect, useState } from 'react'
+import type { FieldPath } from 'react-hook-form'
+import type {
+  RegistrationCreateInput,
+  RegistrationPrefill,
+  RegistrationPrefillField,
+  RegistrationTruckChoices,
+} from '@awb/contracts'
 import { useConfirm } from '@awb/ui'
 import { useRegistrationLookup } from '@/hooks/registration'
 import { Button } from '@/ui/Button'
@@ -10,6 +16,8 @@ import type { RegistrationSectionProps } from '@/types/registration'
 import { emptyRegistration } from './defaults'
 import { QrScanner } from './QrScanner'
 import { Section } from './Section'
+
+const PREFILL_NOTE = 'prefill'
 
 /** A scanner types the QR text and presses Enter, the same as typing the number by hand. */
 export function SourceSection({ form }: RegistrationSectionProps) {
@@ -38,8 +46,25 @@ export function SourceSection({ form }: RegistrationSectionProps) {
       { keepDefaultValues: true },
     )
 
+    for (const [field, message] of Object.entries(prefill?.fieldNotes ?? {}))
+      form.setError(field as RegistrationPrefillField, {
+        type: PREFILL_NOTE,
+        message,
+      })
+
     setFilled(prefill)
   }
+
+  // A note under an input goes away once the operator changes that input.
+  useEffect(() => {
+    const watcher = form.watch((_, { name }) => {
+      const field = name as FieldPath<RegistrationCreateInput> | undefined
+
+      if (field && form.getFieldState(field).error?.type === PREFILL_NOTE) form.clearErrors(field)
+    })
+
+    return () => watcher.unsubscribe()
+  }, [form])
 
   const search = async (value = typed) => {
     const code = value.trim().toUpperCase()
