@@ -10,6 +10,7 @@ import {
   type RegistrationCreated,
   type RegistrationListItem,
   type RegistrationListResult,
+  type RegistrationPrefill,
   type RegistrationSettings,
   type RegistrationStatus,
   type WeighingType,
@@ -31,6 +32,8 @@ import driverBlacklistService from '../driver-blacklist/driver-blacklist.service
 import journeyService from '../journey/journey.service'
 import { plate } from '../master/master.mappers'
 import masterService from '../master/master.service'
+import upstreamService from '../upstream/upstream.service'
+import { upstreamPrefill } from './registration.prefill'
 import repository from './registration.repository'
 
 const iso = (value: Date | null) => (value ? value.toISOString() : null)
@@ -113,22 +116,25 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
   const doNumbers = data.dos.map((line) => line.doNumber)
   const firstDo = doNumbers[0]
 
-  const [masters, qualityLists, cardHolder, blacklisted, staffCard] = await Promise.all([
-    masterService.forRegistration({
-      plateNumber,
-      licenseNumber: data.licenseNumber || null,
-      transporterCode: data.transporterCode || null,
-      tankerNumber: data.tankerNumber || null,
-      destinationCode: data.destinationCode || null,
-      doNumbers,
-    }),
-    masterService.qualityLists(firstDo ? [firstDo] : []),
-    repository.holderOfCard(data.cardNumber),
-    data.licenseNumber
-      ? driverBlacklistService.findActiveBlacklistByLicense(data.licenseNumber)
-      : Promise.resolve(null),
-    repository.staffCard(data.cardNumber),
-  ])
+  const [masters, qualityLists, cardHolder, blacklisted, staffCard, codeHolder] = await Promise.all(
+    [
+      masterService.forRegistration({
+        plateNumber,
+        licenseNumber: data.licenseNumber || null,
+        transporterCode: data.transporterCode || null,
+        tankerNumber: data.tankerNumber || null,
+        destinationCode: data.destinationCode || null,
+        doNumbers,
+      }),
+      masterService.qualityLists(firstDo ? [firstDo] : []),
+      repository.holderOfCard(data.cardNumber),
+      data.licenseNumber
+        ? driverBlacklistService.findActiveBlacklistByLicense(data.licenseNumber)
+        : Promise.resolve(null),
+      repository.staffCard(data.cardNumber),
+      data.source !== 'MANUAL' ? repository.holderOfCode(data.sourceCode) : Promise.resolve(null),
+    ],
+  )
 
   const errors: Record<string, string[]> = {}
   const fail = (field: string, message: string) => (errors[field] ??= []).push(message)
@@ -168,6 +174,12 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
     fail(
       'cardNumber',
       `Card ${data.cardNumber} is still with ${cardHolder.number} (${cardHolder.plateNumber}); finish or cancel that registration first`,
+    )
+
+  if (codeHolder)
+    fail(
+      'sourceCode',
+      `Code ${data.sourceCode} is already on ${codeHolder.number} (${codeHolder.plateNumber})`,
     )
 
   if (data.licenseNumber && !masters.driver)
@@ -280,6 +292,7 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
     ...data,
     // A plant without a queue does not keep a ticket the client may still send.
     queueTicketNumber: env.REGISTRATION_QUEUE_TICKET === 'off' ? '' : data.queueTicketNumber,
+    sourceCode: data.source === 'MANUAL' ? '' : data.sourceCode,
     plateNumber,
     driverName: masters.driver?.name ?? data.driverName,
     transporterName: masters.transporter?.name ?? data.transporterName,
@@ -578,6 +591,22 @@ export default {
       notes,
     }
   },
+  /** Fills the form from a code the driver brings; a code already on a registration is refused. */
+  async lookup(code: string): Promise<RegistrationPrefill> {
+    const holder = await repository.holderOfCode(code)
+
+    if (holder)
+      throw new CustomError(
+        `Code ${code} is already on ${holder.number} (${holder.plateNumber}); open that registration instead`,
+        409,
+      )
+
+    const ticket = await upstreamService.ticket(code)
+
+    if (!ticket) throw new NotFoundError(`No upstream weighbridge ticket ${code}`)
+
+    return upstreamPrefill(ticket)
+  },
   async driverPhoto(registrationId: string) {
     const photo = await repository.photo(registrationId, 'DRIVER')
 
@@ -601,6 +630,8 @@ export default {
           doneBy: operatorId,
           cardNumber: data.cardNumber,
           detail: {
+            source: data.source,
+            sourceCode: data.sourceCode || null,
             weighingType: data.weighingType,
             dos: data.dos.map((line) => ({
               doNumber: line.doNumber,

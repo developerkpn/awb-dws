@@ -32,6 +32,7 @@
     "exceljs": "^4.4.0",
     "express": "^5.3.0",
     "mssql": "^12.7.14",
+    "oracledb": "^26.1.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -39,6 +40,7 @@
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/mssql": "^12.3.0",
+    "@types/oracledb": "^26.1.0",
     "@types/supertest": "^7.2.1",
     "prisma": "~7.10.1",
     "supertest": "^7.3.1",

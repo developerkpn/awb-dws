@@ -165,8 +165,16 @@ export const registrationDoInput = z
     }
   })
 
+/** Where the form was filled from: typed by hand, an upstream weighbridge ticket, or a prereg truck QR. */
+export const registrationSources = ['MANUAL', 'UPSTREAM', 'PREREG'] as const
+export const registrationSource = z.enum(registrationSources)
+export type RegistrationSource = z.infer<typeof registrationSource>
+
 export const registrationCreateInput = z
   .object({
+    source: registrationSource.default('MANUAL'),
+    // The scanned or typed code; one code fills one registration that is not cancelled.
+    sourceCode: code(40),
     cardNumber: code(30),
     queueTicketNumber: code(30),
     driverPhoto: z
@@ -206,6 +214,14 @@ export const registrationCreateInput = z
     qualities: z.array(registrationQualityInput).max(30).default([]),
   })
   .superRefine((value, ctx) => {
+    if (value.source !== 'MANUAL' && !value.sourceCode) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Scan or type the code again',
+        path: ['sourceCode'],
+      })
+    }
+
     // WB.NET's checks on Simpan, in its order, plus the plant console's photo and card.
     if (!value.plateNumber) {
       ctx.addIssue({
@@ -351,6 +367,42 @@ export const registrationListQuery = z.object({
 export type RegistrationListQuery = z.input<typeof registrationListQuery>
 
 export const registrationCardNumber = requiredCode(30, 'Enter the card number')
+
+/** A code the driver brings: scanning its QR types the same text. */
+export const registrationLookupQuery = z.object({
+  code: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .min(3, 'Scan or type the code')
+    .max(40, 'The code is too long'),
+})
+export type RegistrationLookupQuery = z.input<typeof registrationLookupQuery>
+
+/** What a code fills in on the form; the operator checks it and every save check still runs. */
+export interface RegistrationPrefill {
+  source: Exclude<RegistrationSource, 'MANUAL'>
+  code: string
+  /** Where the data came from, e.g. the upstream plant and ticket. */
+  title: string
+  /** What the operator must still do or check, in plain sentences. */
+  notes: string[]
+  values: {
+    plateNumber: string
+    transporterCode: string
+    transporterName: string
+    licenseNumber: string
+    driverName: string
+    sealNumber: string
+    hasOtherPartyWeight: boolean | undefined
+    otherPartyReference: string
+    otherPartyWeighedAt: string
+    otherPartyGross: string
+    otherPartyTare: string
+    dos: RegistrationDoInput[]
+    qualities: RegistrationQualityInput[]
+  }
+}
 
 export const loadingNoteListQuery = z.object({
   doNumber: requiredCode(100, 'Enter the DO number'),

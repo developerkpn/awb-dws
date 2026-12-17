@@ -60,6 +60,16 @@ export const environmentSchema = z
     SAP_SERVICE_USERNAME: z.string().optional(),
     SAP_SERVICE_PASSWORD: z.string().optional(),
     SAP_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(60000),
+    // SAPBRIDGE schema read for upstream weighbridge tickets (ZWB_PARK); read only.
+    SAP_ORACLE_CONNECT_STRING: z.string().trim().optional(),
+    SAP_ORACLE_USERNAME: z.string().trim().optional(),
+    SAP_ORACLE_PASSWORD: z.string().optional(),
+    SITE_SAP_PLANTS: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^([A-Z0-9_]{1,10}(\s*,\s*[A-Z0-9_]{1,10})*)?$/)
+      .default(''),
     SITE_WB_LOCATION: z.string().trim().max(10).optional(),
     SITE_COMPANY_CODE: z
       .string()
@@ -113,6 +123,31 @@ export const environmentSchema = z
             ? 'Production requires an HTTPS erpprd SAP OData origin'
             : 'Development and test require an erpdev SAP OData origin',
         path: ['SAP_ODATA_BASE_URL'],
+      })
+    }
+
+    // Same rule as prereg: production reads SAPBRIDGE_P, everything else SAPBRIDGE_D.
+    const oracleUser = value.SAP_ORACLE_USERNAME ?? ''
+
+    if (
+      oracleUser &&
+      (value.NODE_ENV === 'production' ? /^sapbridge_d$/i : /^sapbridge_p$/i).test(oracleUser)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        message:
+          value.NODE_ENV === 'production'
+            ? 'Production cannot use the development SAPBRIDGE_D schema'
+            : 'Non-production cannot use the production SAPBRIDGE_P schema',
+        path: ['SAP_ORACLE_USERNAME'],
+      })
+    }
+
+    if (value.NODE_ENV === 'production' && oracleUser && !value.SITE_SAP_PLANTS) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Set the SAP plant codes of this site to check upstream tickets',
+        path: ['SITE_SAP_PLANTS'],
       })
     }
 

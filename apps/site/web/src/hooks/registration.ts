@@ -8,6 +8,7 @@ import type {
   RegistrationCreateData,
   RegistrationCreated,
   RegistrationListResult,
+  RegistrationPrefill,
   RegistrationSettings,
 } from '@awb/contracts'
 import { queryClient } from '@/lib/queryClient'
@@ -112,6 +113,16 @@ export function useCreateRegistration() {
         queryKey: registrationKeys.all,
       })
     },
+  })
+}
+
+/** Form values from a code the driver brings: an upstream weighbridge ticket or a prereg truck QR. */
+export function useRegistrationLookup() {
+  return useMutation({
+    mutationFn: (code: string) =>
+      fetchApi<RegistrationPrefill>(`/registrations/lookup?code=${encodeURIComponent(code)}`, {
+        timeout: 30_000,
+      }),
   })
 }
 

@@ -139,6 +139,9 @@ model Registration {
   number                 String    @unique @db.NVarChar(20)
   registeredAt           DateTime  @default(now()) @map("registered_at")
   referenceNumber        String?   @map("reference_number") @db.NVarChar(30)
+  // MANUAL, UPSTREAM (ZWB_PARK ticket) or PREREG (truck QR); the code filled at most one open registration.
+  source                 String    @default("MANUAL") @db.NVarChar(10)
+  sourceCode             String?   @map("source_code") @db.NVarChar(40)
   flowCode               String    @map("flow_code") @db.NVarChar(20)
   stageCode              String    @map("stage_code") @db.NVarChar(30)
   status                 String    @default("ACTIVE") @db.NVarChar(20)
@@ -223,6 +226,7 @@ model Registration {
   @@index([registeredAt])
   @@index([status, registeredAt])
   @@index([stageCode, status])
+  @@index([sourceCode])
   @@index([cardNumber, status])
   @@index([plateNumber])
   @@map("awb_registration")

@@ -1258,4 +1258,54 @@ export default {
       contracts,
     }
   },
+  /** Open DOs an upstream dispatch points to: by DO number, or by the SO or STO number on the DO. */
+  upstreamContracts(salesOrder: string, stoNumber: string) {
+    const numbers = [salesOrder, stoNumber].filter(Boolean)
+
+    if (!numbers.length) return Promise.resolve([])
+
+    return prisma.contract.findMany({
+      where: {
+        ...sapActive,
+        isClosed: false,
+        OR: [
+          {
+            doNumber: { in: numbers },
+          },
+          ...(salesOrder ? [{ soNumber: salesOrder }] : []),
+          ...(stoNumber ? [{ stoNumber }] : []),
+        ],
+      },
+      orderBy: { doNumber: 'asc' },
+      select: { doNumber: true },
+      take: 10,
+    })
+  },
+  /** At most two active drivers with this licence (with or without dashes) or name, enough to tell a unique match. */
+  upstreamDrivers(licenses: string[], name: string) {
+    const match = [
+      ...(licenses.length
+        ? [
+            {
+              licenseNumber: { in: licenses },
+            },
+          ]
+        : []),
+      ...(name ? [{ name }] : []),
+    ]
+
+    if (!match.length) return Promise.resolve([])
+
+    return prisma.driver.findMany({
+      where: {
+        ...sapActive,
+        OR: match,
+      },
+      select: {
+        licenseNumber: true,
+        name: true,
+      },
+      take: 2,
+    })
+  },
 }

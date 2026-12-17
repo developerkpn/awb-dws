@@ -6,6 +6,7 @@ import {
   registrationCardNumber,
   registrationCreateInput,
   registrationListQuery,
+  registrationLookupQuery,
 } from '@awb/contracts'
 import { currentOperator, requireAuth } from '../../middlewares/auth'
 import service from './registration.service'
@@ -24,6 +25,12 @@ router.get('/cards/:cardNumber', async (req, res) => {
 
 router.get('/settings', (_req, res) => {
   res.json(success(service.settings()))
+})
+
+router.get('/lookup', async (req, res) => {
+  const { code } = registrationLookupQuery.parse(req.query)
+
+  res.json(success(await service.lookup(code)))
 })
 
 router.get('/loading-notes', async (req, res) => {

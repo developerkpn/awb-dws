@@ -247,6 +247,20 @@ export default {
       },
     })
   },
+  /** The registration, not cancelled, that was filled from this upstream ticket or prereg code. */
+  holderOfCode(sourceCode: string) {
+    return prisma.registration.findFirst({
+      where: {
+        sourceCode,
+        status: { not: 'CANCELLED' },
+      },
+      select: {
+        id: true,
+        number: true,
+        plateNumber: true,
+      },
+    })
+  },
   /** The first registration, not cancelled, that carries each loading note. */
   async loadingNoteHolders(numbers: string[]) {
     const rows = await prisma.registrationDo.findMany({
@@ -329,6 +343,8 @@ export default {
           flowCode: placement.flowCode,
           stageCode: placement.stageCode,
           status: 'ACTIVE',
+          source: data.source,
+          sourceCode: blank(data.sourceCode),
           cardNumber: data.cardNumber,
           queueTicketNumber: blank(data.queueTicketNumber),
           weighingType: data.weighingType,

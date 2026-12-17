@@ -35,3 +35,6 @@ uploads_*/
 
 # CCTV evidence frames saved by the streamer (apps/site/api/cctv)
 **/public/hasil_deteksi/
+
+# TypeScript incremental build info
+*.tsbuildinfo

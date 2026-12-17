@@ -30,6 +30,7 @@ import { DestinationSection } from './_components/DestinationSection'
 import { ExtrasSection } from './_components/ExtrasSection'
 import { LoadSection } from './_components/LoadSection'
 import { OtherPartySection } from './_components/OtherPartySection'
+import { SourceSection } from './_components/SourceSection'
 import { SummaryPanel } from './_components/SummaryPanel'
 import { TruckSection } from './_components/TruckSection'
 
@@ -112,6 +113,7 @@ const resolver: Resolver<RegistrationCreateInput, unknown, RegistrationCreateDat
 }
 
 const SECTION_OF: [keyof RegistrationCreateInput, SectionId][] = [
+  ['sourceCode', 'source'],
   ['queueTicketNumber', 'card'],
   ['cardNumber', 'card'],
   ['plateNumber', 'truck'],
@@ -195,7 +197,7 @@ export default function AddRegistration() {
   return (
     <DetailPage
       title="New registration"
-      subtitle="Fill in from top to bottom. Numbered sections are required; extras only when present."
+      subtitle="Scan the driver's code to fill the form, then work from top to bottom. Numbered sections are required; extras only when present."
       actions={
         <Button variant="ghost" onClick={() => void leave()}>
           <ArrowLeft className="size-4" />
@@ -223,6 +225,7 @@ export default function AddRegistration() {
         />
       }
     >
+      <SourceSection form={form} />
       <CardSection form={form} />
       <TruckSection form={form} />
       <LoadSection form={form} />

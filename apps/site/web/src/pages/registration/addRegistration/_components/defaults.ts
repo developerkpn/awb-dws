@@ -2,6 +2,8 @@ import type { RegistrationCreateInput, RegistrationDoInput } from '@awb/contract
 
 export function emptyRegistration(): RegistrationCreateInput {
   return {
+    source: 'MANUAL',
+    sourceCode: '',
     cardNumber: '',
     queueTicketNumber: '',
     driverPhoto: '',
