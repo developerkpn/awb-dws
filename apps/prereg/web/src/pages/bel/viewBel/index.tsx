@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { Button, Card, CardBody, CardHeader, Field, Input, PageHeader, useConfirm } from '@awb/ui'
 import ErrorState from '@/components/ErrorState'
+import { TruckPass } from '@/components/TruckPass'
 import { PERMISSION } from '@/constant/PERMISSION'
 import { useAuth } from '@/hooks/auth'
 import { useApproveBel, useBelDetail, useRejectBel, useSubmitBel } from '@/hooks/bel'
@@ -307,6 +308,24 @@ export default function BelDetail() {
                     <p className="mt-2 border-t border-stone-200/70 pt-2 text-stone-600">
                       Remark: {line.remark}
                     </p>
+                  )}
+
+                  {line.truckCode && (
+                    <div className="mt-3">
+                      <TruckPass
+                        code={line.truckCode}
+                        details={[
+                          ['Vehicle', line.vehiclePlateNumber ?? '—'],
+                          [
+                            'Driver',
+                            `${line.driverName ?? '—'} (${line.driverLicenseNumber ?? '—'})`,
+                          ],
+                          ['PO', `${line.poNumber} / ${line.poItem}`],
+                          ['Plant', `${line.sapPlant} — ${line.plantName}`],
+                          ['Loading date', line.loadingDate ?? '—'],
+                        ]}
+                      />
+                    </div>
                   )}
                 </div>
               )

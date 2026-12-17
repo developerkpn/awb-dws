@@ -481,6 +481,7 @@ describe('vendor BEL pre-registration', () => {
 
     expect(submitted.status).toBe(200)
     expect(submitted.body.data.status).toBe('SUBMITTED')
+    expect(submitted.body.data.lines[0].truckCode).toBeNull()
 
     const forbiddenApprove = await reqAs(vendorACookie).post(`/${submitted.body.data.id}/approve`, {
       version: submitted.body.data.version,
@@ -507,6 +508,7 @@ describe('vendor BEL pre-registration', () => {
     const line = approved.body.data.lines[0]
 
     expect(line.stagedAt).toBeTruthy()
+    expect(line.truckCode).toMatch(/^PR-[0-9A-HJKMNP-TV-Z]{8}$/)
     expect(stageBelSpy).toHaveBeenCalledTimes(1)
 
     expect(stagedBelRows.get(line.id)).toMatchObject({

@@ -16,6 +16,7 @@ import { useAuth } from '@/hooks/auth'
 import { hasPermission } from '@/utils/permission'
 import { getErrorMessage } from '@/utils/errorHandler'
 import ErrorState from '@/components/ErrorState'
+import { TruckPass } from '@/components/TruckPass'
 import { ArrowLeft, Pencil, RefreshCw } from '@/ui/icons'
 import { JulSkeleton } from '../_components/JulSkeleton'
 import { JulReviewLine } from '../_components/JulReviewLine'
@@ -56,6 +57,28 @@ export default function ViewJul() {
   const canEdit = hasPermission(user, 'prereg:update')
   const canReview = config.data.canReview
   const submitted = request.lines.filter((line) => ['SUBMITTED', 'SAP_RETRY'].includes(line.status))
+
+  const tripCode = request.isMulti ? (request.lines[0]?.truckCode ?? null) : null
+
+  const truckDetails = (lines: typeof request.lines): [string, string][] => {
+    const first = lines[0]
+
+    return [
+      ['Vehicle', first?.vehiclePlateNumber ?? '—'],
+      [
+        'Driver',
+        first?.driverName
+          ? `${first.driverName} (${first.driverLicenseNumber})`
+          : (first?.driverLicenseNumber ?? '—'),
+      ],
+      ...lines.map((line): [string, string] => [
+        'DO ' + line.referenceDocument,
+        `Loading note ${line.loadingNoteNumber ?? '—'} · ${line.quantity} ${line.uom}`,
+      ]),
+      ['Plant', first?.plantName ?? '—'],
+      ['Loading date', first?.loadingDate ?? '—'],
+    ]
+  }
 
   const approvals = Object.values(selected).filter((selection) =>
     submitted.some((line) => line.id === selection.id),
@@ -115,6 +138,7 @@ export default function ViewJul() {
           </div>
         </CardBody>
       </Card>
+      {tripCode && <TruckPass code={tripCode} details={truckDetails(request.lines)} />}
       <fieldset disabled={action.isPending} className="space-y-6">
         {request.lines.map((line, index) => (
           <Card key={line.id}>
@@ -147,6 +171,9 @@ export default function ViewJul() {
                   </div>
                 ))}
               </dl>
+              {!request.isMulti && line.truckCode && (
+                <TruckPass code={line.truckCode} details={truckDetails([line])} />
+              )}
               {line.stoNumber && <p className="text-sm text-stone-600">STO {line.stoNumber}</p>}
               {line.remark && <p className="text-sm text-stone-600">{line.remark}</p>}
               {line.sapError && <FormError message={line.sapError} />}

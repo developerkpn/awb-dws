@@ -16,6 +16,7 @@ import {
 } from './sap-mock'
 import { businessDate, legacyPaymentAmount, quantity, quantityText } from '../src/lib/quantity'
 import { createTestUser, login, cookieFrom, grant, origin, sessionFor } from './helpers'
+import { isPreregTruckCode } from '@awb/contracts'
 import type { JulRequestDetail } from '@awb/contracts'
 
 const fetchSpy = vi.fn(() => {
@@ -588,6 +589,12 @@ describe('downstream JUL', () => {
       true,
     )
 
+    const codes = completed.lines.map((line) => line.truckCode ?? '')
+
+    expect(row.lines.map((line) => line.truckCode)).toEqual([null, null])
+    expect(codes.every(isPreregTruckCode)).toBe(true)
+    expect(new Set(codes).size).toBe(2)
+
     expect(completed.lines.map((line) => line.quantity)).toEqual(['100', '100'])
     const stage = stagedRows.get(row.lines[0]!.id)!
 
@@ -1060,6 +1067,14 @@ describe('downstream JUL', () => {
       status: 'COMPLETED',
       completedCount: 2,
     })
+
+    const [firstCode, secondCode] = (approved.body.data as JulRequestDetail).lines.map(
+      (line) => line.truckCode,
+    )
+
+    expect(submitted.lines.map((line) => line.truckCode)).toEqual([null, null])
+    expect(isPreregTruckCode(firstCode ?? '')).toBe(true)
+    expect(secondCode).toBe(firstCode)
 
     for (const line of submitted.lines) {
       const stage = stagedRows.get(line.id)!

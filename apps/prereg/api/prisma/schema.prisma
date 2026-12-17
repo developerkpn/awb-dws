@@ -392,6 +392,8 @@ model JulRegistration {
   createdById  String       @map("created_by_id") @db.Uuid
   providerMode String       @map("provider_mode")
   isMulti      Boolean      @default(false) @map("is_multi")
+  // One truck for the whole multi-DO trip; single-DO registrations keep a code per line.
+  truckCode    String?      @unique @map("truck_code") @db.VarChar(11)
   status       String       @default("DRAFT")
   version      Int          @default(1)
   submittedAt  DateTime?    @map("submitted_at")
@@ -432,6 +434,7 @@ model JulLine {
   factoryBatch        String?         @map("factory_batch")
   otherBatch          String?         @map("other_batch")
   jobId               String?         @map("job_id") @db.Uuid
+  truckCode           String?         @unique @map("truck_code") @db.VarChar(11)
   createdAt           DateTime        @default(now()) @map("created_at")
   updatedAt           DateTime        @updatedAt @map("updated_at")
   registration        JulRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
@@ -597,6 +600,7 @@ model BelLine {
   stagedAt            DateTime?       @map("staged_at")
   stagePayload        Json?           @map("stage_payload")
   stageError          String?         @map("stage_error")
+  truckCode           String?         @unique @map("truck_code") @db.VarChar(11)
   createdAt           DateTime        @default(now()) @map("created_at")
   updatedAt           DateTime        @updatedAt @map("updated_at")
   registration        BelRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)

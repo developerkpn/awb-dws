@@ -92,6 +92,8 @@ export interface JulRequestLine {
   factoryValuation: string | null
   otherValuation: string | null
   jobId: string | null
+  /** The truck's QR code once it may go to the plant; a multi-DO trip has one code on every line. */
+  truckCode: string | null
 }
 
 export interface JulRequestSummary {

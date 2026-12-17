@@ -242,7 +242,14 @@ function summary(row: {
   }
 }
 
+/** A truck may go to the plant once its loading note exists; a multi-DO trip once all of them do. */
+const hasLoadingNote = (line: { status: string; loadingNoteNumber: string | null }) =>
+  line.status === 'COMPLETED' && !!line.loadingNoteNumber
+
 function detail(row: StoredRequest, user: SessionUser): JulRequestDetail {
+  const tripCode =
+    row.isMulti && row.lines.length && row.lines.every(hasLoadingNote) ? row.truckCode : null
+
   return {
     ...summary(row),
     jobs: row.jobs.map((job) => ({
@@ -285,6 +292,7 @@ function detail(row: StoredRequest, user: SessionUser): JulRequestDetail {
         factoryValuation: line.factoryValuation,
         otherValuation: line.otherValuation,
         jobId: line.jobId,
+        truckCode: row.isMulti ? tripCode : hasLoadingNote(line) ? line.truckCode : null,
       }
     }),
     history: row.history.map((entry) => ({

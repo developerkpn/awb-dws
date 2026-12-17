@@ -72,6 +72,8 @@ export interface BelRequestLine {
   status: BelLineStatus
   stagedAt: string | null
   stageError: string | null
+  /** The truck's QR code once Logistics approved the line. */
+  truckCode: string | null
 }
 
 export interface BelRequestSummary {

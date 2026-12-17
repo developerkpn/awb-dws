@@ -6,6 +6,7 @@ import type { Prisma } from '../../generated/prisma/client'
 import { quantity, quantityText } from '../../lib/quantity'
 import type { Tx, JulScope, PreparedLine } from '../../types/jul'
 import type { StagePayload, StageResult } from '../../types/sap'
+import truckRepository from '../truck/truck.repository'
 import type { JulListQuery } from '../../types/jul'
 
 const PROVIDER_MODE = 'live'
@@ -412,6 +413,7 @@ export default {
                 providerMode: PROVIDER_MODE,
                 isMulti,
                 number: 'JUL-' + randomUUID().toUpperCase(),
+                truckCode: isMulti ? await truckRepository.freeCode(tx) : null,
               },
             })
 
@@ -426,6 +428,7 @@ export default {
               ...line,
               documentSnapshot: json(line.documentSnapshot),
               registrationId: request.id,
+              truckCode: isMulti ? null : await truckRepository.freeCode(tx),
             },
           })
 

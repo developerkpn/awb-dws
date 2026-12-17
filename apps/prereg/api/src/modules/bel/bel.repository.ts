@@ -11,6 +11,7 @@ import { prisma } from '../../config/prisma'
 import { Prisma } from '../../generated/prisma/client'
 import { businessDate, quantity, quantityText } from '../../lib/quantity'
 import { belPoSnapshot } from '../sap/sap.schema'
+import truckRepository from '../truck/truck.repository'
 import type { BelStagePayload } from '../../types/sap'
 import type { BelListQuery, BelScope, PreparedBelLine, StoredBelRequest, Tx } from '../../types/bel'
 
@@ -427,6 +428,7 @@ export function mapBelDetail(row: StoredBelRequest): BelRequestDetail {
       status: line.status as BelRequestLine['status'],
       stagedAt: line.stagedAt ? line.stagedAt.toISOString() : null,
       stageError: line.stageError,
+      truckCode: line.status === 'APPROVED' ? line.truckCode : null,
     }
   })
 
@@ -650,6 +652,11 @@ export default {
 
       await assertPoCapacity(tx, input.vendorId, input.prepared, existing?.id)
 
+      const truckCodes: string[] = []
+
+      while (truckCodes.length < input.prepared.length)
+        truckCodes.push(await truckRepository.freeCode(tx))
+
       const number =
         existing?.number ??
         'BEL-' + businessDate().replace(/-/g, '') + '-' + randomUUID().slice(0, 8).toUpperCase()
@@ -671,7 +678,8 @@ export default {
               increment: 1,
             },
             lines: {
-              create: input.prepared.map((line) => ({
+              create: input.prepared.map((line, index) => ({
+                truckCode: truckCodes[index],
                 documentId: line.documentId,
                 documentSnapshot: line.documentSnapshot as unknown as Prisma.InputJsonValue,
                 driverLicenseNumber: line.driverLicenseNumber,
@@ -707,7 +715,8 @@ export default {
           createdById: input.actorId,
           status: 'DRAFT',
           lines: {
-            create: input.prepared.map((line) => ({
+            create: input.prepared.map((line, index) => ({
+              truckCode: truckCodes[index],
               documentId: line.documentId,
               documentSnapshot: line.documentSnapshot as unknown as Prisma.InputJsonValue,
               driverLicenseNumber: line.driverLicenseNumber,
