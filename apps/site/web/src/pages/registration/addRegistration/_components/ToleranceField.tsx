@@ -45,7 +45,7 @@ export function ToleranceField({ form, index, doNumber }: LoadingNoteFieldProps)
       hint={hint}
       error={form.formState.errors.dos?.[index]?.overDeliveryPercent?.message}
     >
-      <DecimalInput form={form} name={name} />
+      <DecimalInput form={form} name={name} placeholder="Enter the tolerance in %" />
     </Field>
   )
 }

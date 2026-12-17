@@ -84,17 +84,17 @@ export function OtherPartySection({ form }: RegistrationSectionProps) {
       {answer && (
         <div className="mt-5 grid gap-4 sm:grid-cols-3">
           <Field label="Gross (kg)" required error={errors.otherPartyGross?.message}>
-            <DecimalInput form={form} name="otherPartyGross" />
+            <DecimalInput form={form} name="otherPartyGross" placeholder="Enter the gross in kg" />
           </Field>
           <Field label="Tare (kg)" required error={errors.otherPartyTare?.message}>
-            <DecimalInput form={form} name="otherPartyTare" />
+            <DecimalInput form={form} name="otherPartyTare" placeholder="Enter the tare in kg" />
           </Field>
           <div className="rounded-xl bg-stone-50 px-4 py-3">
             <p className="text-xs text-stone-500">Net</p>
             <p className="mt-1 text-xl font-semibold text-stone-900">{formatKg(net)} kg</p>
           </div>
           <Field label="Ticket number" required error={errors.otherPartyReference?.message}>
-            <Input {...register('otherPartyReference')} />
+            <Input placeholder="Enter the ticket number" {...register('otherPartyReference')} />
           </Field>
           <Controller
             control={control}

@@ -33,10 +33,14 @@ export function ExtrasSection({ form }: RegistrationSectionProps) {
         <Group title="Container">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Container number" error={errors.containerNumber?.message}>
-              <Input className="uppercase" {...register('containerNumber')} />
+              <Input
+                className="uppercase placeholder:normal-case"
+                placeholder="Enter the container number"
+                {...register('containerNumber')}
+              />
             </Field>
             <Field label="Container seal">
-              <Input {...register('containerSealNumber')} />
+              <Input placeholder="Enter the container seal" {...register('containerSealNumber')} />
             </Field>
           </div>
         </Group>
@@ -44,10 +48,10 @@ export function ExtrasSection({ form }: RegistrationSectionProps) {
         <Group title="Documents">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Delivery note">
-              <Input {...register('deliveryNote')} />
+              <Input placeholder="Enter the delivery note number" {...register('deliveryNote')} />
             </Field>
             <Field label="Seal number">
-              <Input {...register('sealNumber')} />
+              <Input placeholder="Enter the seal number" {...register('sealNumber')} />
             </Field>
           </div>
         </Group>
@@ -55,13 +59,13 @@ export function ExtrasSection({ form }: RegistrationSectionProps) {
         <Group title="Remarks">
           <div className="grid gap-4 sm:grid-cols-3">
             <Field label="On the ticket">
-              <Input {...register('ticketRemark')} />
+              <Input placeholder="Remark printed on the ticket" {...register('ticketRemark')} />
             </Field>
             <Field label="On the report">
-              <Input {...register('reportRemark')} />
+              <Input placeholder="Remark shown on the report" {...register('reportRemark')} />
             </Field>
             <Field label="Additional info">
-              <Input {...register('additionalInfo')} />
+              <Input placeholder="Enter any additional info" {...register('additionalInfo')} />
             </Field>
           </div>
         </Group>

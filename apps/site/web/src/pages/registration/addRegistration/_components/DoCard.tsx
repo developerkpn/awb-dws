@@ -229,10 +229,18 @@ export function DoCard({ form, index, expanded, onExpand, onCollapse, onRemove }
             hint="From the DO; change it if the paper says otherwise."
             error={errors?.piNumber?.message}
           >
-            <Input className="uppercase" {...register(`dos.${index}.piNumber`)} />
+            <Input
+              className="uppercase placeholder:normal-case"
+              placeholder="Enter the PI/SI number"
+              {...register(`dos.${index}.piNumber`)}
+            />
           </Field>
           <Field label="Mill net (kg)" error={errors?.factoryNet?.message}>
-            <DecimalInput form={form} name={`dos.${index}.factoryNet`} />
+            <DecimalInput
+              form={form}
+              name={`dos.${index}.factoryNet`}
+              placeholder="Enter the mill net in kg"
+            />
           </Field>
         </div>
       )}
@@ -253,14 +261,22 @@ export function DoCard({ form, index, expanded, onExpand, onCollapse, onRemove }
       <Disclosure title="Deduction" summary={deduction ?? 'None'} defaultOpen={!!deduction}>
         <div className="grid items-start gap-4 sm:grid-cols-2">
           <Field label="Deduction (kg)" error={errors?.deductionKg?.message}>
-            <DecimalInput form={form} name={`dos.${index}.deductionKg`} />
+            <DecimalInput
+              form={form}
+              name={`dos.${index}.deductionKg`}
+              placeholder="Enter the deduction in kg"
+            />
           </Field>
           <Field
             label="Deduction (%)"
             hint="Of gross less tare. Fill in kg or %, not both."
             error={errors?.deductionPercent?.message}
           >
-            <DecimalInput form={form} name={`dos.${index}.deductionPercent`} />
+            <DecimalInput
+              form={form}
+              name={`dos.${index}.deductionPercent`}
+              placeholder="Enter the deduction in %"
+            />
           </Field>
         </div>
       </Disclosure>

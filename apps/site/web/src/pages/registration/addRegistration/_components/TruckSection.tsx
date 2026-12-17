@@ -186,10 +186,20 @@ export function TruckSection({ form }: RegistrationSectionProps) {
         <Reveal label="Passengers" open={passengers} onOpen={() => setPassengers(true)}>
           <div className="grid w-full gap-4 sm:grid-cols-[8rem_1fr]">
             <Field label="Count" error={errors.passengerCount?.message}>
-              <Input type="number" min={0} max={99} {...register('passengerCount')} />
+              <Input
+                type="number"
+                min={0}
+                max={99}
+                placeholder="Number of passengers"
+                {...register('passengerCount')}
+              />
             </Field>
             <Field label="Passenger names">
-              <Textarea rows={1} {...register('passengerNames')} />
+              <Textarea
+                rows={1}
+                placeholder="Enter the passenger names"
+                {...register('passengerNames')}
+              />
             </Field>
           </div>
         </Reveal>

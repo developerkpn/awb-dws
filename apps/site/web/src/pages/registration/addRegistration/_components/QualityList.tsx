@@ -99,6 +99,7 @@ export function QualityList({ form, doNumber }: QualityListProps) {
                         inputMode="decimal"
                         autoComplete="off"
                         aria-label={`Estate value of ${item.code}`}
+                        placeholder="Enter value"
                         aria-invalid={!!error}
                         {...form.register(`${name}.${position}.estateValue`)}
                       />
