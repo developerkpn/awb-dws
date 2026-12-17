@@ -107,7 +107,7 @@ export default function BelLineEditor({
           />
         </Field>
 
-        <Field label="Planned loading date">
+        <Field label="Planned loading date" required>
           <Input
             aria-label={`Loading date line ${index + 1}`}
             type="date"

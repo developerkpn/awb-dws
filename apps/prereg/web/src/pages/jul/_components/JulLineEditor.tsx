@@ -100,9 +100,10 @@ export function JulLineEditor({
               />
             </Field>
           )}
-          <Field label="Loading date">
+          <Field label="Loading date" required>
             <Input
               type="date"
+              required
               value={line.loadingDate ?? ''}
               onChange={(event) =>
                 update({
@@ -131,6 +132,7 @@ export function JulLineEditor({
           </Field>
           <Field
             label="Driver license"
+            required
             hint={
               drivers.data?.find((driver) => driver.licenseNumber === line.driverLicenseNumber)
                 ?.name ?? 'Search by license number or name. Only drivers registered in SAP.'
@@ -139,6 +141,7 @@ export function JulLineEditor({
             <Combobox
               value={line.driverLicenseNumber ?? ''}
               placeholder="Type a license number or name"
+              required
               isLoading={drivers.isFetching}
               emptyMessage={
                 license.length < 2
@@ -166,11 +169,13 @@ export function JulLineEditor({
           </Field>
           <Field
             label="Vehicle plate"
+            required
             hint="Search by plate number. Only vehicles registered in SAP."
           >
             <Combobox
               value={line.vehiclePlateNumber ?? ''}
               placeholder="Type a plate number"
+              required
               isLoading={vehicles.isFetching}
               emptyMessage={
                 plate.length < 2
