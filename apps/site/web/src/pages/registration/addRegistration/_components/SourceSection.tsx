@@ -8,9 +8,9 @@ import type {
 } from '@awb/contracts'
 import { useConfirm } from '@awb/ui'
 import { useRegistrationLookup } from '@/hooks/registration'
-import { Button } from '@/ui/Button'
+import { Button, IconButton } from '@/ui/Button'
 import { Field, Input } from '@/ui/Field'
-import { Camera, CheckCircle, QrCode } from '@/ui/icons'
+import { Camera, CheckCircle, QrCode, X } from '@/ui/icons'
 import { getErrorMessage } from '@/utils/errorHandler'
 import type { RegistrationSectionProps } from '@/types/registration'
 import { emptyRegistration } from './defaults'
@@ -121,10 +121,19 @@ export function SourceSection({ form }: RegistrationSectionProps) {
     >
       {filled ? (
         <div className="space-y-3 rounded-lg bg-emerald-50 p-4 ring-1 ring-emerald-200">
-          <p className="flex items-start gap-2 font-medium text-stone-900">
-            <CheckCircle className="mt-0.5 size-4.5 shrink-0 text-emerald-600" />
-            {filled.title}
-          </p>
+          <div className="flex items-start justify-between gap-3">
+            <p className="flex items-start gap-2 font-medium text-stone-900">
+              <CheckCircle className="mt-0.5 size-4.5 shrink-0 text-emerald-600" />
+              {filled.title}
+            </p>
+            <IconButton
+              label="Clear and fill in by hand"
+              onClick={clear}
+              className="-my-1.5 -mr-1.5 shrink-0 text-stone-500 hover:bg-emerald-100 hover:text-stone-900"
+            >
+              <X className="size-4.5" />
+            </IconButton>
+          </div>
           {filled.notes.length > 0 && (
             <ul className="list-disc space-y-1 pl-7 text-sm text-stone-700">
               {filled.notes.map((note) => (
@@ -132,9 +141,6 @@ export function SourceSection({ form }: RegistrationSectionProps) {
               ))}
             </ul>
           )}
-          <Button type="button" variant="ghost" size="sm" onClick={clear}>
-            Clear and fill in by hand
-          </Button>
         </div>
       ) : choices ? (
         <div className="space-y-3 rounded-lg bg-stone-50 p-4 ring-1 ring-stone-200">
