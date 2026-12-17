@@ -828,6 +828,7 @@ export default {
 
       if (changes) {
         await aggregate(tx, job.registrationId)
+        await truckRepository.publish(tx, 'JUL', job.registrationId)
 
         await tx.julHistory.create({
           data: {

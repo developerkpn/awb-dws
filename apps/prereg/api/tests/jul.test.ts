@@ -16,7 +16,7 @@ import {
 } from './sap-mock'
 import { businessDate, legacyPaymentAmount, quantity, quantityText } from '../src/lib/quantity'
 import { createTestUser, login, cookieFrom, grant, origin, sessionFor } from './helpers'
-import { isPreregTruckCode } from '@awb/contracts'
+import { isPreregTruckCode, preregTruckEvent } from '@awb/contracts'
 import type { JulRequestDetail } from '@awb/contracts'
 
 const fetchSpy = vi.fn(() => {
@@ -595,6 +595,75 @@ describe('downstream JUL', () => {
     expect(codes.every(isPreregTruckCode)).toBe(true)
     expect(new Set(codes).size).toBe(2)
 
+    const outbox = await prisma.syncOutbox.findMany({
+      where: {
+        aggregateId: { in: codes },
+      },
+      orderBy: { id: 'asc' },
+    })
+
+    const plant = await prisma.julLine.findUniqueOrThrow({
+      where: { id: completed.lines[0]!.id },
+      select: {
+        document: {
+          select: {
+            plant: {
+              select: { code: true },
+            },
+          },
+        },
+      },
+    })
+
+    const siteId = plant.document.plant.code
+
+    expect(outbox.map((row) => [row.eventType, row.siteId, row.aggregateId])).toEqual(
+      codes.map((code) => ['prereg_truck.changed', siteId, code]),
+    )
+
+    const event = preregTruckEvent.parse(outbox[0]!.payload)
+
+    expect(event).toMatchObject({
+      target: siteId,
+      source: 'ho',
+      payload: {
+        truckCode: codes[0],
+        kind: 'JUL',
+        status: 'READY',
+        registrationNumber: row.number,
+        lines: [
+          {
+            lineId: completed.lines[0]!.id,
+            documentNumber: completed.lines[0]!.referenceDocument,
+            quantity: '100',
+            loadingNoteNumber: completed.lines[0]!.loadingNoteNumber,
+          },
+        ],
+      },
+    })
+
+    const lookup = (query: string) =>
+      request(app)
+        .get('/api/internal/prereg/trucks?' + query)
+        .set('x-service-key', env.INTERNAL_SERVICE_KEY)
+
+    const byCode = await lookup(`code=${codes[1]!.toLowerCase()}&siteId=${siteId}`)
+
+    expect(byCode.status, JSON.stringify(byCode.body)).toBe(200)
+
+    expect(byCode.body.data.trucks.map((truck: { truckCode: string }) => truck.truckCode)).toEqual([
+      codes[1],
+    ])
+
+    expect(
+      (await lookup(`number=${row.number}&siteId=${siteId}`)).body.data.trucks.map(
+        (truck: { status: string }) => truck.status,
+      ),
+    ).toEqual(['READY', 'READY'])
+
+    expect((await lookup(`code=${codes[0]}&siteId=OTHER_PLANT`)).body.data.trucks).toEqual([])
+    expect((await lookup(`siteId=${siteId}`)).status).toBe(422)
+
     expect(completed.lines.map((line) => line.quantity)).toEqual(['100', '100'])
     const stage = stagedRows.get(row.lines[0]!.id)!
 
@@ -1075,6 +1144,16 @@ describe('downstream JUL', () => {
     expect(submitted.lines.map((line) => line.truckCode)).toEqual([null, null])
     expect(isPreregTruckCode(firstCode ?? '')).toBe(true)
     expect(secondCode).toBe(firstCode)
+
+    const sent = await prisma.syncOutbox.findMany({
+      where: { aggregateId: firstCode! },
+    })
+
+    expect(sent).toHaveLength(1)
+
+    expect(
+      preregTruckEvent.parse(sent[0]!.payload).payload.lines.map((line) => line.documentNumber),
+    ).toEqual(submitted.lines.map((line) => line.referenceDocument))
 
     for (const line of submitted.lines) {
       const stage = stagedRows.get(line.id)!

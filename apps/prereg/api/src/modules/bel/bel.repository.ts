@@ -871,7 +871,7 @@ export default {
         })
       }
 
-      return tx.belRegistration.update({
+      const approved = await tx.belRegistration.update({
         where: {
           id: existing.id,
         },
@@ -895,6 +895,10 @@ export default {
         },
         include: REQUEST_INCLUDE,
       })
+
+      await truckRepository.publish(tx, 'BEL', existing.id)
+
+      return approved
     }, ORACLE_TRANSACTION)
   },
 
@@ -995,7 +999,7 @@ export default {
         await input.stage(cancelPayloads)
       }
 
-      return tx.belRegistration.update({
+      const cancelled = await tx.belRegistration.update({
         where: {
           id: existing.id,
         },
@@ -1030,6 +1034,10 @@ export default {
         },
         include: REQUEST_INCLUDE,
       })
+
+      await truckRepository.publish(tx, 'BEL', existing.id)
+
+      return cancelled
     }, ORACLE_TRANSACTION)
   },
 }

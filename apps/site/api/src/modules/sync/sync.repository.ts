@@ -1,8 +1,42 @@
-import type { DriverVehicleApprovedEvent } from '@awb/contracts'
+import type { DriverVehicleApprovedEvent, PreregTruckEvent } from '@awb/contracts'
 import { prisma } from '../../config/prisma'
+import type { Prisma } from '../../generated/prisma/client'
 
 // Rows from the prereg sync are kept apart from SAP rows; lookups ignore them for now (offline fallback).
 const PREREG = 'PREREG'
+
+async function record(
+  tx: Prisma.TransactionClient,
+  sequenceNumber: number,
+  event: DriverVehicleApprovedEvent | PreregTruckEvent,
+) {
+  await tx.syncInbox.create({
+    data: {
+      sequenceNumber,
+      eventId: event.eventId,
+      eventType: event.eventType,
+      aggregateId: event.aggregateId,
+      payload: JSON.stringify(event),
+    },
+  })
+
+  const currentState = await tx.syncState.findUnique({
+    where: { key: 'prereg_outbox' },
+  })
+
+  const nextSequence = Math.max(currentState?.lastSequence ?? 0, sequenceNumber)
+
+  await tx.syncState.upsert({
+    where: { key: 'prereg_outbox' },
+    create: {
+      key: 'prereg_outbox',
+      lastSequence: nextSequence,
+    },
+    update: {
+      lastSequence: nextSequence,
+    },
+  })
+}
 
 export default {
   async getLastSequence(key = 'prereg_outbox'): Promise<number> {
@@ -107,32 +141,63 @@ export default {
           },
         })
 
-      await tx.syncInbox.create({
-        data: {
+      await record(tx, sequenceNumber, event)
+
+      return { applied: true }
+    })
+  },
+
+  /** Keeps the newest state of a prereg truck bound for this plant. */
+  async applyPreregTruck(params: {
+    sequenceNumber: number
+    event: PreregTruckEvent
+  }): Promise<{ applied: boolean }> {
+    const { sequenceNumber, event } = params
+    const truck = event.payload
+
+    return prisma.$transaction(async (tx) => {
+      const existing = await tx.syncInbox.findUnique({
+        where: { eventId: event.eventId },
+      })
+
+      if (existing) {
+        if (existing.sequenceNumber !== sequenceNumber) throw new Error('Event sequence mismatch')
+
+        return { applied: false }
+      }
+
+      const current = await tx.preregTruck.findUnique({
+        where: { truckCode: truck.truckCode },
+        select: { sequenceNumber: true },
+      })
+
+      if (!current || current.sequenceNumber < sequenceNumber) {
+        const data = {
+          kind: truck.kind,
+          status: truck.status,
+          registrationNumber: truck.registrationNumber,
+          partnerCode: truck.partner.code,
+          partnerName: truck.partner.name,
+          driverLicenseNumber: truck.driverLicenseNumber,
+          driverName: truck.driverName,
+          plateNumber: truck.plateNumber,
+          loadingDate: truck.loadingDate,
+          payload: JSON.stringify(truck),
           sequenceNumber,
-          eventId: event.eventId,
-          eventType: event.eventType,
-          aggregateId: event.aggregateId,
-          payload: JSON.stringify(event),
-        },
-      })
+          changedAt: new Date(truck.changedAt),
+        }
 
-      const currentState = await tx.syncState.findUnique({
-        where: { key: 'prereg_outbox' },
-      })
+        await tx.preregTruck.upsert({
+          where: { truckCode: truck.truckCode },
+          create: {
+            truckCode: truck.truckCode,
+            ...data,
+          },
+          update: data,
+        })
+      }
 
-      const nextSequence = Math.max(currentState?.lastSequence ?? 0, sequenceNumber)
-
-      await tx.syncState.upsert({
-        where: { key: 'prereg_outbox' },
-        create: {
-          key: 'prereg_outbox',
-          lastSequence: nextSequence,
-        },
-        update: {
-          lastSequence: nextSequence,
-        },
-      })
+      await record(tx, sequenceNumber, event)
 
       return { applied: true }
     })

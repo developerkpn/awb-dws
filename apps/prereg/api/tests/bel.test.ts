@@ -6,6 +6,7 @@ import gateway from '../src/modules/sap/sap.repository'
 import staging from '../src/modules/sap/sap-stage.repository'
 import { createTestUser, grant, login, cookieFrom, origin } from './helpers'
 import { installSapMock, stagedBelRows } from './sap-mock'
+import { preregTruckEvent } from '@awb/contracts'
 
 let vendorA: Awaited<ReturnType<typeof createTestUser>>
 let vendorB: Awaited<ReturnType<typeof createTestUser>>
@@ -509,6 +510,26 @@ describe('vendor BEL pre-registration', () => {
 
     expect(line.stagedAt).toBeTruthy()
     expect(line.truckCode).toMatch(/^PR-[0-9A-HJKMNP-TV-Z]{8}$/)
+
+    const ready = await prisma.syncOutbox.findMany({
+      where: { aggregateId: line.truckCode },
+    })
+
+    expect(ready.map((row) => preregTruckEvent.parse(row.payload).payload)).toMatchObject([
+      {
+        kind: 'BEL',
+        status: 'READY',
+        registrationNumber: approved.body.data.number,
+        plateNumber: line.vehiclePlateNumber,
+        lines: [
+          {
+            documentNumber: line.poNumber,
+            documentItem: line.poItem,
+          },
+        ],
+      },
+    ])
+
     expect(stageBelSpy).toHaveBeenCalledTimes(1)
 
     expect(stagedBelRows.get(line.id)).toMatchObject({
@@ -538,6 +559,20 @@ describe('vendor BEL pre-registration', () => {
       FLAG: 'U',
       ISACTIVE: 'FALSE',
     })
+
+    const events = await prisma.syncOutbox.findMany({
+      where: { aggregateId: line.truckCode },
+      orderBy: { id: 'asc' },
+    })
+
+    expect(events.map((row) => preregTruckEvent.parse(row.payload).payload.status)).toEqual([
+      'READY',
+      'CANCELLED',
+    ])
+
+    expect(events.map((row) => preregTruckEvent.parse(row.payload).aggregateVersion)).toEqual([
+      0, 1,
+    ])
 
     expect(dpSpy.mock.calls.map(([entity]) => entity)).not.toContain('ZPINOSet')
     expect(triggerSpy).not.toHaveBeenCalled()

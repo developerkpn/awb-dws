@@ -69,6 +69,28 @@ model SyncInbox {
   @@map("sys_sync_inbox")
 }
 
+// Prereg trucks bound for this plant, copied from the HO outbox; the newest event wins.
+model PreregTruck {
+  truckCode           String   @id @map("truck_code") @db.NVarChar(11)
+  kind                String   @map("kind") @db.NVarChar(3)
+  status              String   @map("status") @db.NVarChar(10)
+  registrationNumber  String   @map("registration_number") @db.NVarChar(60)
+  partnerCode         String   @map("partner_code") @db.NVarChar(40)
+  partnerName         String   @map("partner_name") @db.NVarChar(200)
+  driverLicenseNumber String?  @map("driver_license_number") @db.NVarChar(40)
+  driverName          String?  @map("driver_name") @db.NVarChar(200)
+  plateNumber         String?  @map("plate_number") @db.NVarChar(20)
+  loadingDate         String?  @map("loading_date") @db.NVarChar(10)
+  payload             String   @map("payload") @db.NVarChar(Max)
+  sequenceNumber      Int      @map("sequence_number")
+  changedAt           DateTime @map("changed_at")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  @@index([registrationNumber])
+  @@map("awb_prereg_truck")
+}
+
 model SyncState {
   key          String   @id @map("key")
   lastSequence Int      @default(0) @map("last_sequence")

@@ -1,12 +1,48 @@
 import { z } from 'zod'
-import { driverVehicleApprovedEvent } from '@awb/contracts'
+import { driverVehicleApprovedEvent, preregTruckEvent } from '@awb/contracts'
 import { env } from '../../config/env'
 import repository from './sync.repository'
 
 import { syncOutboxResponse as outboxResponse } from './sync.schema'
-import type { PullResult } from '../../types/sync'
+import type { PullResult, SyncHandler } from '../../types/sync'
 
 let activePull: Promise<PullResult> | undefined
+
+function handlerFor(message: { eventType: string; payload: unknown }): SyncHandler | null {
+  if (message.eventType === 'prereg_truck.changed') {
+    const parsed = preregTruckEvent.safeParse(message.payload)
+
+    if (!parsed.success) return null
+
+    const event = parsed.data
+
+    return {
+      event,
+      owner: event.payload.truckCode,
+      apply: (sequenceNumber) =>
+        repository.applyPreregTruck({
+          sequenceNumber,
+          event,
+        }),
+    }
+  }
+
+  const parsed = driverVehicleApprovedEvent.safeParse(message.payload)
+
+  if (!parsed.success) return null
+
+  const event = parsed.data
+
+  return {
+    event,
+    owner: event.payload.requestId,
+    apply: (sequenceNumber) =>
+      repository.upsertDriverAndVehicleFromApprovedEvent({
+        sequenceNumber,
+        event,
+      }),
+  }
+}
 
 async function performPull(limit: number): Promise<PullResult> {
   const siteId = env.SITE_ID
@@ -64,14 +100,14 @@ async function performPull(limit: number): Promise<PullResult> {
   let blockedSequence: number | undefined
 
   for (const message of body.data.messages) {
-    const parsed = driverVehicleApprovedEvent.safeParse(message.payload)
+    const handler = handlerFor(message)
 
-    if (!parsed.success) {
+    if (!handler) {
       blockedSequence = message.id
       break
     }
 
-    const event = parsed.data
+    const { event } = handler
 
     if (
       message.id <= previousId ||
@@ -84,7 +120,7 @@ async function performPull(limit: number): Promise<PullResult> {
       event.source !== 'ho' ||
       event.schemaVersion !== 1 ||
       event.payload.siteId !== siteId ||
-      event.payload.requestId !== event.aggregateId
+      handler.owner !== event.aggregateId
     ) {
       blockedSequence = message.id
       break
@@ -98,10 +134,7 @@ async function performPull(limit: number): Promise<PullResult> {
         break
       }
 
-      const result = await repository.upsertDriverAndVehicleFromApprovedEvent({
-        sequenceNumber: message.id,
-        event,
-      })
+      const result = await handler.apply(message.id)
 
       if (result.applied) processedCount++
 

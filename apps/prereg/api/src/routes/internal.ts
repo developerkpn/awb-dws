@@ -1,7 +1,9 @@
 import { Router, type Request } from 'express'
 import { CustomError, success } from '@awb/server-core'
+import { preregTruckQuery } from '@awb/contracts'
 import { syncOutboxQuerySchema, syncAckSchema } from '../modules/sync/sync.schema'
 import syncService from '../modules/sync/sync.service'
+import truckService from '../modules/truck/truck.service'
 
 const router = Router()
 
@@ -34,6 +36,13 @@ router.post('/sync/ack', async (req, res) => {
   const result = await syncService.acknowledge(body.upTo, resolveSite(req, body.siteId))
 
   res.json(success(result))
+})
+
+router.get('/prereg/trucks', async (req, res) => {
+  const query = preregTruckQuery.parse(req.query)
+  const siteId = typeof req.query.siteId === 'string' ? req.query.siteId : undefined
+
+  res.json(success(await truckService.find(resolveSite(req, siteId), query)))
 })
 
 export default router
