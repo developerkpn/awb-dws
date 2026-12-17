@@ -80,7 +80,7 @@ describe('SAP loading notes of a JUL DO', () => {
   const url = (doNumber: string) =>
     `/api/registrations/loading-notes?doNumber=${encodeURIComponent(doNumber)}`
 
-  const register = (loadingNoteNumber: string) =>
+  const register = (loadingNoteNumber: string, overDeliveryPercent = '') =>
     agent
       .post('/api/registrations')
       .set('Origin', ORIGIN)
@@ -96,6 +96,7 @@ describe('SAP loading notes of a JUL DO', () => {
             transactionCode: 'JUL',
             doNumber: '1001100205/10',
             loadingNoteNumber,
+            overDeliveryPercent,
           },
         ],
       })
@@ -163,6 +164,7 @@ describe('SAP loading notes of a JUL DO', () => {
     expect(res.body.data).toMatchObject({
       doNumber: '1001100205/10',
       salesDocument: '1001100205',
+      overDeliveryPercent: 2,
     })
 
     const notes = res.body.data.notes
@@ -205,9 +207,11 @@ describe('SAP loading notes of a JUL DO', () => {
     expect(calls.map((call) => call.url.pathname).sort()).toEqual([
       '/sap/opu/odata/sap/ZGW_REGISTRA_SRV/DOTRXDELETESet',
       '/sap/opu/odata/sap/ZGW_REGISTRA_SRV/OUTDELIVSet',
+      '/sap/opu/odata/sap/ZGW_REGISTRA_SRV/ZSLIPSet',
     ])
 
     expect(calls.map((call) => call.url.searchParams.get('$filter')).sort()).toEqual([
+      "Vbeln eq '1001100205'",
       "Vbeln eq '1001100205'",
       "VbelnRef eq '1001100205'",
     ])
@@ -235,6 +239,7 @@ describe('SAP loading notes of a JUL DO', () => {
     expect(res.body.data).toEqual({
       doNumber: '1001100280/10',
       salesDocument: '1001100280',
+      overDeliveryPercent: 0,
       notes: [],
     })
 
@@ -316,6 +321,33 @@ describe('SAP loading notes of a JUL DO', () => {
 
     expect(line.loadingNotePlannedKg?.toString()).toBe('6500')
     expect(line.overDeliveryPercent?.toString()).toBe('2')
+
+    // The operator may change SAP's tolerance at registration; the journey keeps both.
+    const changed = await register('1000000006533', '5')
+
+    expect(changed.status).toBe(201)
+
+    const changedLine = await prisma.registrationDo.findFirstOrThrow({
+      where: { registrationId: changed.body.data.id },
+    })
+
+    expect(changedLine.overDeliveryPercent?.toString()).toBe('5')
+
+    const registered = await prisma.journeyEvent.findFirstOrThrow({
+      where: {
+        registrationId: changed.body.data.id,
+        event: 'REGISTERED',
+      },
+    })
+
+    expect(JSON.parse(registered.detail ?? '{}').dos[0]).toMatchObject({
+      overDeliveryPercent: '5',
+      sapOverDeliveryPercent: '2',
+    })
+
+    expect((await register('1000000006999', '101')).body.details.dos).toEqual([
+      'The tolerance cannot be more than 100%',
+    ])
 
     // SAP down: the note typed from the driver's papers is kept without a plan (K-64), still once only.
     vi.restoreAllMocks()

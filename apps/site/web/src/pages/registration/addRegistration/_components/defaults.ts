@@ -53,6 +53,7 @@ export function emptyDo(): RegistrationDoInput {
     estate: '',
     factoryNet: '',
     loadingNoteNumber: '',
+    overDeliveryPercent: '',
     deductionKg: '',
     deductionPercent: '',
   }

@@ -211,6 +211,7 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
         quantityKg: '',
         loadingNotePlannedKg: '',
         overDeliveryPercent: '',
+        sapOverDeliveryPercent: '',
         qualities: [],
       }
     }
@@ -236,7 +237,8 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
       stoNumber: contract.stoNumber ?? '',
       quantityKg: contract.quantityKg?.toString() ?? '',
       loadingNotePlannedKg: '',
-      overDeliveryPercent: '',
+      overDeliveryPercent: contract.transactionCode === 'JUL' ? line.overDeliveryPercent : '',
+      sapOverDeliveryPercent: '',
       qualities:
         index === 0
           ? qualityItems.map((item) => ({
@@ -361,21 +363,28 @@ async function openLoadingNotes(salesDocument: string) {
   return found
 }
 
+/** A sales order's over-delivery tolerance in % (`ZSLIPSet.UebtoInv`), 0 when SAP has none. */
+async function sapOverDeliveryPercent(salesDocument: string) {
+  const slips = await sapCollection(sapUrl('ZSLIPSet', `Vbeln eq ${odataLiteral(salesDocument)}`))
+
+  return sapKg(slips[0]?.UebtoInv)
+}
+
 /**
  * A sales order's open loading notes and its over-delivery tolerance in % (`UebtoInv`, 0 when SAP
  * has none); null when SAP cannot be reached, as the operator then types the note (K-64).
  */
 async function sapOrder(salesDocument: string) {
   try {
-    const [notes, slips] = await Promise.all([
+    const [notes, overDeliveryPercent] = await Promise.all([
       openLoadingNotes(salesDocument),
-      sapCollection(sapUrl('ZSLIPSet', `Vbeln eq ${odataLiteral(salesDocument)}`)),
+      sapOverDeliveryPercent(salesDocument),
     ])
 
     return {
       salesDocument,
       notes,
-      overDeliveryPercent: sapKg(slips[0]?.UebtoInv),
+      overDeliveryPercent,
     }
   } catch (error) {
     if (error instanceof CustomError && error.statusCode === 502) return null
@@ -448,10 +457,12 @@ async function withSapLoadingNotes(
       fail('dos', `Loading note ${number} was already weighed in SAP`)
     else if (plannedKg <= 0) fail('dos', `Loading note ${number} has no planned quantity in SAP`)
 
+    // The operator may change SAP's tolerance at registration; left empty, SAP's applies.
     return {
       ...line,
       loadingNotePlannedKg: String(plannedKg),
-      overDeliveryPercent: String(order.overDeliveryPercent),
+      overDeliveryPercent: line.overDeliveryPercent || String(order.overDeliveryPercent),
+      sapOverDeliveryPercent: String(order.overDeliveryPercent),
     }
   })
 }
@@ -533,7 +544,10 @@ export default {
     if (!salesDocument)
       throw new CustomError(`DO ${doNumber} has no SAP sales order to list loading notes for`, 422)
 
-    const found = await openLoadingNotes(salesDocument)
+    const [found, overDeliveryPercent] = await Promise.all([
+      openLoadingNotes(salesDocument),
+      sapOverDeliveryPercent(salesDocument),
+    ])
 
     const holders = found.size
       ? await repository.loadingNoteHolders([...found.keys()])
@@ -560,6 +574,7 @@ export default {
     return {
       doNumber: contract.doNumber,
       salesDocument,
+      overDeliveryPercent,
       notes,
     }
   },
@@ -593,6 +608,7 @@ export default {
               loadingNoteNumber: line.loadingNoteNumber || null,
               loadingNotePlannedKg: line.loadingNotePlannedKg || null,
               overDeliveryPercent: line.overDeliveryPercent || null,
+              sapOverDeliveryPercent: line.sapOverDeliveryPercent || null,
             })),
           },
         })

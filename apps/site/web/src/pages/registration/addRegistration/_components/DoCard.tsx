@@ -12,6 +12,7 @@ import type { DoCardProps, DoTextField } from '@/types/registration'
 import { formatKg } from './defaults'
 import { Disclosure } from './Disclosure'
 import { LoadingNoteField } from './LoadingNoteField'
+import { ToleranceField } from './ToleranceField'
 
 const pick = {
   shouldDirty: true,
@@ -50,6 +51,7 @@ export function DoCard({ form, index, expanded, onExpand, onCollapse, onRemove }
     // A loading note and PI/SI belong to one DO, so a different DO starts from its own.
     if (row.doNumber !== doNumber) {
       set('loadingNoteNumber', '')
+      set('overDeliveryPercent', '')
       set('piNumber', row.piNumber)
     }
 
@@ -101,6 +103,9 @@ export function DoCard({ form, index, expanded, onExpand, onCollapse, onRemove }
             <span>{value?.commodityName || value?.commodityCode || 'No commodity'}</span>
             {value?.relationName && <span>· {value.relationName}</span>}
             {value?.factoryNet && <span>· mill net {formatKg(Number(value.factoryNet))} kg</span>}
+            {needsNote && value?.overDeliveryPercent && (
+              <span>· tolerance {value.overDeliveryPercent}%</span>
+            )}
             {deduction && <span>· deduction {deduction}</span>}
           </p>
           {errors && <p className="mt-1 text-xs text-brand-700">Some fields need fixing.</p>}
@@ -234,9 +239,13 @@ export function DoCard({ form, index, expanded, onExpand, onCollapse, onRemove }
 
       {needsNote && (
         <div className="space-y-2 rounded-lg bg-amber-50 p-4 ring-1 ring-amber-200">
-          <LoadingNoteField form={form} index={index} doNumber={doNumber} />
+          <div className="grid items-start gap-4 sm:grid-cols-[minmax(0,1fr)_14rem]">
+            <LoadingNoteField form={form} index={index} doNumber={doNumber} />
+            <ToleranceField form={form} index={index} doNumber={doNumber} />
+          </div>
           <p className="text-xs text-amber-800">
-            Transaction type {code} must carry an open SAP loading note of this DO.
+            Transaction type {code} must carry an open SAP loading note of this DO. The weigh-out
+            may go over the loading note plan by the tolerance.
           </p>
         </div>
       )}

@@ -126,6 +126,8 @@ export const registrationDoInput = z
     estate: text(100),
     factoryNet: decimal,
     loadingNoteNumber: text(20),
+    // JUL only: over-delivery tolerance in %, filled from SAP and changeable; empty takes SAP's.
+    overDeliveryPercent: decimal,
     // One deduction amount per DO, in kg or in % of gross less tare; WB.NET keeps no deduction codes.
     deductionKg: decimal,
     deductionPercent: decimal,
@@ -142,6 +144,14 @@ export const registrationDoInput = z
         code: 'custom',
         message: 'The deduction cannot be more than 100%',
         path: ['deductionPercent'],
+      })
+    }
+
+    if (Number(value.overDeliveryPercent || 0) > 100) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'The tolerance cannot be more than 100%',
+        path: ['overDeliveryPercent'],
       })
     }
 
@@ -365,6 +375,8 @@ export interface LoadingNoteOption {
 export interface LoadingNoteList {
   doNumber: string
   salesDocument: string
+  /** SAP's over-delivery tolerance of the sales order in % (`UebtoInv`), the default at registration. */
+  overDeliveryPercent: number
   notes: LoadingNoteOption[]
 }
 
