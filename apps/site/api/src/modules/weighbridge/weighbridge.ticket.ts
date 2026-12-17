@@ -158,11 +158,23 @@ export function ticketText(ticket: TicketData) {
   weight('NET', weights.netKg)
   weight('+/-', weights.differenceKg)
 
-  if (ticket.doNets.length > 1) {
+  if (ticket.doShares.length > 1) {
     underline()
 
-    for (const share of ticket.doNets)
-      out.push(pad(share.doNumber, 16) + pad(kg(share.netKg), WIDTH - 20, 'left') + ' KG.')
+    // Each DO takes its own deduction from its share; without any, one net line per DO.
+    const deducted = ticket.doShares.some((share) => Number(share.deductedKg) > 0)
+
+    for (const share of ticket.doShares) {
+      if (!deducted) {
+        out.push(pad(share.doNumber, 16) + pad(kg(share.netKg), WIDTH - 20, 'left') + ' KG.')
+        continue
+      }
+
+      out.push(share.doNumber)
+      weight(' RECEIVED', share.receivedKg)
+      weight(' DEDUCTION', share.deductedKg)
+      weight(' NET', share.netKg)
+    }
   }
 
   rule()

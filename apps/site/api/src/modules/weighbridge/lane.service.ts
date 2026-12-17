@@ -94,13 +94,6 @@ async function check(lane: string, cardNumber: string): Promise<LaneCheck> {
     return refuse(`Truk belum waktunya ditimbang (tahap ${registration.stageCode}).`)
   }
 
-  const hasDeduction = form.dos.some(
-    (line) => Number(line.deductionKg) > 0 || Number(line.deductionPercent) > 0,
-  )
-
-  if (form.dos.length > 1 && hasDeduction)
-    return refuse('Truk dengan lebih dari satu DO dan potongan ditimbang oleh petugas.')
-
   return {
     ok: true,
     registrationId: registration.id,

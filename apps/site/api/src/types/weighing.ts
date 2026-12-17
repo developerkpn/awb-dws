@@ -67,11 +67,19 @@ export interface SecondWeightSave extends Omit<
   tareKg: Prisma.Decimal
   deductionKg: Prisma.Decimal
   netKg: Prisma.Decimal
-  /** Each DO's share of the net, filled in DO order. */
-  doNets: {
+  /** Each DO's share of gross less tare (filled in DO order), the deduction it took and its net. */
+  doShares: {
     id: string
+    receivedKg: Prisma.Decimal
+    deductedKg: Prisma.Decimal
     netKg: Prisma.Decimal
   }[]
+}
+
+/** A DO's deduction from the registration: fixed kg plus a % of its share of gross less tare. */
+export interface DoDeduction {
+  fixedKg: Prisma.Decimal
+  percent: Prisma.Decimal
 }
 
 /** How much of a truck's net one DO takes at weigh out; `planKg` null is no limit. */
@@ -125,9 +133,11 @@ export interface TicketData {
   otherPartyDate: Date | null
   poNumber: string | null
   stoNumber: string | null
-  /** Each DO's share of the net, printed when the truck carries more than one DO. */
-  doNets: {
+  /** Each DO's share, printed when the truck carries more than one DO. */
+  doShares: {
     doNumber: string
+    receivedKg: string | null
+    deductedKg: string | null
     netKg: string | null
   }[]
   weights: {

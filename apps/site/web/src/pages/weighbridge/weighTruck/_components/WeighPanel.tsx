@@ -5,7 +5,7 @@ import { QuantityInput } from '@awb/ui'
 import { Button } from '@/ui/Button'
 import { Field, Input } from '@/ui/Field'
 import { AlertTriangle, Save, Scale } from '@/ui/icons'
-import { formatKg } from '@/utils/weighbridge'
+import { formatKg, weighOutTotals } from '@/utils/weighbridge'
 import type { WeighForm } from '@/types/weighbridge'
 import { CancelWeighingButton } from './CancelWeighingButton'
 import { DETAIL_CARD } from '@/components/DetailPage'
@@ -15,7 +15,6 @@ import { formatTimestamp } from '@/utils/date'
 function totalsOf(data: WeighingForm, typedKg: string) {
   const firstKg = data.step === 'FIRST' ? Number(typedKg) : Number(data.weighing?.firstWeightKg)
   const secondKg = data.step === 'SECOND' ? Number(typedKg) : 0
-  const line = data.dos[0]
 
   if (!firstKg || !secondKg)
     return {
@@ -27,22 +26,9 @@ function totalsOf(data: WeighingForm, typedKg: string) {
 
   const net = Math.abs(firstKg - secondKg)
 
-  const deduction = line
-    ? Number(line.deductionKg) + (net * Number(line.deductionPercent)) / 100
-    : 0
-
-  const total = net - deduction
-
-  // The net fills the DOs in order; it may not pass the sum of their limits.
-  const limit = data.dos.every((item) => item.limitKg !== null)
-    ? data.dos.reduce((sum, item) => sum + Number(item.limitKg), 0)
-    : null
-
   return {
     net,
-    deduction,
-    total,
-    over: limit !== null && total > limit ? limit : null,
+    ...weighOutTotals(data.dos, net),
   }
 }
 

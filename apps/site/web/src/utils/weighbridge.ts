@@ -1,3 +1,5 @@
+import type { WeighingDoLine } from '@awb/contracts'
+
 /** A weight in kg with thousands separators: "12345.5" → 12,345.5 */
 export function formatKg(value: string | number | null | undefined) {
   if (value === null || value === undefined || value === '') return '—'
@@ -54,4 +56,69 @@ export function downloadText(fileName: string, text: string) {
   link.download = fileName
   link.click()
   URL.revokeObjectURL(url)
+}
+
+const deductionOn = (line: WeighingDoLine, receivedKg: number) =>
+  Number(line.deductionKg) + (receivedKg * Number(line.deductionPercent)) / 100
+
+/**
+ * Deduction and NET of a weigh-out as the server computes them. One DO takes all of gross less tare
+ * and its limit applies to the net; several DOs are filled in order and each deducts from its share.
+ */
+export function weighOutTotals(dos: WeighingDoLine[], receivedKg: number) {
+  const [only] = dos
+
+  if (dos.length <= 1) {
+    const deduction = only ? deductionOn(only, receivedKg) : 0
+    const total = receivedKg - deduction
+    const limit = only?.limitKg == null ? null : Number(only.limitKg)
+
+    return {
+      deduction,
+      total,
+      over: limit !== null && total > limit ? limit : null,
+    }
+  }
+
+  let rest = receivedKg
+
+  const take = (room: number | null) => {
+    const taken = room === null ? rest : Math.min(rest, Math.max(room, 0))
+
+    rest -= taken
+
+    return taken
+  }
+
+  // Plans first in DO order, then each DO's tolerance in the same order.
+  const plans = dos.map((line) => {
+    const limit = line.limitKg === null ? null : Number(line.limitKg)
+    const plan = line.loadingNotePlannedKg === null ? limit : Number(line.loadingNotePlannedKg)
+
+    return {
+      plan,
+      tolerance: limit === null || plan === null ? 0 : limit - plan,
+    }
+  })
+
+  const shares = plans.map(({ plan }) => take(plan))
+
+  plans.forEach(({ tolerance }, index) => {
+    shares[index] = (shares[index] ?? 0) + take(tolerance)
+  })
+
+  const deductions = shares.map((share, index) => {
+    const line = dos[index]
+
+    return share > 0 && line ? deductionOn(line, share) : 0
+  })
+
+  const deduction = deductions.reduce((sum, value) => sum + value, 0)
+  const total = receivedKg - deduction
+
+  return {
+    deduction,
+    total,
+    over: rest > 0 ? total - rest : null,
+  }
 }

@@ -1148,28 +1148,6 @@ describe('weighbridge', () => {
   })
 
   it('fills a multi-DO truck DO by DO up to each loading note plan, then the tolerances, and refuses more', async () => {
-    const withDeduction = await register({
-      dos: [
-        {
-          transactionCode: 'BEL',
-          doNumber: 'SK01II02-00139',
-          deductionKg: '50',
-        },
-        {
-          transactionCode: 'BEL',
-          doNumber: 'DO-4',
-        },
-      ],
-    })
-
-    const refused = await post(withDeduction.id, 'first', {
-      ...header,
-      weightKg: '20000',
-    })
-
-    expect(refused.status).toBe(422)
-    expect(refused.body.error).toMatch(/several DOs with a deduction cannot be weighed yet/)
-
     const { id } = await register({
       dos: [
         {
@@ -1258,6 +1236,137 @@ describe('weighbridge', () => {
 
     // A later truck sees only the first DO's share taken from that DO.
     expect(Number(nextForm.body.data.dos[0].outstandingKg)).toBe(before - 10400)
+  })
+
+  it('splits gross less tare over the DOs in order, then takes each DO deduction from its own share', async () => {
+    /** Two sale DOs with loading notes of 10,000 and 5,000 kg; DO 1 deducts 100 kg, DO 2 deducts 2%. */
+    async function truck() {
+      const registered = await register({
+        dos: [
+          {
+            transactionCode: 'BEL',
+            doNumber: 'SK01II02-00139',
+            deductionKg: '100',
+          },
+          {
+            transactionCode: 'BEL',
+            doNumber: 'DO-4',
+            deductionPercent: '2',
+          },
+        ],
+      })
+
+      expect(
+        (
+          await post(registered.id, 'first', {
+            ...header,
+            weightKg: '27100',
+          })
+        ).status,
+      ).toBe(200)
+
+      for (const [lineNumber, plannedKg] of [
+        [1, '10000'],
+        [2, '5000'],
+      ] as const) {
+        await prisma.registrationDo.updateMany({
+          where: {
+            registrationId: registered.id,
+            lineNumber,
+          },
+          data: {
+            transactionCode: 'JUL',
+            loadingNoteNumber: `LN-${lineNumber}`,
+            loadingNotePlannedKg: plannedKg,
+            overDeliveryPercent: '0',
+          },
+        })
+      }
+
+      await toWeighOut(registered.id)
+
+      return registered
+    }
+
+    const { id } = await truck()
+
+    // 15,100 kg fills both plans with 100 kg left over; only the net the DOs can take is allowed.
+    const over = await post(id, 'second', {
+      ...header,
+      weightKg: '12000',
+    })
+
+    expect(over.status).toBe(422)
+
+    expect(over.body.details.weightKg).toEqual([
+      'Net 14900 kg is more than the 14800 kg allowed on DOs SK01II02-00139, DO-4; the truck unloads the extra and weighs out again',
+    ])
+
+    const saved = await post(id, 'second', {
+      ...header,
+      weightKg: '12100',
+    })
+
+    expect(saved.status).toBe(200)
+    expect(saved.body.data.netKg).toBe('14800')
+
+    const shares = await prisma.registrationDo.findMany({
+      where: { registrationId: id },
+      orderBy: { lineNumber: 'asc' },
+    })
+
+    expect(
+      shares.map((line) => [
+        line.receivedKg?.toString(),
+        line.deductedKg?.toString(),
+        line.netKg?.toString(),
+      ]),
+    ).toEqual([
+      ['10000', '100', '9900'],
+      ['5000', '100', '4900'],
+    ])
+
+    expect(
+      (
+        await prisma.weighing.findUniqueOrThrow({
+          where: { registrationId: id },
+        })
+      ).deductionKg?.toString(),
+    ).toBe('200')
+
+    const text: string = (await agent.get(`/api/weighbridge/${id}/ticket`)).body.data.text
+
+    expect(text).toContain(
+      [
+        'SK01II02-00139',
+        ' RECEIVED  :     10,000 KG.',
+        ' DEDUCTION :        100 KG.',
+        ' NET       :      9,900 KG.',
+        'DO-4',
+        ' RECEIVED  :      5,000 KG.',
+        ' DEDUCTION :        100 KG.',
+        ' NET       :      4,900 KG.',
+      ].join('\n'),
+    )
+
+    // A truck that only fills the first DO takes no deduction for the second.
+    const small = await truck()
+
+    expect(
+      (
+        await post(small.id, 'second', {
+          ...header,
+          weightKg: '18100',
+        })
+      ).body.data.netKg,
+    ).toBe('8900')
+
+    const smallShares = await prisma.registrationDo.findMany({
+      where: { registrationId: small.id },
+      orderBy: { lineNumber: 'asc' },
+    })
+
+    expect(smallShares.map((line) => line.deductedKg?.toString())).toEqual(['100', '0'])
   })
 
   it('takes one truck at a time on a weighbridge, from its tap-in until its weight or a release', async () => {

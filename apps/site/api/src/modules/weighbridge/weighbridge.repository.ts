@@ -522,10 +522,14 @@ export default {
         })
       }
 
-      for (const line of save.doNets) {
+      for (const line of save.doShares) {
         await tx.registrationDo.update({
           where: { id: line.id },
-          data: { netKg: line.netKg },
+          data: {
+            receivedKg: line.receivedKg,
+            deductedKg: line.deductedKg,
+            netKg: line.netKg,
+          },
         })
       }
 

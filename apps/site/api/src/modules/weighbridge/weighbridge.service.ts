@@ -22,6 +22,7 @@ import {
 } from '@awb/contracts'
 import { CustomError, NotFoundError, ValidationError } from '@awb/server-core'
 import type {
+  DoDeduction,
   DoLimit,
   Kg,
   QueuedRegistration,
@@ -274,8 +275,10 @@ async function ticketData(
     otherPartyDate: row.hasOtherPartyWeight ? row.otherPartyWeighedAt : null,
     poNumber: null,
     stoNumber: line?.stoNumber ?? null,
-    doNets: row.dos.map((item) => ({
+    doShares: row.dos.map((item) => ({
       doNumber: item.doNumber,
+      receivedKg: kg(item.receivedKg),
+      deductedKg: kg(item.deductedKg),
       netKg: kg(item.netKg),
     })),
     weights: {
@@ -419,13 +422,21 @@ async function tareHistoryOf(row: WeighingFormRow): Promise<WeighingTareHistory>
   }
 }
 
-/** The DO's fixed deduction in kg and its percentage, which applies to gross less tare. */
-function deductionsOf(line: WeighingFormRow['dos'][number]) {
+/** The DO's fixed deduction in kg and its percentage, which applies to its share of gross less tare. */
+function deductionsOf(line: WeighingFormRow['dos'][number]): DoDeduction {
   return {
     fixedKg: line.deductionKg ?? ZERO,
     percent: line.deductionPercent ?? ZERO,
   }
 }
+
+const NO_DEDUCTION: DoDeduction = {
+  fixedKg: ZERO,
+  percent: ZERO,
+}
+
+const deductionOn = (receivedKg: Kg, deduction: DoDeduction) =>
+  deduction.fixedKg.plus(receivedKg.times(deduction.percent).dividedBy(100)).toDecimalPlaces(3)
 
 /** The registration, open at the weighbridge stage the step needs, in 2X weighing. */
 async function weighable(registrationId: string, step: WeighingStep) {
@@ -552,23 +563,8 @@ function stillThere(error: unknown, row: WeighingFormRow): never {
   throw error
 }
 
-/** Deductions are kept per DO; a truck with several DOs may not carry one yet. */
-function deductionOrFail(row: WeighingFormRow) {
-  const [line] = row.dos
-
-  if (!line) throw new CustomError(`${row.number} has no DO to weigh`, 422)
-
-  const withDeduction = row.dos.some(
-    (item) => !(item.deductionKg ?? ZERO).isZero() || !(item.deductionPercent ?? ZERO).isZero(),
-  )
-
-  if (row.dos.length > 1 && withDeduction)
-    throw new CustomError(
-      `${row.number} has ${row.dos.length} DOs and a deduction; several DOs with a deduction cannot be weighed yet`,
-      422,
-    )
-
-  return deductionsOf(line)
+function dosOrFail(row: WeighingFormRow) {
+  if (!row.dos.length) throw new CustomError(`${row.number} has no DO to weigh`, 422)
 }
 
 /**
@@ -619,6 +615,52 @@ function fillDos(net: Kg, limits: DoLimit[]) {
   return {
     shares,
     overKg: rest,
+  }
+}
+
+/**
+ * Splits gross less tare over the DOs. One DO takes it all and its limit applies to the net; with
+ * several, gross less tare fills them in order and each DO takes its own deduction from its share.
+ */
+function splitDos(receivedKg: Kg, limits: DoLimit[], deductions: DoDeduction[]) {
+  if (limits.length === 1) {
+    const deductedKg = deductionOn(receivedKg, deductions[0] ?? NO_DEDUCTION)
+    const netKg = receivedKg.minus(deductedKg)
+
+    return {
+      shares: [
+        {
+          receivedKg,
+          deductedKg,
+          netKg,
+        },
+      ],
+      deductedKg,
+      netKg,
+      overKg: fillDos(Decimal.max(netKg, ZERO), limits).overKg,
+    }
+  }
+
+  const { shares, overKg } = fillDos(receivedKg, limits)
+
+  const split = shares.map((share, index) => {
+    // A DO that takes nothing from this truck takes no deduction either.
+    const deductedKg = share.isZero() ? ZERO : deductionOn(share, deductions[index] ?? NO_DEDUCTION)
+
+    return {
+      receivedKg: share,
+      deductedKg,
+      netKg: share.minus(deductedKg),
+    }
+  })
+
+  const deductedKg = split.reduce((sum, share) => sum.plus(share.deductedKg), ZERO)
+
+  return {
+    shares: split,
+    deductedKg,
+    netKg: receivedKg.minus(deductedKg),
+    overKg,
   }
 }
 
@@ -1136,6 +1178,8 @@ export default {
           loadingNotePlannedKg: kg(line.loadingNotePlannedKg),
           overDeliveryPercent: kg(line.overDeliveryPercent),
           limitKg: kg(limit.planKg?.plus(limit.toleranceKg)),
+          receivedKg: kg(line.receivedKg),
+          deductedKg: kg(line.deductedKg),
           netKg: kg(line.netKg),
           otherPartyNet: kg(line.otherPartyNet),
           deductionKg: deduction.fixedKg.toString(),
@@ -1181,7 +1225,7 @@ export default {
 
       await scaleFreeOrFail(weighbridge, row.id)
 
-      deductionOrFail(row)
+      dosOrFail(row)
 
       const save = {
         weighbridge,
@@ -1251,7 +1295,7 @@ export default {
       const errors: Record<string, string[]> = {}
       const fail = (field: string, message: string) => (errors[field] ??= []).push(message)
 
-      const truckDeduction = deductionOrFail(row)
+      dosOrFail(row)
 
       const first = weighing.firstWeightKg
       const second = new Decimal(data.weightKg)
@@ -1267,28 +1311,26 @@ export default {
           `The second weight equals the first (${first.toString()} kg); the net would be 0`,
         )
 
-      const deduction = rejected
-        ? {
-            fixedKg: ZERO,
-            percent: ZERO,
-          }
-        : truckDeduction
+      const limits = await doLimits(row)
 
-      const deductionKg = deduction.fixedKg
-        .plus(gross.minus(tare).times(deduction.percent).dividedBy(100))
-        .toDecimalPlaces(3)
+      const split = splitDos(gross.minus(tare), limits, rejected ? [] : row.dos.map(deductionsOf))
 
-      const net = gross.minus(tare).minus(deductionKg)
+      const { shares, overKg } = split
+      const deductionKg = split.deductedKg
+      const net = split.netKg
+      const allowedKg = net.minus(overKg)
 
-      if (net.isNegative())
+      shares.forEach((share, index) => {
+        if (!share.netKg.isNegative()) return
+
         fail(
           'weightKg',
-          `The deduction (${deductionKg.toString()} kg) is more than gross less tare`,
+          limits.length === 1
+            ? `The deduction (${deductionKg.toString()} kg) is more than gross less tare`
+            : `The deduction on DO ${limits[index]?.doNumber} (${share.deductedKg.toString()} kg) is more than its share of gross less tare (${share.receivedKg.toString()} kg)`,
         )
+      })
 
-      const limits = await doLimits(row)
-      const { shares, overKg } = fillDos(Decimal.max(net, ZERO), limits)
-      const allowedKg = net.minus(overKg)
       const [firstDo] = row.dos
 
       const qualityRows = new Map(
@@ -1365,9 +1407,11 @@ export default {
           tareKg: tare,
           deductionKg,
           netKg: net,
-          doNets: limits.map((limit, index) => ({
+          doShares: limits.map((limit, index) => ({
             id: limit.id,
-            netKg: shares[index] ?? ZERO,
+            receivedKg: shares[index]?.receivedKg ?? ZERO,
+            deductedKg: shares[index]?.deductedKg ?? ZERO,
+            netKg: shares[index]?.netKg ?? ZERO,
           })),
         })
         .catch((error: unknown) => stillThere(error, row))
@@ -1389,7 +1433,9 @@ export default {
           netKg: net.toString(),
           doNets: limits.map((limit, index) => ({
             doNumber: limit.doNumber,
-            netKg: (shares[index] ?? ZERO).toString(),
+            receivedKg: (shares[index]?.receivedKg ?? ZERO).toString(),
+            deductedKg: (shares[index]?.deductedKg ?? ZERO).toString(),
+            netKg: (shares[index]?.netKg ?? ZERO).toString(),
           })),
           manualReason,
           cctvHeld: cctv.held,

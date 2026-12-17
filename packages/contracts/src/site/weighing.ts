@@ -108,12 +108,14 @@ export interface WeighingDoLine {
   overDeliveryPercent: string | null
   /** The most net this DO takes at weigh out: plan plus tolerance, else what is left on the DO; null is no limit. */
   limitKg: string | null
-  /** This DO's share of the net once weighed out; the net fills the DOs in order. */
+  /** Once weighed out: this DO's share of gross less tare (filled in DO order), its deduction and net. */
+  receivedKg: string | null
+  deductedKg: string | null
   netKg: string | null
   otherPartyNet: string | null
   /** Fixed deduction in kg, from the registration. */
   deductionKg: string
-  /** Percentage deductions; they apply to gross less tare at the second weight. */
+  /** Percentage deduction; it applies to this DO's share of gross less tare at the second weight. */
   deductionPercent: string
 }
 

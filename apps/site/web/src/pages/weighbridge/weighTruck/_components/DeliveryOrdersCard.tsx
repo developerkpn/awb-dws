@@ -101,6 +101,12 @@ function DoLine({
             <Figure label="Net on this DO" value={kg(line.netKg)} strong />
           </>
         )}
+        {line.receivedKg !== null && Number(line.deductedKg) > 0 && (
+          <>
+            <Figure label="Gross less tare on this DO" value={kg(line.receivedKg)} />
+            <Figure label="Deducted on this DO" value={kg(line.deductedKg)} />
+          </>
+        )}
       </dl>
     </div>
   )

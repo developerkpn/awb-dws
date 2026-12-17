@@ -612,8 +612,8 @@ describe('PR #11 review fixes', () => {
     expect(rejectedTab.body.data.counts.REJECTED).toBe(rejectedTab.body.data.total)
   })
 
-  // Two DOs weigh now (K-111); with a deduction they still cannot weigh out, so they stop at WB IN.
-  it('FIX 6: a truck with two DOs and a deduction is refused at the first weight', async () => {
+  // Two DOs with a deduction now weigh out too (each DO deducts from its share), so they weigh in.
+  it('FIX 6: a truck with two DOs and a deduction weighs in', async () => {
     const { id } = await register(op, {
       dos: [
         {
@@ -640,8 +640,8 @@ describe('PR #11 review fixes', () => {
       where: { registrationId: id },
     })
 
-    expect(first.status).toBe(422)
-    expect(weighings).toBe(0)
+    expect(first.status).toBe(200)
+    expect(weighings).toBe(1)
   })
 
   it('FIX 7: SVG photos are refused; stored photos are served as raster with nosniff', async () => {
