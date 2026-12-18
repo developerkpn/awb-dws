@@ -125,6 +125,8 @@ function present(
         piNumber: row.piNumber,
         quantityKg: decimal(row.quantityKg),
         tolerancePercent: decimal(row.tolerancePercent),
+        poNumber: row.poNumber,
+        poItem: row.poItem,
         soNumber: row.soNumber,
         soItem: row.soItem,
         stoNumber: row.stoNumber,

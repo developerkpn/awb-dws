@@ -250,7 +250,7 @@ export default function ListRegistration() {
       <div className="flex flex-wrap items-center gap-3">
         <Input
           aria-label="Search registrations"
-          placeholder="Search plate, driver, registration…"
+          placeholder="Search plate, driver, PO/DO, registration…"
           leadingIcon={<Search className="size-4" />}
           value={pagination.q}
           onChange={(event) => pagination.onSearchChange(event.target.value)}

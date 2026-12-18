@@ -353,6 +353,8 @@ model RegistrationDo {
   loadingQuantity           Decimal? @map("loading_quantity") @db.Decimal(15, 3)
   otherPartyLoadingQuantity Decimal? @map("other_party_loading_quantity") @db.Decimal(15, 3)
   soItem                    String?  @map("so_item") @db.NVarChar(10)
+  poNumber                  String?  @map("po_number") @db.NVarChar(20)
+  poItem                    String?  @map("po_item") @db.NVarChar(10)
   doSapNumber               String?  @map("do_sap_number") @db.NVarChar(20)
   doSapItem                 String?  @map("do_sap_item") @db.NVarChar(10)
   loadingNoteNumber         String?  @map("loading_note_number") @db.NVarChar(20)
@@ -380,6 +382,7 @@ model RegistrationDo {
 
   @@unique([registrationId, lineNumber])
   @@index([doNumber])
+  @@index([poNumber])
   @@map("awb_registration_do")
 }
 
@@ -489,6 +492,8 @@ model Contract {
   quantityKg       Decimal?  @map("quantity_kg") @db.Decimal(18, 3)
   tolerancePercent Decimal?  @map("tolerance_percent") @db.Decimal(9, 3)
   incoterm         String?   @db.NVarChar(3)
+  poNumber         String?   @map("po_number") @db.NVarChar(20)
+  poItem           String?   @map("po_item") @db.NVarChar(10)
   soNumber         String?   @map("so_number") @db.NVarChar(20)
   soItem           String?   @map("so_item") @db.NVarChar(10)
   stoNumber        String?   @map("sto_number") @db.NVarChar(20)
@@ -504,6 +509,7 @@ model Contract {
 
   @@unique([doNumber, source], map: "mst_contract_do_number_source_key")
   @@index([contractNumber])
+  @@index([poNumber])
   @@map("mst_contract")
 }
 

@@ -200,7 +200,7 @@ export default function ListWeighbridge() {
       <div className="flex flex-wrap items-center gap-3">
         <Input
           aria-label="Search trucks"
-          placeholder="Search plate, card, DO, driver…"
+          placeholder="Search plate, card, PO/DO, driver…"
           leadingIcon={<Search className="size-4" />}
           value={pagination.q}
           onChange={(event) => pagination.onSearchChange(event.target.value)}

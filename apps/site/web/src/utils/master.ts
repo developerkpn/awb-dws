@@ -25,8 +25,8 @@ export function pullSummary(status: MasterPullStatus | undefined) {
 
 export const MASTER_INFO: Record<MasterKind, MasterKindInfo> = {
   contract: {
-    label: 'DOs & contracts',
-    description: 'DO register with commodity, buyer/seller and quality specs.',
+    label: 'PO / DO register',
+    description: 'PO and DO register with commodity, buyer/seller and quality specs.',
     icon: FileText,
   },
   vehicle: {

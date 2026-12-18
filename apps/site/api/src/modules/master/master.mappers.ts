@@ -164,6 +164,8 @@ export function wbContract(row: SapRow, specs: SapRow[] = []): ContractInput | n
     quantityKg: decimal(row.Quantity),
     tolerancePercent: decimal(row.Tolerance),
     incoterm: code(row.Franco),
+    poNumber: code(row.PO),
+    poItem: code(row.PO_Item),
     soNumber: text(row.SO),
     soItem: text(row.SO_Item),
     stoNumber: text(row.STO),

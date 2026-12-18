@@ -55,6 +55,8 @@ export interface WeighingQueueItem {
   firstWeighbridge: string | null
   dos: {
     doNumber: string
+    poNumber: string | null
+    poItem: string | null
     transactionCode: string
     commodityCode: string | null
     commodityName: string | null
@@ -92,6 +94,8 @@ export interface WeighingDoLine {
   transactionCode: string
   transactionName: string | null
   doNumber: string
+  poNumber: string | null
+  poItem: string | null
   piNumber: string | null
   commodityCode: string | null
   commodityName: string | null

@@ -31,6 +31,20 @@ export function loadingNoteProblem(list: LoadingNoteList | undefined, value: str
   return taken ? `${value} is ${taken}` : null
 }
 
+/** Formats a PO number with its item (e.g. 1001025259/1), or null when there is no PO. */
+export function poLabel(poNumber?: string | null, poItem?: string | null) {
+  if (!poNumber) return null
+
+  return poItem ? `${poNumber}/${poItem}` : poNumber
+}
+
+/** Shows PO alongside DO when the order carries a PO (BEL), or just the DO (JUL). */
+export function poDoLabel(doNumber: string, poNumber?: string | null, poItem?: string | null) {
+  const po = poLabel(poNumber, poItem)
+
+  return po ? `PO ${po} · ${doNumber}` : doNumber
+}
+
 /** What a DO's transaction type asks for; a sale (JUL) always carries a loading note. */
 export function transactionRule(types: TransactionTypeMaster[] | undefined, code?: string) {
   const upper = code?.toUpperCase() ?? ''

@@ -151,6 +151,8 @@ export interface ContractMaster {
   piNumber: string | null
   quantityKg: string | null
   tolerancePercent: string | null
+  poNumber: string | null
+  poItem: string | null
   soNumber: string | null
   soItem: string | null
   stoNumber: string | null

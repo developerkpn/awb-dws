@@ -60,7 +60,7 @@ const QUERIES = {
   driver: `SELECT License_No, Name, Address, Phone, Birth_Place, Birth_Date, Truck_Number, Black_List
     FROM wb_driver WHERE ${scope()} AND ${notDeleted()}`,
   contract: `SELECT Do_No, Do_Date, Contract, Transaction_Code, Comm_Code, Relation_Code, Transporter_Code, Estate1_Code, PI_No,
-      Quantity, Tolerance, Franco, SO, SO_Item, STO, closed, closed_date
+      Quantity, Tolerance, Franco, PO, PO_Item, SO, SO_Item, STO, closed, closed_date
     FROM wb_contract WHERE ${scope()} AND ${notDeleted()}`,
   contractDetail: `SELECT Do_No, SAP_Code, SAP_Value FROM wb_contract_detail WHERE ${scope()}`,
 }

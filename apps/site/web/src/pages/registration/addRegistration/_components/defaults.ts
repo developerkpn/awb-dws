@@ -43,6 +43,8 @@ export function emptyDo(): RegistrationDoInput {
     transactionCode: '',
     transactionName: '',
     doNumber: '',
+    poNumber: '',
+    poItem: '',
     piNumber: '',
     commodityCode: '',
     commodityName: '',

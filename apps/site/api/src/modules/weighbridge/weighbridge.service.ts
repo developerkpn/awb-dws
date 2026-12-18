@@ -273,7 +273,7 @@ async function ticketData(
     additionalInfo: row.additionalInfo,
     otherPartyNetKg: kg(otherPartyNet),
     otherPartyDate: row.hasOtherPartyWeight ? row.otherPartyWeighedAt : null,
-    poNumber: null,
+    poNumber: line?.poNumber ?? null,
     stoNumber: line?.stoNumber ?? null,
     doShares: row.dos.map((item) => ({
       doNumber: item.doNumber,
@@ -1158,6 +1158,8 @@ export default {
           transactionCode: line.transactionCode,
           transactionName: line.transactionName,
           doNumber: line.doNumber,
+          poNumber: line.poNumber,
+          poItem: line.poItem,
           piNumber: line.piNumber,
           commodityCode: line.commodityCode,
           commodityName: line.commodityName,

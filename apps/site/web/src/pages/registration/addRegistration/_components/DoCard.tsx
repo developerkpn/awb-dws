@@ -7,7 +7,7 @@ import { useTransactionTypes } from '@/hooks/registration'
 import { Button } from '@/ui/Button'
 import { Field, Input } from '@/ui/Field'
 import { Lock, Pencil, Trash } from '@/ui/icons'
-import { transactionRule } from '@/utils/registration'
+import { poDoLabel, poLabel, transactionRule } from '@/utils/registration'
 import type { DoCardProps, DoTextField } from '@/types/registration'
 import { formatKg } from './defaults'
 import { Disclosure } from './Disclosure'
@@ -56,6 +56,8 @@ export function DoCard({ form, index, expanded, onExpand, onCollapse, onRemove }
     }
 
     set('doNumber', row.doNumber)
+    set('poNumber', row.poNumber)
+    set('poItem', row.poItem)
     set('transactionCode', row.transactionCode)
     set('transactionName', row.transactionName)
     set('commodityCode', row.commodityCode)
@@ -71,7 +73,9 @@ export function DoCard({ form, index, expanded, onExpand, onCollapse, onRemove }
     if (await trigger(`dos.${index}`)) onCollapse()
   }
 
-  const title = doNumber || `DO ${index + 1}`
+  const poText = poLabel(value?.poNumber, value?.poItem)
+  const display = doNumber ? poDoLabel(doNumber, value?.poNumber, value?.poItem) : ''
+  const title = display || `PO / DO ${index + 1}`
 
   const others = (getValues('dos') ?? []).filter((_, position) => position !== index)
 
@@ -135,21 +139,23 @@ export function DoCard({ form, index, expanded, onExpand, onCollapse, onRemove }
   const details: [string, string | null | undefined, string | null | undefined, boolean][] = [
     ['Commodity', value?.commodityName, value?.commodityCode, true],
     ['Buyer/seller', value?.relationName, value?.relationCode, true],
-    ['Estate', value?.estate, null, false],
+    ['PO', poText, null, false],
+    ['DO', doNumber, null, false],
     ['Contract', value?.contractNumber, null, false],
+    ['Estate', value?.estate, null, false],
     ['Transporter', value?.transporterCode, null, false],
-    ['DO quantity', quantity, null, false],
+    ['Quantity', quantity, null, false],
   ]
 
   return (
     <div className="space-y-5 rounded-xl border border-stone-300 p-4 sm:p-5">
       <div className="flex items-center justify-between gap-3">
-        <p className="font-semibold text-stone-900">DO {index + 1}</p>
+        <p className="font-semibold text-stone-900">PO / DO {index + 1}</p>
         <Button
           type="button"
           variant="ghost"
           size="sm"
-          aria-label={`Remove DO ${index + 1}`}
+          aria-label={`Remove PO / DO ${index + 1}`}
           onClick={onRemove}
         >
           <Trash className="size-4 text-rose-600" />
@@ -158,13 +164,14 @@ export function DoCard({ form, index, expanded, onExpand, onCollapse, onRemove }
 
       <LookupField
         kind="contract"
-        label="DO number"
+        label="PO / DO number"
         required
         value={doNumber}
+        display={display || undefined}
         placeholder={
           sharedType
-            ? `Search a ${sharedType} DO, contract or PI number`
-            : 'Search a DO, contract or PI number'
+            ? `Search a ${sharedType} PO, DO, contract or PI number`
+            : 'Search a PO, DO, contract or PI number'
         }
         error={errors?.doNumber?.message ?? errors?.transactionCode?.message}
         filter={(row) =>
@@ -174,7 +181,7 @@ export function DoCard({ form, index, expanded, onExpand, onCollapse, onRemove }
         }
         toOption={(row) => ({
           value: row.doNumber,
-          label: row.doNumber,
+          label: poDoLabel(row.doNumber, row.poNumber, row.poItem),
           description:
             [
               row.transactionCode,
@@ -188,7 +195,7 @@ export function DoCard({ form, index, expanded, onExpand, onCollapse, onRemove }
       />
 
       {doNumber && (
-        <section aria-label="DO details" className="rounded-lg border border-stone-200">
+        <section aria-label="PO / DO details" className="rounded-lg border border-stone-200">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 px-4 py-2.5">
             <p className="flex items-center gap-2 text-sm">
               {code && (
@@ -200,7 +207,7 @@ export function DoCard({ form, index, expanded, onExpand, onCollapse, onRemove }
             </p>
             <p className="flex items-center gap-1 text-xs text-stone-500">
               <Lock className="size-3" />
-              From the DO register
+              From the PO / DO register
             </p>
           </div>
           <dl className="grid gap-x-8 gap-y-2.5 px-4 py-3 text-sm sm:grid-cols-2">

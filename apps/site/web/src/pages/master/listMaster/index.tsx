@@ -35,7 +35,9 @@ function MasterTable<K extends MasterKind>({ kind }: MasterTableProps<K>) {
       />
       <Input
         aria-label={`Search ${MASTER_INFO[kind].label.toLowerCase()}`}
-        placeholder="Search code or name…"
+        placeholder={
+          kind === 'contract' ? 'Search PO, DO, contract or PI…' : 'Search code or name…'
+        }
         leadingIcon={<Search className="size-4" />}
         value={pagination.q}
         onChange={(event) => pagination.onSearchChange(event.target.value)}
@@ -51,6 +53,7 @@ function MasterTable<K extends MasterKind>({ kind }: MasterTableProps<K>) {
           columns={columns}
           data={query.data?.items ?? []}
           keyExtractor={(_row, index) => `${kind}-${pagination.page}-${index}`}
+          minWidth={kind === 'contract' ? '68rem' : undefined}
           isLoading={query.isPending}
           pagination={{
             ...pagination,

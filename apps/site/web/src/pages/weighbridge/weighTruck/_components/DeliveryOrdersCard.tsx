@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { WeighingDoLine, WeighingForm } from '@awb/contracts'
 import { Package } from '@/ui/icons'
+import { poDoLabel, poLabel } from '@/utils/registration'
 import { formatKg } from '@/utils/weighbridge'
 import { DetailCard, DetailInfo } from '@/components/DetailPage'
 
@@ -52,7 +53,7 @@ function DoLine({
           </span>
         </p>
         <p className="mt-1 truncate font-mono text-xs text-stone-500">
-          {line.doNumber}
+          {poDoLabel(line.doNumber, line.poNumber, line.poItem)}
           {line.commodityCode && ` · ${line.commodityCode}`}
         </p>
       </div>
@@ -64,10 +65,11 @@ function DoLine({
           sub={line.relationCode}
           className="col-span-2"
         />
+        <DetailInfo label="PO" value={poLabel(line.poNumber, line.poItem)} />
         <DetailInfo label="Contract" value={line.contractNumber} />
-        <DetailInfo label="PI / SI No." value={line.piNumber} />
-        {(line.estate || ownTransporter) && (
+        {(line.piNumber || line.estate || ownTransporter) && (
           <>
+            <DetailInfo label="PI / SI No." value={line.piNumber} />
             <DetailInfo label="Estate" value={line.estate} className="col-span-2" />
             {ownTransporter && (
               <DetailInfo label="Transporter on DO" value={line.transporterCode} />

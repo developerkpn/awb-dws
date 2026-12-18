@@ -114,6 +114,8 @@ describe('plant master data', () => {
 
     expect(res.body.data.items[0]).toMatchObject({
       doNumber: 'SK01II02-00139',
+      poNumber: '1001020083',
+      poItem: '1',
       transactionCode: 'BEL',
       transactionName: 'PEMBELIAN',
       commodityName: 'CRUDE PALM OIL FFA 3.5-5',
@@ -128,6 +130,14 @@ describe('plant master data', () => {
         },
       ],
     })
+
+    for (const search of ['1001020083', '1001020083/1', '1001020083/00001']) {
+      const byPo = await operator.get(`/api/masters/contract?search=${encodeURIComponent(search)}`)
+
+      expect(byPo.body.data.items.map((row: { doNumber: string }) => row.doNumber)).toContain(
+        'SK01II02-00139',
+      )
+    }
   })
 
   it('lets any operator pull, but only masters SAP serves', async () => {

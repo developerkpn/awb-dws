@@ -115,7 +115,9 @@ export const registrationDoInput = z
   .object({
     transactionCode: requiredCode(10, 'Choose the transaction type'),
     transactionName: text(100),
-    doNumber: requiredCode(50, 'Enter the DO number'),
+    doNumber: requiredCode(50, 'Choose a PO/DO number'),
+    poNumber: code(20),
+    poItem: text(10),
     piNumber: text(50),
     commodityCode: text(30),
     commodityName: text(100),
@@ -240,7 +242,7 @@ export const registrationCreateInput = z
     if (!value.dos.length) {
       ctx.addIssue({
         code: 'custom',
-        message: 'Add at least one DO',
+        message: 'Add at least one PO/DO',
         path: ['dos'],
       })
     }
@@ -249,7 +251,7 @@ export const registrationCreateInput = z
     if (new Set(value.dos.map((line) => line.transactionCode).filter(Boolean)).size > 1) {
       ctx.addIssue({
         code: 'custom',
-        message: 'All DOs on one truck must have the same transaction type',
+        message: 'All PO/DO entries on one truck must have the same transaction type',
         path: ['dos'],
       })
     }
@@ -258,7 +260,7 @@ export const registrationCreateInput = z
       if (value.dos.slice(0, index).some((other) => other.doNumber === line.doNumber)) {
         ctx.addIssue({
           code: 'custom',
-          message: 'This DO is already on the truck',
+          message: 'This PO/DO is already on the truck',
           path: ['dos', index, 'doNumber'],
         })
       }
@@ -524,6 +526,8 @@ export interface RegistrationStage {
 
 export interface RegistrationListDo {
   doNumber: string
+  poNumber: string | null
+  poItem: string | null
   transactionCode: string
   commodityCode: string | null
   commodityName: string | null

@@ -196,6 +196,8 @@ export async function seedSapMasters() {
       {
         doNumber: 'SK01II02-00139',
         contractNumber: 'SK01II02-00139',
+        poNumber: '1001020083',
+        poItem: '1',
         transactionCode: 'BEL',
         commodityCode: '8010-10.11102',
         relationCode: 'AT11002698',

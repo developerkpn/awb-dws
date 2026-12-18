@@ -80,6 +80,8 @@ export interface ContractInput {
   quantityKg?: string | null
   tolerancePercent?: string | null
   incoterm?: string | null
+  poNumber?: string | null
+  poItem?: string | null
   soNumber?: string | null
   soItem?: string | null
   stoNumber?: string | null

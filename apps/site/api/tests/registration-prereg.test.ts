@@ -17,7 +17,17 @@ import {
 
 const TODAY = new Date(Date.now() + PLANT_UTC_OFFSET_MS).toISOString().slice(0, 10)
 const BEL_NUMBER = 'BEL-20261217-0A1B2C3D'
-const CODES = ['PR-MX7Q2K9D', 'PR-BE1AAAAA', 'PR-BE2BBBBB', 'PR-CANCE701', 'PR-HPEND001']
+
+const CODES = [
+  'PR-MX7Q2K9D',
+  'PR-BE1AAAAA',
+  'PR-BE2BBBBB',
+  'PR-BE3CCCCC',
+  'PR-BE4DDDDD',
+  'PR-J95EEEEE',
+  'PR-CANCE701',
+  'PR-HPEND001',
+]
 
 const line = (overrides: Partial<PreregTruckLine>): PreregTruckLine => ({
   lineId: randomUUID(),
@@ -129,31 +139,90 @@ describe('registration from a pre-registration code', () => {
     await resetOperators('prereglookup_')
     await seedSapMasters()
 
-    const contracts = [
-      ['PRL-DO-1', null, 'JUL'],
-      ['PRL-DO-2', null, 'JUL'],
-      ['PRL-BEL-1', '4500000901', 'BEL'],
-    ] as const
+    const contracts: {
+      doNumber: string
+      contractNumber: string | null
+      poNumber?: string | null
+      poItem?: string | null
+      soNumber?: string | null
+      transactionCode: string
+    }[] = [
+      {
+        doNumber: 'PRL-DO-1',
+        contractNumber: null,
+        transactionCode: 'JUL',
+      },
+      {
+        doNumber: 'PRL-DO-2',
+        contractNumber: null,
+        transactionCode: 'JUL',
+      },
+      {
+        doNumber: '1001100999/10',
+        contractNumber: null,
+        soNumber: '1001100999',
+        transactionCode: 'JUL',
+      },
+      {
+        doNumber: 'PRL-BEL-1',
+        contractNumber: '4500000901',
+        transactionCode: 'BEL',
+      },
+      {
+        doNumber: 'PRL-BEL-PO1',
+        contractNumber: null,
+        poNumber: '1001099001',
+        poItem: '1',
+        transactionCode: 'BEL',
+      },
+      {
+        doNumber: 'PRL-BEL-PO2',
+        contractNumber: null,
+        poNumber: '1001099001',
+        poItem: '2',
+        transactionCode: 'BEL',
+      },
+      {
+        doNumber: 'PRL-BEL-DUPA',
+        contractNumber: null,
+        poNumber: '1001099002',
+        poItem: '1',
+        transactionCode: 'BEL',
+      },
+      {
+        doNumber: 'PRL-BEL-DUPB',
+        contractNumber: null,
+        poNumber: '1001099002',
+        poItem: '1',
+        transactionCode: 'BEL',
+      },
+    ]
 
-    for (const [doNumber, contractNumber, transactionCode] of contracts)
+    for (const row of contracts)
       await prisma.contract.upsert({
         where: {
           doNumber_source: {
-            doNumber,
+            doNumber: row.doNumber,
             source: 'SAP',
           },
         },
         create: {
-          doNumber,
-          contractNumber,
-          transactionCode,
+          doNumber: row.doNumber,
+          contractNumber: row.contractNumber,
+          poNumber: row.poNumber ?? null,
+          poItem: row.poItem ?? null,
+          soNumber: row.soNumber ?? null,
+          transactionCode: row.transactionCode,
           commodityCode: '8010-10.11102',
           relationCode: 'AT11002698',
           estateCode: 'EUK',
         },
         update: {
-          contractNumber,
-          transactionCode,
+          contractNumber: row.contractNumber,
+          poNumber: row.poNumber ?? null,
+          poItem: row.poItem ?? null,
+          soNumber: row.soNumber ?? null,
+          transactionCode: row.transactionCode,
           isClosed: false,
           isActive: true,
         },
@@ -273,6 +342,84 @@ describe('registration from a pre-registration code', () => {
 
     expect(response.body.data.notes).toEqual([
       'The planned loading date is 2026-01-02; check the truck is expected today.',
+    ])
+  })
+
+  it('matches a BEL truck by PO number and normalised item, and asks when several DOs share one PO', async () => {
+    await store(
+      truck({
+        truckCode: 'PR-BE3CCCCC',
+        kind: 'BEL',
+        registrationNumber: BEL_NUMBER,
+        lines: [
+          line({
+            documentNumber: '1001099001',
+            documentItem: '00001',
+          }),
+        ],
+      }),
+    )
+
+    const matched = await lookup('PR-BE3CCCCC')
+
+    expect(matched.status).toBe(200)
+    expect(matched.body.data.fieldNotes).toEqual({})
+
+    expect(matched.body.data.values.dos).toEqual([
+      expect.objectContaining({
+        doNumber: 'PRL-BEL-PO1',
+        poNumber: '1001099001',
+        poItem: '1',
+        transactionCode: 'BEL',
+      }),
+    ])
+
+    await store(
+      truck({
+        truckCode: 'PR-BE4DDDDD',
+        kind: 'BEL',
+        registrationNumber: BEL_NUMBER,
+        lines: [
+          line({
+            documentNumber: '1001099002',
+            documentItem: '00001',
+          }),
+        ],
+      }),
+    )
+
+    const ambiguous = await lookup('PR-BE4DDDDD')
+
+    expect(ambiguous.status).toBe(200)
+    expect(ambiguous.body.data.values.dos).toEqual([])
+
+    expect(ambiguous.body.data.fieldNotes.dos).toBe(
+      'PO 1001099002 item 00001 matches PRL-BEL-DUPA, PRL-BEL-DUPB; pick the right PO/DO.',
+    )
+
+    await store(
+      truck({
+        truckCode: 'PR-J95EEEEE',
+        kind: 'JUL',
+        lines: [
+          line({
+            documentNumber: '1001100999',
+            loadingNoteNumber: '0080000099',
+          }),
+        ],
+      }),
+    )
+
+    const julBySo = await lookup('PR-J95EEEEE')
+
+    expect(julBySo.status).toBe(200)
+
+    expect(julBySo.body.data.values.dos).toEqual([
+      expect.objectContaining({
+        doNumber: '1001100999/10',
+        transactionCode: 'JUL',
+        loadingNoteNumber: '0080000099',
+      }),
     ])
   })
 

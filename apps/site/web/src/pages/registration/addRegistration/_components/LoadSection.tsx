@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useFieldArray, useWatch } from 'react-hook-form'
 import { Button } from '@/ui/Button'
 import { Plus } from '@/ui/icons'
+import { poDoLabel } from '@/utils/registration'
 import type { RegistrationSectionProps } from '@/types/registration'
 import { emptyDo, formatKg, sumDecimal } from './defaults'
 import { DoCard } from './DoCard'
@@ -25,6 +26,7 @@ export function LoadSection({ form }: RegistrationSectionProps) {
   const selectedDos = values.filter((value) => value.doNumber?.trim())
   const total = sumDecimal(selectedDos.map((value) => value.factoryNet))
   const firstDo = values[0]?.doNumber?.trim() ?? ''
+  const firstLabel = firstDo ? poDoLabel(firstDo, values[0]?.poNumber, values[0]?.poItem) : ''
 
   const add = () => {
     setExpanded(dos.fields.length)
@@ -45,12 +47,12 @@ export function LoadSection({ form }: RegistrationSectionProps) {
       id="load"
       step={3}
       title="Load"
-      description="The DOs or contracts the truck carries. One truck can carry several DOs."
+      description="The POs (BEL) or DOs (JUL) the truck carries. One truck can carry several."
       invalid={!!form.formState.errors.dos || !!form.formState.errors.qualities}
       action={
         selectedDos.length > 0 ? (
           <span className="rounded-full bg-stone-100 px-3 py-1 text-xs font-medium text-stone-700">
-            {selectedDos.length} DO{total > 0 ? ` · mill net ${formatKg(total)} kg` : ''}
+            {selectedDos.length} PO/DO{total > 0 ? ` · mill net ${formatKg(total)} kg` : ''}
           </span>
         ) : undefined
       }
@@ -76,10 +78,10 @@ export function LoadSection({ form }: RegistrationSectionProps) {
 
         <Button type="button" variant={dos.fields.length ? 'ghost' : 'secondary'} onClick={add}>
           <Plus className="size-4" />
-          {dos.fields.length ? 'Add another DO' : 'Add DO'}
+          {dos.fields.length ? 'Add another PO / DO' : 'Add PO / DO'}
         </Button>
 
-        {firstDo && <QualityList form={form} doNumber={firstDo} />}
+        {firstDo && <QualityList form={form} doNumber={firstDo} label={firstLabel} />}
       </div>
     </Section>
   )

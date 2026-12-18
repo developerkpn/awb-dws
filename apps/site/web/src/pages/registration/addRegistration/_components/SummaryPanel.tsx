@@ -100,8 +100,8 @@ export function SummaryPanel({ form, submitted, isSaving, onSave, onCancel }: Su
       section: 'load',
       label: 'Load',
       value: doCount
-        ? `${doCount} DO${quantity > 0 ? ` · mill net ${formatKg(quantity)} kg` : ''}${loadComplete ? '' : ' · incomplete'}`
-        : 'At least 1 DO',
+        ? `${doCount} PO/DO${quantity > 0 ? ` · mill net ${formatKg(quantity)} kg` : ''}${loadComplete ? '' : ' · incomplete'}`
+        : 'At least 1 PO/DO',
       state: loadComplete ? 'done' : 'missing',
     },
     {

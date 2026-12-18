@@ -239,6 +239,8 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
       ...line,
       transactionCode: contract.transactionCode,
       transactionName: names.transactionType.get(contract.transactionCode) ?? '',
+      poNumber: contract.poNumber ?? '',
+      poItem: contract.poItem ?? '',
       commodityCode: contract.commodityCode ?? '',
       commodityName: (contract.commodityCode && names.commodity.get(contract.commodityCode)) || '',
       contractNumber: contract.contractNumber ?? '',
@@ -276,7 +278,7 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
   })
 
   if (new Set(dos.map((line) => line.transactionCode)).size > 1)
-    fail('dos', 'All DOs on one truck must have the same transaction type')
+    fail('dos', 'All PO/DO entries on one truck must have the same transaction type')
 
   const tankerType = dos.find(
     (line) => names.transactionRule.get(line.transactionCode)?.requiresTanker,
@@ -702,6 +704,7 @@ export default {
             weighingType: data.weighingType,
             dos: data.dos.map((line) => ({
               doNumber: line.doNumber,
+              poNumber: line.poNumber || null,
               transactionCode: line.transactionCode,
               loadingNoteNumber: line.loadingNoteNumber || null,
               loadingNotePlannedKg: line.loadingNotePlannedKg || null,

@@ -162,6 +162,8 @@ function doLine(
     transactionCode: contract.transactionCode,
     transactionName: names.transactionType.get(contract.transactionCode) ?? '',
     doNumber: contract.doNumber,
+    poNumber: contract.poNumber ?? '',
+    poItem: contract.poItem ?? '',
     piNumber: contract.piNumber ?? '',
     commodityCode: contract.commodityCode ?? '',
     commodityName: (contract.commodityCode && names.commodity.get(contract.commodityCode)) || '',
@@ -178,6 +180,68 @@ function doLine(
   }
 }
 
+const itemKey = (value: string | null) => value?.trim().replace(/^0+(?=\d)/, '') ?? ''
+
+function matchPreregLine(
+  line: PreregTruck['lines'][number],
+  contracts: Awaited<ReturnType<typeof masterService.preregContracts>>,
+) {
+  const byDo = contracts.find((row) => row.doNumber === line.documentNumber)
+
+  if (byDo)
+    return {
+      doNumber: byDo.doNumber,
+      multiple: [] as string[],
+    }
+
+  const byPo = contracts.filter((row) => row.poNumber === line.documentNumber)
+
+  if (byPo.length) {
+    const wanted = itemKey(line.documentItem)
+    const byItem = wanted ? byPo.filter((row) => itemKey(row.poItem) === wanted) : byPo
+    const candidates = byItem.length ? byItem : wanted ? byPo.filter((row) => !row.poItem) : byPo
+
+    if (candidates.length === 1)
+      return {
+        doNumber: candidates[0]?.doNumber ?? '',
+        multiple: [] as string[],
+      }
+
+    if (candidates.length > 1)
+      return {
+        doNumber: '',
+        multiple: candidates.map((row) => row.doNumber),
+      }
+  }
+
+  const bySo = contracts.filter((row) => row.soNumber === line.documentNumber)
+
+  if (bySo.length === 1)
+    return {
+      doNumber: bySo[0]?.doNumber ?? '',
+      multiple: [] as string[],
+    }
+
+  if (bySo.length > 1)
+    return {
+      doNumber: '',
+      multiple: bySo.map((row) => row.doNumber),
+    }
+
+  const byContract = contracts.filter((row) => row.contractNumber === line.documentNumber)
+
+  if (byContract.length === 1)
+    return {
+      doNumber: byContract[0]?.doNumber ?? '',
+      multiple: [] as string[],
+    }
+
+  return {
+    doNumber: '',
+    multiple: byContract.length > 1 ? byContract.map((row) => row.doNumber) : ([] as string[]),
+  }
+}
+
 /**
  * Turns a ready prereg truck into form values: its DOs in the order the customer entered them,
  * with the loading note from SAP. Only master rows are filled; the rest gets a note on its input.
@@ -187,14 +251,7 @@ export async function preregPrefill(truck: PreregTruck): Promise<RegistrationPre
     ...new Set(truck.lines.map((line) => line.documentNumber)),
   ])
 
-  const picks = truck.lines.map((line) => {
-    const byContract = contracts.filter((row) => row.contractNumber === line.documentNumber)
-
-    return (
-      contracts.find((row) => row.doNumber === line.documentNumber)?.doNumber ??
-      (byContract.length === 1 ? (byContract[0]?.doNumber ?? '') : '')
-    )
-  })
+  const matches = truck.lines.map((line) => matchPreregLine(line, contracts))
 
   const masters = await masterService.forRegistration({
     plateNumber: truck.plateNumber ?? '',
@@ -202,7 +259,7 @@ export async function preregPrefill(truck: PreregTruck): Promise<RegistrationPre
     transporterCode: null,
     tankerNumber: null,
     destinationCode: null,
-    doNumbers: [...new Set(picks.filter(Boolean))],
+    doNumbers: [...new Set(matches.map((match) => match.doNumber).filter(Boolean))],
   })
 
   const fieldNotes: RegistrationPrefill['fieldNotes'] = {}
@@ -221,7 +278,11 @@ export async function preregPrefill(truck: PreregTruck): Promise<RegistrationPre
       : 'Pre-registration has no driver licence; pick the driver.'
 
   const dos = truck.lines.flatMap((line, index) => {
-    const contract = masters.contracts.find((row) => row.doNumber === picks[index])
+    const match = matches[index]
+
+    const contract = match?.doNumber
+      ? masters.contracts.find((row) => row.doNumber === match.doNumber)
+      : undefined
 
     if (contract)
       return [
@@ -231,10 +292,20 @@ export async function preregPrefill(truck: PreregTruck): Promise<RegistrationPre
         }),
       ]
 
+    if (match?.multiple.length) {
+      missingDos.push(
+        line.documentItem
+          ? `PO ${line.documentNumber} item ${line.documentItem} matches ${match.multiple.join(', ')}; pick the right PO/DO.`
+          : `DO ${line.documentNumber} matches ${match.multiple.join(', ')}; pick the right PO/DO.`,
+      )
+
+      return []
+    }
+
     missingDos.push(
       line.documentItem
-        ? `PO ${line.documentNumber} item ${line.documentItem} has no open DO in the register here; add the DO by hand.`
-        : `DO ${line.documentNumber} is not open in the DO register here; add the DO by hand.`,
+        ? `PO ${line.documentNumber} item ${line.documentItem} has no open PO/DO in the register here; add the PO/DO by hand.`
+        : `DO ${line.documentNumber} is not open in the PO/DO register here; add the PO/DO by hand.`,
     )
 
     return []

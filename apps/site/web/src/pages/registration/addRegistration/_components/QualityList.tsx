@@ -8,7 +8,7 @@ import { asSentence } from '@/utils/registration'
 import type { QualityListProps } from '@/types/registration'
 
 /** WB.NET's QC tab: one set per truck, from the first DO's commodity QC list. Only the estate value is typed here. */
-export function QualityList({ form, doNumber }: QualityListProps) {
+export function QualityList({ form, doNumber, label }: QualityListProps) {
   const name = 'qualities' as const
   const list = useDoQualities(doNumber)
   const items = list.data?.doNumber === doNumber ? list.data.items : undefined
@@ -41,8 +41,9 @@ export function QualityList({ form, doNumber }: QualityListProps) {
       <div>
         <h3 className="text-sm font-semibold text-stone-900">Quality (QC)</h3>
         <p className="mt-0.5 text-xs text-stone-500">
-          One set per truck, from the QC list of the first DO ({doNumber}). Type the estate&apos;s
-          values from the driver&apos;s papers; the mill values are filled in at weigh-out.
+          One set per truck, from the QC list of the first PO/DO ({label || doNumber}). Type the
+          estate&apos;s values from the driver&apos;s papers; the mill values are filled in at
+          weigh-out.
         </p>
       </div>
 

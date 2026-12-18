@@ -44,6 +44,8 @@ export const REGISTRATION_LIST_INCLUDE = {
   dos: {
     select: {
       doNumber: true,
+      poNumber: true,
+      poItem: true,
       transactionCode: true,
       commodityCode: true,
       commodityName: true,
@@ -101,6 +103,20 @@ function baseWhere(filter: RegistrationListFilter): Prisma.RegistrationWhereInpu
               },
               {
                 referenceNumber: { contains: search },
+              },
+              {
+                dos: {
+                  some: {
+                    OR: [
+                      {
+                        doNumber: { contains: search },
+                      },
+                      {
+                        poNumber: { contains: search },
+                      },
+                    ],
+                  },
+                },
               },
             ],
           }
@@ -392,6 +408,8 @@ export default {
               transactionCode: line.transactionCode.toUpperCase(),
               transactionName: blank(line.transactionName),
               doNumber: line.doNumber,
+              poNumber: blank(line.poNumber),
+              poItem: blank(line.poItem),
               piNumber: blank(line.piNumber),
               commodityCode: blank(line.commodityCode),
               commodityName: blank(line.commodityName),

@@ -110,6 +110,7 @@ export interface LoadingNoteFieldProps extends RegistrationSectionProps {
 
 export interface QualityListProps extends RegistrationSectionProps {
   doNumber: string
+  label?: string
 }
 
 export interface SummaryPanelProps extends RegistrationSectionProps {

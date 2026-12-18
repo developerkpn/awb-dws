@@ -347,6 +347,7 @@ describe('weighbridge', () => {
 
     expect(text).toContain('WEIGHBRIDGE TICKET')
     expect(text).toContain(`Document   : ${second.body.data.weighingNumber}`)
+    expect(text).toContain('PO         : 1001020083')
     expect(text).toContain('GROSS      :     25,000 KG.')
     expect(text).toContain('Container  : TEMU1234567 SEAL-9')
 
@@ -1049,6 +1050,12 @@ describe('weighbridge', () => {
 
     expect(
       byDo.body.data.items.map((row: { queueTicketNumber: string }) => row.queueTicketNumber),
+    ).toContain(ticket(3))
+
+    const byPo = await agent.get('/api/weighbridge/queue?search=1001020083&step=SECOND')
+
+    expect(
+      byPo.body.data.items.map((row: { queueTicketNumber: string }) => row.queueTicketNumber),
     ).toContain(ticket(3))
   })
 

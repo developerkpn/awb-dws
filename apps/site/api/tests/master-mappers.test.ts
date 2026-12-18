@@ -95,6 +95,8 @@ describe('master mappers', () => {
       wbContract(
         {
           Do_No: ' sk01ii02-00600 ',
+          PO: ' 1001020083 ',
+          PO_Item: ' 1 ',
           Transaction_Code: 'bel',
           Comm_Code: '8010-10.11102',
           Relation_Code: 'at11002698',
@@ -117,6 +119,8 @@ describe('master mappers', () => {
       ),
     ).toMatchObject({
       doNumber: 'SK01II02-00600',
+      poNumber: '1001020083',
+      poItem: '1',
       transactionCode: 'BEL',
       commodityCode: '8010-10.11102',
       relationCode: 'AT11002698',

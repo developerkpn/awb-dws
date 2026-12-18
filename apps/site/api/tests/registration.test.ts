@@ -110,7 +110,7 @@ describe('gate registrations', () => {
     expect(empty.status).toBe(422)
     expect(empty.body.details.plateNumber).toEqual(['Enter the truck plate'])
     expect(empty.body.details.licenseNumber).toEqual(['Pick the driver'])
-    expect(empty.body.details.dos).toEqual(['Add at least one DO'])
+    expect(empty.body.details.dos).toEqual(['Add at least one PO/DO'])
     expect(empty.body.details.driverPhoto).toEqual(['Take a photo of the driver'])
 
     expect(empty.body.details.cardNumber).toEqual([
@@ -228,7 +228,7 @@ describe('gate registrations', () => {
       )
 
     expect(twice.status).toBe(422)
-    expect(twice.body.details.dos).toEqual(['This DO is already on the truck'])
+    expect(twice.body.details.dos).toEqual(['This PO/DO is already on the truck'])
 
     const julWithoutNote = await agent
       .post('/api/registrations')
@@ -269,7 +269,7 @@ describe('gate registrations', () => {
     expect(mixed.status).toBe(422)
 
     expect(mixed.body.details.dos).toEqual([
-      'All DOs on one truck must have the same transaction type',
+      'All PO/DO entries on one truck must have the same transaction type',
     ])
   })
 
@@ -335,9 +335,28 @@ describe('gate registrations', () => {
     expect(stored.dos[0]?.deductionPercent?.toString()).toBe('0.5')
     expect(stored.dos[1]?.loadingNoteNumber).toBe('LN-1')
 
-    // PI/SI defaults to the DO's but the operator may correct it; the DO quantity comes from SAP.
+    // PI/SI defaults to the DO's but the operator may correct it; the DO quantity and PO come from SAP.
     expect(stored.dos.map((row) => row.piNumber)).toEqual(['PI-7', 'PI-9'])
+    expect(stored.dos[0]?.poNumber).toBe('1001020083')
+    expect(stored.dos[0]?.poItem).toBe('1')
     expect(stored.dos[0]?.quantityKg?.toString()).toBe('250000')
+
+    const byPo = await agent.get('/api/registrations?search=1001020083')
+
+    expect(byPo.body.data.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: first.body.data.id,
+          dos: expect.arrayContaining([
+            expect.objectContaining({
+              doNumber: 'SK01II02-00139',
+              poNumber: '1001020083',
+              poItem: '1',
+            }),
+          ]),
+        }),
+      ]),
+    )
 
     // One QC set per truck, from the first DO's QC list and kept on that DO, as WB.NET does.
     const qcRows = stored.dos.map((row) =>

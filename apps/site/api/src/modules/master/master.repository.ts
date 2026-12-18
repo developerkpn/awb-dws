@@ -114,6 +114,24 @@ const stamp = (pulledAt: Date) => ({
   isActive: true,
 })
 
+/** Matches a typed "PO/item" against both unpadded WB.NET items ("1") and 5-digit SAP items ("00001"). */
+function poPair(search?: string) {
+  const match = search && /^([^/\s]+)\/(\d+)$/.exec(search)
+
+  if (!match?.[1] || !match[2]) return null
+
+  const trimmed = match[2].replace(/^0+(?=\d)/, '')
+
+  const items = [
+    ...new Set([match[2], trimmed, ...[2, 3, 4, 5].map((len) => trimmed.padStart(len, '0'))]),
+  ]
+
+  return {
+    poNumber: match[1].toUpperCase(),
+    poItem: { in: items },
+  }
+}
+
 export default {
   saveVehicles(rows: VehicleInput[], pulledAt: Date) {
     return upsertMaster(rows, (row) => row.plateNumber, {
@@ -376,6 +394,8 @@ export default {
         quantityKg: dec(row.quantityKg),
         tolerancePercent: dec(row.tolerancePercent),
         incoterm: row.incoterm,
+        poNumber: row.poNumber,
+        poItem: row.poItem,
         soNumber: row.soNumber,
         soItem: row.soItem,
         stoNumber: row.stoNumber,
@@ -940,9 +960,30 @@ export default {
       }
 
       case 'contract': {
+        const pair = poPair(search)
+
+        const searchWhere = search
+          ? {
+              OR: [
+                ...[
+                  'doNumber',
+                  'poNumber',
+                  'soNumber',
+                  'contractNumber',
+                  'piNumber',
+                  'relationCode',
+                  'commodityCode',
+                ].map((field) => ({
+                  [field]: { contains: search },
+                })),
+                ...(pair ? [pair] : []),
+              ],
+            }
+          : {}
+
         const where: Prisma.ContractWhereInput = {
           ...sapActive,
-          ...like(['doNumber', 'contractNumber', 'piNumber', 'relationCode', 'commodityCode']),
+          ...searchWhere,
         }
 
         // Open DOs first, newest first, so a lookup shows the ones that can still be registered.
@@ -1281,7 +1322,7 @@ export default {
       take: 10,
     })
   },
-  /** Open DOs whose DO or contract number is one of a prereg truck's DO or PO numbers. */
+  /** Open DOs whose DO, PO, SO or contract number is one of a prereg truck's DO or PO numbers. */
   preregContracts(numbers: string[]) {
     if (!numbers.length) return Promise.resolve([])
 
@@ -1294,6 +1335,12 @@ export default {
             doNumber: { in: numbers },
           },
           {
+            poNumber: { in: numbers },
+          },
+          {
+            soNumber: { in: numbers },
+          },
+          {
             contractNumber: { in: numbers },
           },
         ],
@@ -1301,6 +1348,9 @@ export default {
       orderBy: { doNumber: 'asc' },
       select: {
         doNumber: true,
+        poNumber: true,
+        poItem: true,
+        soNumber: true,
         contractNumber: true,
       },
       take: 50,

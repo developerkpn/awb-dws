@@ -1,4 +1,5 @@
 import { SkeletonCell } from '@awb/ui'
+import { poLabel } from '@/utils/registration'
 import type { MasterColumns } from '@/types/master'
 
 const text = (value: string | null | undefined) => value || '—'
@@ -159,6 +160,12 @@ export const MASTER_COLUMNS: MasterColumns = {
       header: 'DO',
       skeleton: cell,
       render: (row) => <span className="font-semibold">{row.doNumber}</span>,
+    },
+    {
+      key: 'po',
+      header: 'PO',
+      skeleton: cell,
+      render: (row) => text(poLabel(row.poNumber, row.poItem)),
     },
     {
       key: 'type',

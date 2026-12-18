@@ -29,6 +29,8 @@ export const WEIGHING_QUEUE_INCLUDE = {
   dos: {
     select: {
       doNumber: true,
+      poNumber: true,
+      poItem: true,
       transactionCode: true,
       commodityCode: true,
       commodityName: true,
@@ -181,7 +183,14 @@ export default {
               {
                 dos: {
                   some: {
-                    doNumber: { contains: search },
+                    OR: [
+                      {
+                        doNumber: { contains: search },
+                      },
+                      {
+                        poNumber: { contains: search },
+                      },
+                    ],
                   },
                 },
               },

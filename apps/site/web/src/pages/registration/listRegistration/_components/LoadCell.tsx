@@ -1,3 +1,4 @@
+import { poDoLabel } from '@/utils/registration'
 import type { RegistrationCellProps } from '@/types/registration'
 
 const kg = (value: string) =>
@@ -21,8 +22,10 @@ export function LoadCell({ row }: RegistrationCellProps) {
         </span>
       </p>
       <p className="mt-0.5 line-clamp-1 text-xs text-stone-500">
-        {[first.doNumber, first.relationName].filter(Boolean).join(' · ')}
-        {rest.length > 0 && ` · +${rest.length} DO`}
+        {[poDoLabel(first.doNumber, first.poNumber, first.poItem), first.relationName]
+          .filter(Boolean)
+          .join(' · ')}
+        {rest.length > 0 && ` · +${rest.length} PO/DO`}
       </p>
       {row.otherPartyNet && (
         <p className="mt-0.5 text-xs text-stone-500">Ticket net {kg(row.otherPartyNet)} kg</p>
