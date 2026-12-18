@@ -77,9 +77,17 @@ export const queueTicketModes = ['off', 'optional', 'required'] as const
 export const queueTicketMode = z.enum(queueTicketModes)
 export type QueueTicketMode = z.infer<typeof queueTicketMode>
 
+/** Internal plant rule of a transaction type (loading note and tanker requirements). */
+export interface TransactionTypeRule {
+  code: string
+  requiresLoadingNote: boolean
+  requiresTanker: boolean
+}
+
 /** Plant settings the registration form follows. */
 export interface RegistrationSettings {
   queueTicket: QueueTicketMode
+  transactionTypes: TransactionTypeRule[]
 }
 
 const text = (max: number) => z.string().trim().max(max).default('')

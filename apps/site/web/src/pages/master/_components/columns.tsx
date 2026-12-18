@@ -3,7 +3,6 @@ import { poLabel } from '@/utils/registration'
 import type { MasterColumns } from '@/types/master'
 
 const text = (value: string | null | undefined) => value || '—'
-const yesNo = (value: boolean) => (value ? 'Yes' : '—')
 const kg = (value: string | null) => (value ? `${Number(value).toLocaleString('en-US')} kg` : '—')
 const cell = <SkeletonCell width="70%" />
 
@@ -134,26 +133,6 @@ export const MASTER_COLUMNS: MasterColumns = {
       render: (row) => kg(row.capacityKg),
     },
   ],
-  destination: [
-    {
-      key: 'code',
-      header: 'Code',
-      skeleton: cell,
-      render: (row) => <span className="font-semibold">{row.code}</span>,
-    },
-    {
-      key: 'name',
-      header: 'Name',
-      skeleton: cell,
-      render: (row) => text(row.name),
-    },
-    {
-      key: 'storage',
-      header: 'Storage location',
-      skeleton: cell,
-      render: (row) => text(row.storageLocation),
-    },
-  ],
   contract: [
     {
       key: 'do',
@@ -209,50 +188,6 @@ export const MASTER_COLUMNS: MasterColumns = {
       header: 'Status',
       skeleton: cell,
       render: (row) => (row.isClosed ? 'Closed' : 'Open'),
-    },
-  ],
-  transactionType: [
-    {
-      key: 'code',
-      header: 'Code',
-      skeleton: cell,
-      render: (row) => <span className="font-semibold">{row.code}</span>,
-    },
-    {
-      key: 'name',
-      header: 'Name',
-      skeleton: cell,
-      render: (row) => row.name,
-    },
-    {
-      key: 'direction',
-      header: 'In/Out',
-      skeleton: cell,
-      render: (row) => (row.direction === 'I' ? 'In' : row.direction === 'O' ? 'Out' : '—'),
-    },
-    {
-      key: 'return',
-      header: 'Return',
-      skeleton: cell,
-      render: (row) => yesNo(row.isReturn),
-    },
-    {
-      key: 'vessel',
-      header: 'Vessel',
-      skeleton: cell,
-      render: (row) => yesNo(row.isVessel),
-    },
-    {
-      key: 'note',
-      header: 'Loading note required',
-      skeleton: cell,
-      render: (row) => yesNo(row.requiresLoadingNote),
-    },
-    {
-      key: 'tanker',
-      header: 'Tanker required',
-      skeleton: cell,
-      render: (row) => yesNo(row.requiresTanker),
     },
   ],
   commodity: [

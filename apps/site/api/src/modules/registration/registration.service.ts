@@ -129,7 +129,6 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
         licenseNumber: data.licenseNumber || null,
         transporterCode: data.transporterCode || null,
         tankerNumber: data.tankerNumber || null,
-        destinationCode: DESTINATION_CODE,
         doNumbers,
       }),
       masterService.qualityLists(firstDo ? [firstDo] : []),
@@ -302,7 +301,7 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
     driverName: masters.driver?.name ?? data.driverName,
     transporterName: masters.transporter?.name ?? data.transporterName,
     destinationCode: DESTINATION_CODE,
-    destinationName: masters.destination?.name ?? null,
+    destinationName: null,
     dos: checked,
   }
 }
@@ -586,8 +585,11 @@ export default {
       heldBy: await repository.holderOfCard(cardNumber),
     }
   },
-  settings(): RegistrationSettings {
-    return { queueTicket: env.REGISTRATION_QUEUE_TICKET }
+  async settings(): Promise<RegistrationSettings> {
+    return {
+      queueTicket: env.REGISTRATION_QUEUE_TICKET,
+      transactionTypes: await masterService.transactionRules(),
+    }
   },
   /** The QC list of the DO's commodity with its SAP spec; a truck takes the list of its first DO. */
   async qualities(doNumber: string): Promise<DoQualityList> {

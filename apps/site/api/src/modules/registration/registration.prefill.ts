@@ -72,7 +72,6 @@ export async function upstreamPrefill(ticket: UpstreamTicket): Promise<Registrat
       licenseNumber: null,
       transporterCode: ticket.transporterCode || null,
       tankerNumber: null,
-      destinationCode: null,
       doNumbers: doNumber ? [doNumber] : [],
     }),
     masterService.qualityLists(doNumber ? [doNumber] : []),
@@ -258,7 +257,6 @@ export async function preregPrefill(truck: PreregTruck): Promise<RegistrationPre
     licenseNumber: truck.driverLicenseNumber,
     transporterCode: null,
     tankerNumber: null,
-    destinationCode: null,
     doNumbers: [...new Set(matches.map((match) => match.doNumber).filter(Boolean))],
   })
 

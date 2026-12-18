@@ -11,7 +11,13 @@ import {
 import { env } from '../../config/env'
 import type { Prisma } from '../../generated/prisma/client'
 import { sapCollectAll } from '../../lib/sap'
-import type { ListedMasters, MasterInputByKind, MasterListFilter, SapRow } from '../../types/master'
+import type {
+  ListedMasters,
+  MasterInputByKind,
+  MasterListFilter,
+  SapRow,
+  TransactionTypeInput,
+} from '../../types/master'
 import { plate, sapLocation, sapRelation, sapVehicle } from './master.mappers'
 import repository from './master.repository'
 
@@ -101,13 +107,6 @@ function present(
         capacityKg: decimal(row.capacityKg),
         pulledAt: iso(row.pulledAt),
       }))
-    case 'destination':
-      return listed.rows.map((row): MasterRowByKind['destination'] => ({
-        code: row.code,
-        name: row.name,
-        storageLocation: row.storageLocation,
-        pulledAt: iso(row.pulledAt),
-      }))
     case 'contract':
       return listed.rows.map((row): ContractMaster => ({
         doNumber: row.doNumber,
@@ -135,17 +134,6 @@ function present(
           sapCode: spec.sapCode,
           value: spec.value,
         })),
-        pulledAt: iso(row.pulledAt),
-      }))
-    case 'transactionType':
-      return listed.rows.map((row): MasterRowByKind['transactionType'] => ({
-        code: row.code,
-        name: row.name,
-        direction: row.direction === 'I' || row.direction === 'O' ? row.direction : null,
-        isReturn: row.isReturn,
-        isVessel: row.isVessel,
-        requiresLoadingNote: row.requiresLoadingNote,
-        requiresTanker: row.requiresTanker,
         pulledAt: iso(row.pulledAt),
       }))
     case 'commodity':
@@ -339,6 +327,13 @@ export default {
 
   preregContracts: (numbers: string[]) => repository.preregContracts(numbers),
 
+  transactionRules: () => repository.transactionRules(),
+
+  /** Writes internal WB.NET transaction types into mst_transaction_type (not exposed in Data Master). */
+  backfillTransactionTypes(rows: TransactionTypeInput[], at = new Date()) {
+    return repository.saveTransactionTypes(rows, at)
+  },
+
   /** Writes WB.NET backfill rows as SAP rows and stamps the backfill time for the kind. */
   async backfill<K extends MasterKind>(kind: K, rows: MasterInputByKind[K][], at = new Date()) {
     const save: {
@@ -348,9 +343,7 @@ export default {
       driver: repository.saveDrivers,
       transporter: repository.saveTransporters,
       tanker: repository.saveTankers,
-      destination: repository.saveDestinations,
       contract: repository.saveContracts,
-      transactionType: repository.saveTransactionTypes,
       commodity: repository.saveCommodities,
       relation: repository.saveRelations,
       estate: repository.saveEstates,

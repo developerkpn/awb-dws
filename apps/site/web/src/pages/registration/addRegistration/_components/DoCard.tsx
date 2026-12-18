@@ -31,7 +31,7 @@ export function DoCard({ form, index, expanded, onExpand, onCollapse, onRemove }
   const doNumber = value?.doNumber ?? ''
   const code = value?.transactionCode?.toUpperCase() ?? ''
   const types = useTransactionTypes()
-  const needsNote = transactionRule(types.data?.items, code).requiresLoadingNote
+  const needsNote = transactionRule(types, code).requiresLoadingNote
 
   const contract = useMasterList(
     'contract',

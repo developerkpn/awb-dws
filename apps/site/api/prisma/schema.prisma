@@ -462,21 +462,6 @@ model Tanker {
   @@map("mst_tanker")
 }
 
-model Destination {
-  id              String    @id @default(uuid(7))
-  code            String    @db.NVarChar(20)
-  name            String?   @db.NVarChar(100)
-  storageLocation String?   @map("storage_location") @db.NVarChar(20)
-  source          String    @default("SAP") @db.NVarChar(10)
-  pulledAt        DateTime? @map("pulled_at")
-  isActive        Boolean   @default(true) @map("is_active")
-  createdAt       DateTime  @default(now()) @map("created_at")
-  updatedAt       DateTime  @updatedAt @map("updated_at")
-
-  @@unique([code, source], map: "mst_destination_code_source_key")
-  @@map("mst_destination")
-}
-
 // The DO register (WB.NET wb_contract). Names come from the commodity, relation, estate and transaction type masters.
 model Contract {
   id               String    @id @default(uuid(7))

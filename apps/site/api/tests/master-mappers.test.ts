@@ -6,7 +6,6 @@ import {
   sapVehicle,
   wbCommodity,
   wbContract,
-  wbDestination,
   wbDriver,
   wbQualityItem,
   wbTransactionType,
@@ -90,7 +89,7 @@ describe('master mappers', () => {
     })
   })
 
-  it('maps WB.NET DOs with their specs, destinations and QC items', () => {
+  it('maps WB.NET DOs with their specs and QC items', () => {
     expect(
       wbContract(
         {
@@ -134,12 +133,6 @@ describe('master mappers', () => {
           value: '5.000',
         },
       ],
-    })
-
-    expect(wbDestination({ Source_Code: 'ref' })).toEqual({
-      code: 'REF',
-      name: undefined,
-      storageLocation: undefined,
     })
 
     expect(

@@ -61,12 +61,6 @@ export interface TankerInput {
   toleranceKg?: string | null
 }
 
-export interface DestinationInput {
-  code: string
-  name?: string | null
-  storageLocation?: string | null
-}
-
 export interface ContractInput {
   doNumber: string
   doDate?: Date | null
@@ -136,9 +130,7 @@ export interface MasterInputByKind {
   driver: DriverInput
   transporter: TransporterInput
   tanker: TankerInput
-  destination: DestinationInput
   contract: ContractInput
-  transactionType: TransactionTypeInput
   commodity: CommodityInput
   relation: RelationInput
   estate: EstateInput

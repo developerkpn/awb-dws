@@ -4,7 +4,6 @@ import { Prisma } from '../../generated/prisma/client'
 import type {
   CommodityInput,
   ContractInput,
-  DestinationInput,
   DriverInput,
   EstateInput,
   MasterListFilter,
@@ -325,52 +324,6 @@ export default {
         prisma.tanker.updateMany({
           where: {
             number: { in: keys },
-            source: SAP,
-          },
-          data: stamp(pulledAt),
-        }),
-    })
-  },
-
-  saveDestinations(rows: DestinationInput[], pulledAt: Date) {
-    return upsertMaster(rows, (row) => row.code, {
-      keyField: 'code',
-      data: (row) => ({
-        code: row.code,
-        name: row.name,
-        storageLocation: row.storageLocation,
-      }),
-      existing: (keys) =>
-        prisma.destination.findMany({
-          where: {
-            code: { in: keys },
-            source: SAP,
-          },
-        }),
-      createMany: (data) =>
-        prisma.destination.createMany({
-          data: data.map((row) => ({
-            ...row,
-            ...stamp(pulledAt),
-          })),
-        }),
-      update: (code, data) =>
-        prisma.destination.update({
-          where: {
-            code_source: {
-              code,
-              source: SAP,
-            },
-          },
-          data: {
-            ...data,
-            ...stamp(pulledAt),
-          },
-        }),
-      touch: (keys) =>
-        prisma.destination.updateMany({
-          where: {
-            code: { in: keys },
             source: SAP,
           },
           data: stamp(pulledAt),
@@ -792,12 +745,8 @@ export default {
         return prisma.transporter.count({ where })
       case 'tanker':
         return prisma.tanker.count({ where })
-      case 'destination':
-        return prisma.destination.count({ where })
       case 'contract':
         return prisma.contract.count({ where })
-      case 'transactionType':
-        return prisma.transactionType.count({ where })
       case 'commodity':
         return prisma.commodity.count({ where })
       case 'relation':
@@ -942,23 +891,6 @@ export default {
         } as const
       }
 
-      case 'destination': {
-        const where: Prisma.DestinationWhereInput = {
-          ...sapActive,
-          ...like(['code', 'name']),
-        }
-
-        return {
-          kind,
-          rows: await prisma.destination.findMany({
-            where,
-            orderBy: [{ code: 'asc' }, { id: 'asc' }],
-            ...page,
-          }),
-          total: await prisma.destination.count({ where }),
-        } as const
-      }
-
       case 'contract': {
         const pair = poPair(search)
 
@@ -1000,23 +932,6 @@ export default {
             ...page,
           }),
           total: await prisma.contract.count({ where }),
-        } as const
-      }
-
-      case 'transactionType': {
-        const where: Prisma.TransactionTypeWhereInput = {
-          ...sapActive,
-          ...like(['code', 'name']),
-        }
-
-        return {
-          kind,
-          rows: await prisma.transactionType.findMany({
-            where,
-            orderBy: [{ code: 'asc' }, { id: 'asc' }],
-            ...page,
-          }),
-          total: await prisma.transactionType.count({ where }),
         } as const
       }
 
@@ -1235,15 +1150,26 @@ export default {
       },
     })
   },
+  /** Internal loading-note and tanker rules of each active transaction type for the registration form. */
+  transactionRules() {
+    return prisma.transactionType.findMany({
+      where: sapActive,
+      orderBy: [{ code: 'asc' }],
+      select: {
+        code: true,
+        requiresLoadingNote: true,
+        requiresTanker: true,
+      },
+    })
+  },
   async forRegistration(refs: {
     plateNumber: string
     licenseNumber: string | null
     transporterCode: string | null
     tankerNumber: string | null
-    destinationCode: string | null
     doNumbers: string[]
   }) {
-    const [vehicle, driver, transporter, tanker, destination, contracts] = await Promise.all([
+    const [vehicle, driver, transporter, tanker, contracts] = await Promise.all([
       prisma.vehicle.findFirst({
         where: {
           ...sapActive,
@@ -1274,14 +1200,6 @@ export default {
             },
           })
         : null,
-      refs.destinationCode
-        ? prisma.destination.findFirst({
-            where: {
-              ...sapActive,
-              code: refs.destinationCode,
-            },
-          })
-        : null,
       prisma.contract.findMany({
         where: {
           ...sapActive,
@@ -1295,7 +1213,6 @@ export default {
       driver,
       transporter,
       tanker,
-      destination,
       contracts,
     }
   },

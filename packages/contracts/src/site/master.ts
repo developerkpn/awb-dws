@@ -6,9 +6,7 @@ export const masterKinds = [
   'driver',
   'transporter',
   'tanker',
-  'destination',
   'contract',
-  'transactionType',
   'commodity',
   'relation',
   'estate',
@@ -75,24 +73,6 @@ export interface TankerMaster {
   number: string
   truckNumber: string | null
   capacityKg: string | null
-  pulledAt: string | null
-}
-
-export interface DestinationMaster {
-  code: string
-  name: string | null
-  storageLocation: string | null
-  pulledAt: string | null
-}
-
-export interface TransactionTypeMaster {
-  code: string
-  name: string
-  direction: 'I' | 'O' | null
-  isReturn: boolean
-  isVessel: boolean
-  requiresLoadingNote: boolean
-  requiresTanker: boolean
   pulledAt: string | null
 }
 
@@ -166,9 +146,7 @@ export interface MasterRowByKind {
   driver: DriverMaster
   transporter: TransporterMaster
   tanker: TankerMaster
-  destination: DestinationMaster
   contract: ContractMaster
-  transactionType: TransactionTypeMaster
   commodity: CommodityMaster
   relation: RelationMaster
   estate: EstateMaster

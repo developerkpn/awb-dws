@@ -844,6 +844,18 @@ describe('gate registrations', () => {
 
       expect((await agent.get('/api/registrations/settings')).body.data).toEqual({
         queueTicket: 'required',
+        transactionTypes: expect.arrayContaining([
+          {
+            code: 'BEL',
+            requiresLoadingNote: false,
+            requiresTanker: false,
+          },
+          {
+            code: 'JUL',
+            requiresLoadingNote: false,
+            requiresTanker: false,
+          },
+        ]),
       })
 
       const missing = await save('')

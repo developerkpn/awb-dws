@@ -186,8 +186,7 @@ async function seedFlowConfigsAndMasters() {
     at,
   )
 
-  await masterService.backfill(
-    'transactionType',
+  await masterService.backfillTransactionTypes(
     [
       {
         code: 'BEL',

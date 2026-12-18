@@ -98,20 +98,7 @@ export async function seedSapMasters() {
     at,
   )
 
-  await masterService.backfill(
-    'destination',
-    [
-      {
-        code: 'REF',
-        name: 'REFINERY',
-      },
-      { code: 'KCP' },
-    ],
-    at,
-  )
-
-  await masterService.backfill(
-    'transactionType',
+  await masterService.backfillTransactionTypes(
     [
       {
         code: 'BEL',

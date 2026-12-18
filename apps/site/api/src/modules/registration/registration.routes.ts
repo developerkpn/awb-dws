@@ -23,8 +23,8 @@ router.get('/cards/:cardNumber', async (req, res) => {
   res.json(success(await service.cardStatus(registrationCardNumber.parse(req.params.cardNumber))))
 })
 
-router.get('/settings', (_req, res) => {
-  res.json(success(service.settings()))
+router.get('/settings', async (_req, res) => {
+  res.json(success(await service.settings()))
 })
 
 router.get('/lookup', async (req, res) => {

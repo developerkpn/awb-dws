@@ -2,7 +2,6 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import type {
   DoQualityList,
   LoadingNoteList,
-  MasterListResult,
   RegistrationCardStatus,
   RegistrationCheckedOut,
   RegistrationCreateData,
@@ -14,7 +13,6 @@ import type {
 import { queryClient } from '@/lib/queryClient'
 import { ApiError, fetchApi } from '@/utils/api'
 import type { RegistrationListParams } from '@/types/registration'
-import { masterKeys, useMasterList } from './master'
 
 export const registrationKeys = {
   all: ['registration'] as const,
@@ -148,15 +146,10 @@ export function serverFieldErrors(error: unknown) {
   return error instanceof ApiError ? (error.details ?? {}) : {}
 }
 
-// Transaction types are a short list, so the form keeps all of them in one query.
-const TRANSACTION_TYPES = { limit: 100 }
-
-/** The transaction types with the loading-note and tanker rules the form applies. */
+/** Internal transaction-type rules from plant settings (loading note and tanker requirements). */
 export function useTransactionTypes() {
-  return useMasterList('transactionType', TRANSACTION_TYPES)
+  return useRegistrationSettings().data?.transactionTypes
 }
 
 export const cachedTransactionTypes = () =>
-  queryClient.getQueryData<MasterListResult<'transactionType'>>(
-    masterKeys.list('transactionType', TRANSACTION_TYPES),
-  )?.items
+  queryClient.getQueryData<RegistrationSettings>(registrationKeys.settings)?.transactionTypes

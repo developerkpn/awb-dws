@@ -1,4 +1,4 @@
-import type { LoadingNoteList, LoadingNoteOption, TransactionTypeMaster } from '@awb/contracts'
+import type { LoadingNoteList, LoadingNoteOption, TransactionTypeRule } from '@awb/contracts'
 
 const kg = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 3 })
 
@@ -46,7 +46,7 @@ export function poDoLabel(doNumber: string, poNumber?: string | null, poItem?: s
 }
 
 /** What a DO's transaction type asks for; a sale (JUL) always carries a loading note. */
-export function transactionRule(types: TransactionTypeMaster[] | undefined, code?: string) {
+export function transactionRule(types: TransactionTypeRule[] | undefined, code?: string) {
   const upper = code?.toUpperCase() ?? ''
   const row = types?.find((type) => type.code === upper)
 

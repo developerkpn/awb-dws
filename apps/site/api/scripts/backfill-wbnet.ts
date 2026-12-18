@@ -7,7 +7,6 @@ import { parseSqlServerUrl } from '../src/lib/sqlserver-url'
 import {
   wbCommodity,
   wbContract,
-  wbDestination,
   wbDriver,
   wbEstate,
   wbQualityItem,
@@ -34,7 +33,7 @@ const only = process.argv
   .split(',')
   .filter(Boolean)
 
-const wanted = (kind: MasterKind) => !only || only.includes(kind)
+const wanted = (kind: string) => !only || only.includes(kind)
 
 // Every query is filtered to one company + location and skips soft-deleted rows. wb_location is never read.
 const notDeleted = (alias = '') => `ISNULL(${alias}Deleted, 'N') <> 'Y'`
@@ -49,8 +48,6 @@ const QUERIES = {
   estate: `SELECT Estate_Code, Estate_Name, City, SAP_Code FROM wb_estate WHERE ${scope()} AND ${notDeleted()}`,
   transporter: `SELECT Transporter_Code, Transporter_Name, Address, Phone, SAP_Code, Black_List FROM wb_transporter WHERE ${scope()} AND ${notDeleted()}`,
   qualityItem: `SELECT Yield_Code, Yield_Name, SAP_Code FROM wb_yield WHERE ${scope()} AND ${notDeleted()}`,
-  destination: `SELECT Source_Code, Description, Storage_Loc FROM wb_source WHERE ${scope()} AND ${notDeleted()}`,
-  destinationMapping: `SELECT source_code AS Source_Code FROM wb_source_mapping WHERE coy = @coy AND location_code = @loc`,
   tanker: `SELECT Tanker_No, Truck_Number, Capacity, Check_Tanker, CheckTankerTol, CheckTankerKG FROM wb_tanker WHERE ${scope()} AND ${notDeleted()}`,
   vehicle: `SELECT t.Truck_Number, t.Transporter_Code, tr.Transporter_Name, t.Tanker_No, t.Min_Tare, t.Max_Tare, t.Black_List
     FROM wb_truck t
@@ -107,24 +104,28 @@ async function main() {
     ).recordset
 
   const at = new Date()
-  const counts: Partial<Record<MasterKind, number>> = {}
+  const counts: Partial<Record<MasterKind | 'transactionType', number>> = {}
 
   try {
+    if (wanted('transactionType')) {
+      const started = Date.now()
+
+      counts.transactionType = await masterService.backfillTransactionTypes(
+        mapAll(await read(QUERIES.transactionType), wbTransactionType),
+        at,
+      )
+
+      console.log(
+        `${'transactionType'.padEnd(16)} ${String(counts.transactionType).padStart(6)} rows  (${Date.now() - started} ms)`,
+      )
+    }
+
     for (const kind of masterKinds) {
       if (!wanted(kind)) continue
 
       const started = Date.now()
 
       switch (kind) {
-        case 'transactionType':
-          counts[kind] = await masterService.backfill(
-            kind,
-            mapAll(await read(QUERIES.transactionType), wbTransactionType),
-            at,
-          )
-
-          break
-
         case 'commodity': {
           const details = byKey(await read(QUERIES.commodityDetail), 'Comm_Code')
 
@@ -168,18 +169,6 @@ async function main() {
           )
 
           break
-
-        case 'destination': {
-          const named = mapAll(await read(QUERIES.destination), wbDestination)
-          const known = new Set(named.map((row) => row.code))
-
-          const mapped = mapAll(await read(QUERIES.destinationMapping), wbDestination).filter(
-            (row) => !known.has(row.code),
-          )
-
-          counts[kind] = await masterService.backfill(kind, [...named, ...mapped], at)
-          break
-        }
 
         case 'tanker':
           counts[kind] = await masterService.backfill(

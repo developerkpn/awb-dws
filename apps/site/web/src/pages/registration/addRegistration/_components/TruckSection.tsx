@@ -44,7 +44,7 @@ export function TruckSection({ form }: RegistrationSectionProps) {
 
   const tankerType = dos
     .map((line) => line.transactionCode?.toUpperCase())
-    .find((code) => code && transactionRule(types.data?.items, code).requiresTanker)
+    .find((code) => code && transactionRule(types, code).requiresTanker)
 
   const setTransporter = (code: string | null, name: string | null) => {
     setValue('transporterCode', code ?? '', pick)

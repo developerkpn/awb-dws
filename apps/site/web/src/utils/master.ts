@@ -1,12 +1,10 @@
 import type { MasterKind, MasterPullStatus } from '@awb/contracts'
 import {
-  ArrowLeftRight,
   Building,
   FileText,
   Flask,
   Handshake,
   IdCard,
-  MapPin,
   Package,
   Tanker,
   Trees,
@@ -48,16 +46,6 @@ export const MASTER_INFO: Record<MasterKind, MasterKindInfo> = {
     label: 'Tankers',
     description: 'Tanker numbers and capacity.',
     icon: Tanker,
-  },
-  destination: {
-    label: 'Destinations',
-    description: 'Where trucks unload or load in the plant.',
-    icon: MapPin,
-  },
-  transactionType: {
-    label: 'Transaction types',
-    description: 'BEL, JUL, LSM… and their rules.',
-    icon: ArrowLeftRight,
   },
   commodity: {
     label: 'Commodities',

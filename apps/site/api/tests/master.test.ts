@@ -60,7 +60,7 @@ describe('plant master data', () => {
     const res = await operator.get('/api/masters')
 
     expect(res.status).toBe(200)
-    expect(res.body.data).toHaveLength(11)
+    expect(res.body.data).toHaveLength(9)
 
     const byKind = Object.fromEntries(res.body.data.map((row: { kind: string }) => [row.kind, row]))
 
@@ -101,11 +101,13 @@ describe('plant master data', () => {
 
     expect(prereg.body.data.total).toBe(0)
 
-    const paged = await operator.get('/api/masters/destination?limit=1&page=2')
+    const paged = await operator.get('/api/masters/vehicle?limit=1&page=2')
 
     expect(paged.body.data.total).toBeGreaterThanOrEqual(2)
     expect(paged.body.data.items).toHaveLength(1)
 
+    expect((await operator.get('/api/masters/destination')).status).toBe(404)
+    expect((await operator.get('/api/masters/transactionType')).status).toBe(404)
     expect((await operator.get('/api/masters/unknown')).status).toBe(404)
   })
 
@@ -165,7 +167,7 @@ describe('plant master data', () => {
       ).map((row) => [row.kind, row]),
     )
 
-    expect(byKind.size).toBe(11)
+    expect(byKind.size).toBe(9)
     expect(byKind.get('vehicle')).toMatchObject({ lastPullStatus: 'SUCCESS' })
     expect(byKind.get('relation')).toMatchObject({ lastPullStatus: 'SUCCESS' })
     expect(byKind.get('contract')).toMatchObject({ sapAvailable: false })

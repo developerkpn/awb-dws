@@ -1,7 +1,6 @@
 import type {
   CommodityInput,
   ContractInput,
-  DestinationInput,
   DriverInput,
   EstateInput,
   QualityItemInput,
@@ -130,19 +129,6 @@ export function wbTanker(row: SapRow): TankerInput | null {
     checkMode: code(row.Check_Tanker),
     tolerancePercent: decimal(row.CheckTankerTol),
     toleranceKg: decimal(row.CheckTankerKG),
-  }
-}
-
-/** wb_source rows carry a name; wb_source_mapping rows only the code. */
-export function wbDestination(row: SapRow): DestinationInput | null {
-  const destinationCode = code(row.Source_Code)
-
-  if (!destinationCode) return null
-
-  return {
-    code: destinationCode,
-    name: 'Description' in row ? text(row.Description) : undefined,
-    storageLocation: 'Storage_Loc' in row ? text(row.Storage_Loc) : undefined,
   }
 }
 
