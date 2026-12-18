@@ -9,6 +9,7 @@ import { usePagination } from '@/hooks/usePagination'
 import { useSorting } from '@/hooks/useSorting'
 import { PERMISSION } from '@/constant/PERMISSION'
 import { hasPermission } from '@/utils/permission'
+import { canReview } from '@/utils/role'
 import { getErrorMessage } from '@/utils/errorHandler'
 import { tableLayout } from '@/ui/loadingLayouts'
 import { Table, type TableColumn } from '@/ui/Table'
@@ -85,9 +86,7 @@ export default function ListDriverRequest() {
   const [viewing, setViewing] = useState<string | null>(null)
   const [action, setAction] = useState<DriverRequestReviewAction | null>(null)
 
-  const reviewer =
-    user?.role === 'ADMIN' ||
-    (user?.role === 'LOGISTIC' && hasPermission(user, PERMISSION.PREREG.APPROVE))
+  const reviewer = canReview(user)
 
   const canCreate = hasPermission(user, PERMISSION.PREREG.CREATE)
   const kind = searchParams.get('kind') === 'vehicle' ? 'VEHICLE' : 'DRIVER'

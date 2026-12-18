@@ -1,76 +1,77 @@
 import type { JulLineBadgeMap, JulRequestBadgeMap } from '@/types/jul'
+import { STATUS_TONE } from '@/utils/status'
 
 export const JUL_REQUEST_BADGE: JulRequestBadgeMap = {
   DRAFT: {
     label: 'Draft',
-    variant: 'default',
+    variant: STATUS_TONE.idle,
   },
   SUBMITTED: {
     label: 'Waiting for approval',
-    variant: 'info',
+    variant: STATUS_TONE.waiting,
   },
   PROCESSING: {
     label: 'Creating loading notes',
-    variant: 'info',
+    variant: STATUS_TONE.waiting,
   },
   COMPLETED: {
     label: 'Ready',
-    variant: 'active',
+    variant: STATUS_TONE.done,
   },
   PARTIAL: {
     label: 'Partly ready',
-    variant: 'warning',
+    variant: STATUS_TONE.waiting,
   },
   CANCELLED: {
     label: 'Cancelled',
-    variant: 'inactive',
+    variant: STATUS_TONE.stopped,
   },
   EXPIRED: {
     label: 'Expired',
-    variant: 'inactive',
+    variant: STATUS_TONE.stopped,
   },
 }
 
 export const JUL_LINE_BADGE: JulLineBadgeMap = {
   DRAFT: {
     label: 'Draft',
-    variant: 'default',
+    variant: STATUS_TONE.idle,
   },
   SUBMITTED: {
     label: 'Waiting for approval',
-    variant: 'info',
+    variant: STATUS_TONE.waiting,
   },
   APPROVED: {
     label: 'Approved',
-    variant: 'info',
+    variant: STATUS_TONE.waiting,
   },
   SAP_PENDING: {
     label: 'Creating loading note',
-    variant: 'info',
+    variant: STATUS_TONE.waiting,
   },
   SAP_UNKNOWN: {
     label: 'Checking SAP',
-    variant: 'warning',
+    variant: STATUS_TONE.waiting,
   },
   SAP_RETRY: {
     label: 'SAP retry needed',
-    variant: 'warning',
+    variant: STATUS_TONE.waiting,
   },
   SAP_FAILED: {
     label: 'SAP failed',
-    variant: 'danger',
+    variant: STATUS_TONE.stopped,
   },
   COMPLETED: {
     label: 'Loading note ready',
-    variant: 'active',
+    variant: STATUS_TONE.done,
   },
   CANCELLED: {
     label: 'Cancelled',
-    variant: 'inactive',
+    variant: STATUS_TONE.stopped,
   },
   EXPIRED: {
     label: 'Expired',
-    variant: 'inactive',
+    variant: STATUS_TONE.stopped,
   },
 }
 

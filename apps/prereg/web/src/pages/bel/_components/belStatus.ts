@@ -1,32 +1,33 @@
 import type { BelStatusBadgeMap } from '@/types/bel'
+import { STATUS_TONE } from '@/utils/status'
 
 export const BEL_STATUS_BADGE: BelStatusBadgeMap = {
   DRAFT: {
     label: 'Draft',
-    variant: 'default',
+    variant: STATUS_TONE.idle,
   },
   SUBMITTED: {
-    label: 'Submitted',
-    variant: 'info',
+    label: 'Waiting for approval',
+    variant: STATUS_TONE.waiting,
   },
   APPROVED: {
     label: 'Approved',
-    variant: 'active',
+    variant: STATUS_TONE.done,
   },
   REJECTED: {
     label: 'Rejected',
-    variant: 'danger',
+    variant: STATUS_TONE.stopped,
   },
   PARTIAL: {
-    label: 'Partial',
-    variant: 'warning',
+    label: 'Partly approved',
+    variant: STATUS_TONE.waiting,
   },
   CANCELLED: {
     label: 'Cancelled',
-    variant: 'inactive',
+    variant: STATUS_TONE.stopped,
   },
   EXPIRED: {
     label: 'Expired',
-    variant: 'inactive',
+    variant: STATUS_TONE.stopped,
   },
 }

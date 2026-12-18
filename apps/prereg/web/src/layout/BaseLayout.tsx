@@ -19,10 +19,10 @@ const PAGE_TITLES: Record<string, string> = {
   '/sap-master': 'SAP drivers & trucks',
   '/driver-requests/new': 'New request',
   '/driver-requests': 'Drivers & vehicles',
-  '/bel/review': 'BEL review',
+  '/registrations': 'Registrations',
   '/bel/new': 'New BEL registration',
   '/bel': 'BEL registrations',
-  '/jul/review': 'JUL review',
+  '/jul/new': 'New JUL registration',
   '/jul': 'JUL registrations',
 }
 

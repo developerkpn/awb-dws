@@ -14,6 +14,8 @@ export type NavItem = {
   label: string
   icon: React.ReactNode
   end?: boolean
+  /** Other path prefixes whose pages belong to this item, such as its detail pages. */
+  also?: string[]
   show: boolean
 }
 

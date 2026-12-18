@@ -11,7 +11,7 @@ export default function LoadingState({ message, shell }: { message?: string; she
   if (pathname === '/bel/new' || /^\/bel\/[^/]+\/edit$/.test(pathname))
     return <BelSkeleton view="form" shell={shell} />
 
-  if (pathname === '/bel' || pathname === '/bel/review')
+  if (pathname === '/bel' || pathname === '/jul' || pathname === '/registrations')
     return (
       <PageSkeleton
         view="table"
@@ -27,18 +27,6 @@ export default function LoadingState({ message, shell }: { message?: string; she
 
   if (pathname === '/jul/new' || /^\/jul\/[^/]+\/edit$/.test(pathname))
     return <JulSkeleton view="form" shell={shell} />
-
-  if (pathname === '/jul' || pathname === '/jul/review')
-    return (
-      <PageSkeleton
-        view="table"
-        columns={loadingColumnsFor('jul')}
-        toolbar="search"
-        action
-        subtitle
-        shell={shell}
-      />
-    )
 
   if (pathname.startsWith('/jul/')) return <JulSkeleton view="detail" shell={shell} />
 

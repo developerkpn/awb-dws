@@ -15,19 +15,52 @@ import { useDebounce } from '@/hooks/useDebounce'
 import { useAuth } from '@/hooks/auth'
 import ErrorState from '@/components/ErrorState'
 import { Badge } from '@/ui/Badge'
+import { isStaff } from '@/utils/role'
+import { STATUS_TONE } from '@/utils/status'
+import type { StatusBadgeInfo } from '@/types/ui'
 import { FileDownload, RefreshCw } from '@/ui/icons'
 
-const STATUS_LABELS: Record<RegistrationReportStatus, string> = {
-  SUBMITTED: 'Submitted',
-  APPROVED: 'Approved',
-  REJECTED: 'Rejected',
-  PARTIAL: 'Partial',
-  CANCELLED: 'Cancelled',
-  EXPIRED: 'Expired',
-  COMPLETED: 'Completed',
-  SAP_PENDING: 'SAP pending',
-  SAP_RETRY: 'SAP retry',
-  SAP_UNKNOWN: 'SAP unknown',
+const STATUS_BADGE: Record<RegistrationReportStatus, StatusBadgeInfo> = {
+  SUBMITTED: {
+    label: 'Waiting for approval',
+    variant: STATUS_TONE.waiting,
+  },
+  APPROVED: {
+    label: 'Approved',
+    variant: STATUS_TONE.done,
+  },
+  REJECTED: {
+    label: 'Rejected',
+    variant: STATUS_TONE.stopped,
+  },
+  PARTIAL: {
+    label: 'Partly approved',
+    variant: STATUS_TONE.waiting,
+  },
+  CANCELLED: {
+    label: 'Cancelled',
+    variant: STATUS_TONE.stopped,
+  },
+  EXPIRED: {
+    label: 'Expired',
+    variant: STATUS_TONE.stopped,
+  },
+  COMPLETED: {
+    label: 'Loading note ready',
+    variant: STATUS_TONE.done,
+  },
+  SAP_PENDING: {
+    label: 'Creating loading note',
+    variant: STATUS_TONE.waiting,
+  },
+  SAP_RETRY: {
+    label: 'SAP retry needed',
+    variant: STATUS_TONE.waiting,
+  },
+  SAP_UNKNOWN: {
+    label: 'Checking SAP',
+    variant: STATUS_TONE.waiting,
+  },
 }
 
 function fmt(date: string | null | undefined) {
@@ -43,7 +76,7 @@ function fmt(date: string | null | undefined) {
 export default function RegistrationReport() {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const isInternal = user?.role !== 'CUSTOMER' && user?.role !== 'VENDOR'
+  const isInternal = isStaff(user)
 
   const [params, setParams] = useSearchParams()
   const pagination = usePagination()
@@ -139,11 +172,11 @@ export default function RegistrationReport() {
       key: 'registrationNumber',
       header: 'Registration',
       sortKey: 'registrationNumber',
-      width: '14%',
+      width: '15%',
       skeleton: <SkeletonCell lines={2} width="80%" />,
       render: (row) => (
         <div>
-          <p className="font-medium text-stone-900">{row.registrationNumber}</p>
+          <p className="font-medium break-all text-stone-900">{row.registrationNumber}</p>
           <Badge className="mt-1">{row.type}</Badge>
         </div>
       ),
@@ -152,7 +185,7 @@ export default function RegistrationReport() {
       key: 'documentNumber',
       header: 'DO / PO number',
       sortKey: 'documentNumber',
-      width: '15%',
+      width: '12%',
       skeleton: <SkeletonCell lines={2} width="75%" />,
       render: (row) => (
         <div>
@@ -170,7 +203,7 @@ export default function RegistrationReport() {
       key: 'partnerName',
       header: 'Customer / vendor',
       sortKey: 'partnerName',
-      width: '15%',
+      width: '13%',
       skeleton: <SkeletonCell lines={2} width="80%" />,
       render: (row) => (
         <div>
@@ -199,7 +232,7 @@ export default function RegistrationReport() {
       key: 'driverName',
       header: 'Driver / vehicle',
       sortKey: 'driverName',
-      width: '14%',
+      width: '12%',
       skeleton: <SkeletonCell lines={2} width="70%" />,
       render: (row) => (
         <div>
@@ -214,7 +247,7 @@ export default function RegistrationReport() {
       key: 'plannedQuantity',
       header: 'Planned qty',
       sortKey: 'plannedQuantity',
-      width: '11%',
+      width: '10%',
       skeleton: <SkeletonCell width="5rem" />,
       render: (row) => (
         <span>
@@ -226,9 +259,11 @@ export default function RegistrationReport() {
       key: 'status',
       header: 'Status',
       sortKey: 'status',
-      width: '11%',
+      width: '18%',
       skeleton: <SkeletonCell width="6rem" />,
-      render: (row) => <p>{STATUS_LABELS[row.status] ?? row.status}</p>,
+      render: (row) => (
+        <Badge variant={STATUS_BADGE[row.status].variant}>{STATUS_BADGE[row.status].label}</Badge>
+      ),
     },
   ]
 
@@ -270,7 +305,7 @@ export default function RegistrationReport() {
           <option value="">All statuses</option>
           {registrationReportStatuses.map((s) => (
             <option key={s} value={s}>
-              {STATUS_LABELS[s]}
+              {STATUS_BADGE[s].label}
             </option>
           ))}
         </Select>

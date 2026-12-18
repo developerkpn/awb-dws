@@ -11,6 +11,11 @@ export type BadgeVariant =
   | 'warning'
   | 'danger'
 
+export interface StatusBadgeInfo {
+  label: string
+  variant: BadgeVariant
+}
+
 /** A ready truck's QR pass: its code and the lines printed under it. */
 export interface TruckPassProps {
   code: string

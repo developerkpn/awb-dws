@@ -1,11 +1,10 @@
-import { NavLink, useNavigate } from 'react-router'
+import { NavLink, useLocation, useNavigate } from 'react-router'
 import { ThemeControl } from '@awb/ui'
 import {
   LayoutDashboard,
   Users,
   ShieldCheck,
   ClipboardList,
-  CheckSquare,
   PackageOpen,
   LogOut,
   Profile,
@@ -15,10 +14,14 @@ import {
 import { PERMISSION } from '@/constant/PERMISSION'
 import { useAuth } from '@/hooks/auth'
 import { hasPermission } from '@/utils/permission'
+import { canReview, isStaff } from '@/utils/role'
 import { getErrorMessage } from '@/utils/errorHandler'
 import type { NavGroup, NavItem } from '@/types/layout'
 
 function NavItemLink({ item, collapsed }: { item: NavItem; collapsed: boolean }) {
+  const { pathname } = useLocation()
+  const opened = item.also?.some((path) => pathname.startsWith(path + '/')) ?? false
+
   return (
     <NavLink
       to={item.to}
@@ -27,7 +30,7 @@ function NavItemLink({ item, collapsed }: { item: NavItem; collapsed: boolean })
       title={collapsed ? item.label : undefined}
       className={({ isActive }) =>
         `flex items-center ${collapsed ? 'justify-center' : ''} gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors ${
-          isActive
+          isActive || opened
             ? 'bg-brand-50 text-brand-700'
             : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
         }`
@@ -83,40 +86,29 @@ export default function SideBar({ collapsed }: { collapsed: boolean }) {
       label: 'Operations',
       items: [
         {
+          to: '/registrations',
+          label: 'Registrations',
+          icon: <ClipboardList className="size-4.5" />,
+          also: ['/jul', '/bel'],
+          show: isStaff(user) && hasPermission(user, PERMISSION.PREREG.READ),
+        },
+        {
           to: '/bel',
           label: 'BEL registrations',
           icon: <PackageOpen className="size-4.5" />,
-          end: true,
-          show: hasPermission(user, PERMISSION.PREREG.READ) && user?.role !== 'CUSTOMER',
-        },
-        {
-          to: '/bel/review',
-          label: 'BEL review',
-          icon: <CheckSquare className="size-4.5" />,
-          show:
-            hasPermission(user, PERMISSION.PREREG.APPROVE) &&
-            ['ADMIN', 'LOGISTIC'].includes(user?.role ?? ''),
+          show: user?.role === 'VENDOR' && hasPermission(user, PERMISSION.PREREG.READ),
         },
         {
           to: '/jul',
           label: 'JUL registrations',
           icon: <ClipboardList className="size-4.5" />,
-          end: true,
-          show: hasPermission(user, PERMISSION.PREREG.READ) && user?.role !== 'VENDOR',
-        },
-        {
-          to: '/jul/review',
-          label: 'JUL review',
-          icon: <CheckSquare className="size-4.5" />,
-          show:
-            hasPermission(user, PERMISSION.PREREG.APPROVE) &&
-            ['ADMIN', 'LOGISTIC'].includes(user?.role ?? ''),
+          show: user?.role === 'CUSTOMER' && hasPermission(user, PERMISSION.PREREG.READ),
         },
         {
           to: '/driver-requests',
           label: 'Drivers & vehicles',
           icon: <Truck className="size-4.5" />,
-          show: hasPermission(user, PERMISSION.PREREG.READ),
+          show: canReview(user) || hasPermission(user, PERMISSION.PREREG.CREATE),
         },
       ],
     },

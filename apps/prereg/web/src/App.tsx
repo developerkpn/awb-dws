@@ -23,6 +23,7 @@ const BelDetail = lazy(() => import('@/pages/bel/viewBel'))
 const JulList = lazy(() => import('@/pages/jul/listJul'))
 const JulForm = lazy(() => import('@/pages/jul/editJul'))
 const JulDetail = lazy(() => import('@/pages/jul/viewJul'))
+const Registrations = lazy(() => import('@/pages/registration'))
 const SapMaster = lazy(() => import('@/pages/sapMaster'))
 const Forbidden = lazy(() => import('@/pages/forbidden'))
 const NotFound = lazy(() => import('@/pages/notFound'))
@@ -125,17 +126,21 @@ export default function App() {
             </Route>
             <Route
               element={
-                <RBACLayout permission={PERMISSION.PREREG.APPROVE} disallowedRoles={['CUSTOMER']} />
+                <RBACLayout
+                  permission={PERMISSION.PREREG.READ}
+                  disallowedRoles={['CUSTOMER', 'VENDOR']}
+                />
               }
             >
-              <Route path="/bel/review" element={<BelList review />} />
-            </Route>
-            <Route
-              element={
-                <RBACLayout permission={PERMISSION.PREREG.APPROVE} disallowedRoles={['VENDOR']} />
-              }
-            >
-              <Route path="/jul/review" element={<JulList review />} />
+              <Route path="/registrations" element={<Registrations />} />
+              <Route
+                path="/bel/review"
+                element={<Navigate to="/registrations?type=bel" replace />}
+              />
+              <Route
+                path="/jul/review"
+                element={<Navigate to="/registrations?type=jul" replace />}
+              />
             </Route>
             <Route path="/forbidden" element={<Forbidden />} />
           </Route>

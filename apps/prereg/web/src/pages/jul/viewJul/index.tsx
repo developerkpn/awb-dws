@@ -6,6 +6,7 @@ import { useJulAction, useJulConfiguration, useJulRequest } from '@/hooks/jul'
 import { useAuth } from '@/hooks/auth'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { hasPermission } from '@/utils/permission'
+import { isStaff } from '@/utils/role'
 import { getErrorMessage } from '@/utils/errorHandler'
 import { quantityUnits, unitsText } from '@/utils/quantity'
 import { transportLabel } from '@/utils/transport'
@@ -176,11 +177,11 @@ export default function ViewJul() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
-          to="/jul"
+          to={isStaff(user) ? '/registrations' : '/jul'}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-stone-600 hover:text-stone-900"
         >
           <ArrowLeft className="size-4" />
-          Back to JUL list
+          {isStaff(user) ? 'Back to registrations' : 'Back to JUL list'}
         </Link>
         <div className="flex flex-wrap items-center gap-2">
           {canEdit && request.status === 'DRAFT' && (

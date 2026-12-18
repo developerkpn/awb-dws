@@ -50,18 +50,44 @@ export async function seedPermissions(rolesByCode: Map<string, string>) {
 
   console.log('✅ Permissions and role mappings seeded.')
 
-  for (const code of ['LOGISTIC', 'COMMERCIAL', 'CUSTOMER', 'VENDOR']) {
-    const allowed = permissionCatalogue.filter(
-      ([permission]) =>
-        permission.startsWith('documents:') ||
-        (permission.startsWith('prereg:') &&
-          (code === 'LOGISTIC' || !['prereg:delete', 'prereg:approve'].includes(permission))),
-    )
+  // Partners register trucks; Logistics reviews them and Commercial only looks.
+  const partner = [
+    'documents:create',
+    'documents:read',
+    'prereg:create',
+    'prereg:read',
+    'prereg:update',
+  ]
+
+  const granted: Record<string, string[]> = {
+    LOGISTIC: [
+      'documents:create',
+      'documents:read',
+      'prereg:approve',
+      'prereg:delete',
+      'prereg:read',
+      'prereg:update',
+    ],
+    COMMERCIAL: ['documents:read', 'prereg:read'],
+    CUSTOMER: partner,
+    VENDOR: partner,
+  }
+
+  for (const [code, permissions] of Object.entries(granted)) {
+    const roleId = rolesByCode.get(code)!
+    const permissionIds = permissions.map((permission) => permissionsByCode.get(permission)!)
+
+    await prisma.rolePermission.deleteMany({
+      where: {
+        roleId,
+        permissionId: { notIn: permissionIds },
+      },
+    })
 
     await prisma.rolePermission.createMany({
-      data: allowed.map(([permission]) => ({
-        roleId: rolesByCode.get(code)!,
-        permissionId: permissionsByCode.get(permission)!,
+      data: permissionIds.map((permissionId) => ({
+        roleId,
+        permissionId,
       })),
       skipDuplicates: true,
     })

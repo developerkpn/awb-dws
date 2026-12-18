@@ -11,6 +11,7 @@ import { Badge, Modal } from '@/ui'
 import { ArrowLeft, CheckCircle, Pencil, XCircle } from '@/ui/icons'
 import { getErrorMessage } from '@/utils/errorHandler'
 import { hasPermission } from '@/utils/permission'
+import { isStaff } from '@/utils/role'
 import { quantityUnits, unitsText } from '@/utils/quantity'
 import { BelSkeleton } from '../_components/BelSkeleton'
 import CancelBelModal from '../_components/CancelBelModal'
@@ -134,11 +135,11 @@ export default function BelDetail() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
-          to="/bel"
+          to={isStaff(user) ? '/registrations?type=bel' : '/bel'}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-stone-600 hover:text-stone-900"
         >
           <ArrowLeft className="size-4" />
-          Back to BEL list
+          {isStaff(user) ? 'Back to registrations' : 'Back to BEL list'}
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">

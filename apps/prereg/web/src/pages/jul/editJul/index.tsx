@@ -34,6 +34,7 @@ import type {
 import { tomorrow } from '@/utils/date'
 import ErrorState from '@/components/ErrorState'
 import { ArrowLeft, CheckCircle, Plus } from '@/ui/icons'
+import { isStaff } from '@/utils/role'
 import { JulSkeleton } from '../_components/JulSkeleton'
 import { JulLineEditor } from '../_components/JulLineEditor'
 import { JulDocumentDetails } from '../_components/JulDocumentDetails'
@@ -54,7 +55,7 @@ const MODES = [
 function JulForm({ config, initial }: { config: JulConfiguration; initial?: JulRequestDetail }) {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const isInternal = ['ADMIN', 'LOGISTIC', 'COMMERCIAL'].includes(user?.role ?? '')
+  const isInternal = isStaff(user)
   const first = initial?.lines[0]
 
   const [customerId, setCustomerId] = useState(
