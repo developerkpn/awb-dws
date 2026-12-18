@@ -7,6 +7,7 @@ export const environmentSchema = z
     PORT: z.coerce.number().int().positive().default(3000),
     HOST: z.string().default('127.0.0.1'),
     JUL_WORKER_ENABLED: z.enum(['true', 'false']).default('false'),
+    SAP_BEL_STAGING_ENABLED: z.enum(['true', 'false']).default('false'),
     SAP_ODATA_BASE_URL: z.url().default('http://erpdev-gm.gamasap.com:8000'),
     SAP_SERVICE_USERNAME: z.string().optional(),
     SAP_SERVICE_PASSWORD: z.string().optional(),

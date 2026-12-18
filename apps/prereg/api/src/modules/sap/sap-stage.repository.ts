@@ -79,7 +79,8 @@ export default {
   },
 
   async stageBel(payloads: BelStagePayload[]): Promise<'oracle' | 'local'> {
-    if (!payloads.length) return 'local'
+    // Off until PREREG_BEL_SAP exists in SAPBRIDGE; approvals then stay in prereg only.
+    if (!payloads.length || env.SAP_BEL_STAGING_ENABLED !== 'true') return 'local'
 
     if (!env.SAP_ORACLE_CONNECT_STRING || !env.SAP_ORACLE_USERNAME || !env.SAP_ORACLE_PASSWORD) {
       if (env.NODE_ENV === 'production') {

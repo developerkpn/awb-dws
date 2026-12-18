@@ -177,6 +177,10 @@ HTTPS `erpdev` host without embedded credentials, plus `SAP_SERVICE_USERNAME`,
 `SAP_SERVICE_PASSWORD` and the `SAP_ORACLE_*` staging connection. `erpprd` is never
 used as a fallback. `SAP_REQUEST_TIMEOUT_MS` defaults to 8000.
 
+BEL approvals are written to the Oracle table `PREREG_BEL_SAP` only when
+`SAP_BEL_STAGING_ENABLED=true`. It defaults to `false` because that table does not exist in
+SAPBRIDGE yet; approved BEL trucks still reach the plant from prereg.
+
 For local fixture testing, set `JUL_SAP_MODE=fixture` and give the customer and
 Logistics accounts access to the `PRISCOLIN_KARAWANG` plant. Approval in live mode asks
 the approving operator for their SAP password; it is used only to trigger `DOTRXSet`
