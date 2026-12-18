@@ -379,7 +379,7 @@ export default {
           reportRemark: blank(data.reportRemark),
           additionalInfo: blank(data.additionalInfo),
           destinationCode: blank(data.destinationCode),
-          destinationName: blank(data.destinationName),
+          destinationName: data.destinationName,
           containerNumber: blank(data.containerNumber),
           containerSealNumber: blank(data.containerSealNumber),
           needsContainerCheck: data.needsContainerCheck,

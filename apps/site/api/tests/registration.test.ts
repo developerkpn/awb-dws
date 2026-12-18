@@ -29,8 +29,6 @@ function payload(overrides: Partial<RegistrationCreateInput> = {}): Registration
     tankerNumber: '',
     passengerCount: 1,
     passengerNames: 'Kernet',
-    destinationCode: 'REF',
-    destinationName: 'REFINERY',
     deliveryNote: 'SJ-001',
     sealNumber: 'S-1, S-2',
     ticketRemark: 'PENERIMAAN CPO',
@@ -113,7 +111,6 @@ describe('gate registrations', () => {
     expect(empty.body.details.plateNumber).toEqual(['Enter the truck plate'])
     expect(empty.body.details.licenseNumber).toEqual(['Pick the driver'])
     expect(empty.body.details.dos).toEqual(['Add at least one DO'])
-    expect(empty.body.details.destinationCode).toEqual(['Pick the destination'])
     expect(empty.body.details.driverPhoto).toEqual(['Take a photo of the driver'])
 
     expect(empty.body.details.cardNumber).toEqual([
@@ -323,8 +320,6 @@ describe('gate registrations', () => {
       referenceNumber: null,
       needsContainerCheck: true,
       otherPartyReference: 'OP-77',
-      destinationCode: 'REF',
-      destinationName: 'REFINERY',
       containerNumber: 'TEMU1234567',
       containerSealNumber: 'SEAL-9',
     })
@@ -657,7 +652,6 @@ describe('gate registrations', () => {
           licenseNumber: '999999',
           transporterCode: 'NOPE',
           tankerNumber: 'TK-X',
-          destinationCode: 'XXX',
           dos: [
             {
               transactionCode: 'BEL',
@@ -678,7 +672,6 @@ describe('gate registrations', () => {
       licenseNumber: ['Driver licence is not in the SAP driver master'],
       transporterCode: ['Transporter is not in the SAP transporter master'],
       tankerNumber: ['Tanker is not in the SAP tanker master'],
-      destinationCode: ['Destination XXX is not in the SAP destination master'],
       dos: ['DO NOT-A-DO is not in the SAP DO register', 'DO DO-CLOSED is closed'],
     })
 

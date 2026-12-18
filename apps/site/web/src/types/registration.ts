@@ -36,8 +36,7 @@ export interface DecimalInputProps extends Omit<
   name: FieldPath<RegistrationCreateInput>
 }
 
-export type SectionId =
-  'source' | 'truck' | 'load' | 'destination' | 'otherParty' | 'card' | 'extras'
+export type SectionId = 'source' | 'truck' | 'load' | 'otherParty' | 'card' | 'extras'
 
 export interface RegistrationSectionProps {
   form: RegistrationForm

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { WeighingDoLine, WeighingForm } from '@awb/contracts'
-import { MapPin, Package } from '@/ui/icons'
+import { Package } from '@/ui/icons'
 import { formatKg } from '@/utils/weighbridge'
 import { DetailCard, DetailInfo } from '@/components/DetailPage'
 
@@ -114,10 +114,6 @@ function DoLine({
 
 /** The truck's DOs; the net fills them in this order, each up to its limit. */
 export function DeliveryOrdersCard({ data }: { data: WeighingForm }) {
-  const storage = data.destination
-    ? [data.destination.code, data.destination.name].filter(Boolean).join(' · ')
-    : null
-
   return (
     <DetailCard
       flush
@@ -131,15 +127,6 @@ export function DeliveryOrdersCard({ data }: { data: WeighingForm }) {
             </span>
           )}
         </>
-      }
-      action={
-        storage && (
-          <span className="flex items-center gap-1 text-sm text-stone-600">
-            <MapPin className="size-4 text-stone-400" />
-            <span className="text-stone-500">Storage</span>
-            <span className="font-medium text-stone-900">{storage}</span>
-          </span>
-        )
       }
     >
       <div className="divide-y divide-stone-100">

@@ -51,7 +51,7 @@ export function OtherPartySection({ form }: RegistrationSectionProps) {
   return (
     <Section
       id="otherParty"
-      step={5}
+      step={4}
       title="Other-party weighbridge ticket"
       description="Does the truck carry a weighbridge ticket from an estate, supplier or another mill?"
       invalid={

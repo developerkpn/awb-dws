@@ -41,6 +41,9 @@ import repository from './registration.repository'
 
 const iso = (value: Date | null) => (value ? value.toISOString() : null)
 
+// Every truck unloads or loads at REF; the operator does not pick it (owner 2026-12-18, K-133).
+const DESTINATION_CODE = 'REF'
+
 function present(row: ListedRegistration): RegistrationListItem {
   return {
     id: row.id,
@@ -126,7 +129,7 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
         licenseNumber: data.licenseNumber || null,
         transporterCode: data.transporterCode || null,
         tankerNumber: data.tankerNumber || null,
-        destinationCode: data.destinationCode || null,
+        destinationCode: DESTINATION_CODE,
         doNumbers,
       }),
       masterService.qualityLists(firstDo ? [firstDo] : []),
@@ -196,12 +199,6 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
 
   if (data.tankerNumber && !masters.tanker)
     fail('tankerNumber', 'Tanker is not in the SAP tanker master')
-
-  if (data.destinationCode && !masters.destination)
-    fail(
-      'destinationCode',
-      `Destination ${data.destinationCode} is not in the SAP destination master`,
-    )
 
   const contracts = new Map(masters.contracts.map((row) => [row.doNumber, row]))
   const { names } = masters
@@ -302,7 +299,8 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
     plateNumber,
     driverName: masters.driver?.name ?? data.driverName,
     transporterName: masters.transporter?.name ?? data.transporterName,
-    destinationName: masters.destination?.name ?? data.destinationName,
+    destinationCode: DESTINATION_CODE,
+    destinationName: masters.destination?.name ?? null,
     dos: checked,
   }
 }

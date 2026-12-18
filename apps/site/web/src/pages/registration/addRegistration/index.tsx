@@ -26,7 +26,6 @@ import { loadingNoteProblem, transactionRule } from '@/utils/registration'
 import type { SectionId } from '@/types/registration'
 import { CardSection } from './_components/CardSection'
 import { emptyRegistration } from './_components/defaults'
-import { DestinationSection } from './_components/DestinationSection'
 import { ExtrasSection } from './_components/ExtrasSection'
 import { LoadSection } from './_components/LoadSection'
 import { OtherPartySection } from './_components/OtherPartySection'
@@ -123,7 +122,6 @@ const SECTION_OF: [keyof RegistrationCreateInput, SectionId][] = [
   ['passengerCount', 'truck'],
   ['dos', 'load'],
   ['qualities', 'load'],
-  ['destinationCode', 'destination'],
   ['hasOtherPartyWeight', 'otherParty'],
   ['otherPartyGross', 'otherParty'],
   ['otherPartyTare', 'otherParty'],
@@ -229,7 +227,6 @@ export default function AddRegistration() {
       <CardSection form={form} />
       <TruckSection form={form} />
       <LoadSection form={form} />
-      <DestinationSection form={form} />
       <OtherPartySection form={form} />
       <ExtrasSection form={form} />
     </DetailPage>

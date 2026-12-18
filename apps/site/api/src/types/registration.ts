@@ -33,5 +33,7 @@ export type ResolvedDoLine = RegistrationCreateData['dos'][number] & {
 }
 
 export type ResolvedRegistration = Omit<RegistrationCreateData, 'dos' | 'qualities'> & {
+  destinationCode: string
+  destinationName: string | null
   dos: ResolvedDoLine[]
 }

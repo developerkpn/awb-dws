@@ -124,7 +124,6 @@ async function register(agent: TestAgent, overrides: Record<string, unknown> = {
       transporterCode: 'BMS',
       licenseNumber: '000815290110',
       driverName: 'AGIL HASAN',
-      destinationCode: 'REF',
       hasOtherPartyWeight: false,
       dos: [
         {
@@ -578,7 +577,6 @@ describe('PR #11 review fixes', () => {
         transporterCode: 'BMS',
         licenseNumber: '000815290110',
         driverName: 'AGIL HASAN',
-        destinationCode: 'REF',
         hasOtherPartyWeight: false,
         dos: [
           {

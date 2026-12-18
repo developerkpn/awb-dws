@@ -223,7 +223,6 @@ describe('cctv at the weighbridge', () => {
     transporterCode: 'BMS',
     licenseNumber: '000815290110',
     driverName: 'AGIL HASAN',
-    destinationCode: 'REF',
     hasOtherPartyWeight: false,
     dos: [
       {

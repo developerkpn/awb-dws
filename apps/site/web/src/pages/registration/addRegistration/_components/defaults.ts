@@ -17,8 +17,6 @@ export function emptyRegistration(): RegistrationCreateInput {
     passengerCount: 0,
     passengerNames: '',
     needsLastWeighingCheck: false,
-    destinationCode: '',
-    destinationName: '',
     deliveryNote: '',
     isDifferentEstate: false,
     isReturn: false,

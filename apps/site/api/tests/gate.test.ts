@@ -76,7 +76,6 @@ describe('gate taps', () => {
         transporterCode: 'BMS',
         licenseNumber: '000815290110',
         driverName: 'AGIL HASAN',
-        destinationCode: 'REF',
         hasOtherPartyWeight: false,
         dos: [
           {

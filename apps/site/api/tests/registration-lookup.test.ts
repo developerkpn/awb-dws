@@ -89,7 +89,6 @@ describe('registration from a code the driver brings', () => {
         driverPhoto: DRIVER_PHOTO,
         plateNumber: 'KB 1234 XY',
         licenseNumber: '000815290110',
-        destinationCode: 'REF',
         hasOtherPartyWeight: false,
         dos: [
           {

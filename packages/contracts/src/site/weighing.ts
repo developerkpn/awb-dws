@@ -175,11 +175,6 @@ export interface WeighingForm {
     tareKg: string | null
     netKg: string | null
   } | null
-  /** Storage (destination) of the truck, from the registration. */
-  destination: {
-    code: string
-    name: string | null
-  } | null
   weighing: WeighingRecord | null
   /** The report day a save now gets: before the plant's day start it is the day before. Not editable. */
   reportDate: string

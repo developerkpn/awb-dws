@@ -116,7 +116,6 @@ describe('registration from a pre-registration code', () => {
         driverPhoto: DRIVER_PHOTO,
         plateNumber: 'KB 1234 XY',
         licenseNumber: '000815290110',
-        destinationCode: 'REF',
         hasOtherPartyWeight: false,
         dos: [
           {

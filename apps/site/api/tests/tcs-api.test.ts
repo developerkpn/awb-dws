@@ -449,7 +449,6 @@ function registrationPayload(overrides: {
     plateNumber: overrides.plateNumber ?? 'B 9005 SDC',
     licenseNumber: overrides.licenseNumber,
     transporterCode: 'BMS',
-    destinationCode: 'REF',
     deliveryNote: 'SJ-001',
     hasOtherPartyWeight: true,
     otherPartyReference: 'EXT-01',

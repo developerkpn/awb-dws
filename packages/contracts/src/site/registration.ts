@@ -191,9 +191,7 @@ export const registrationCreateInput = z
     passengerCount: z.coerce.number().int().min(0).max(99).default(0),
     passengerNames: text(500),
     needsLastWeighingCheck: z.boolean().default(false),
-    // One destination and at most one container per truck, as in WB.NET's data.
-    destinationCode: code(20),
-    destinationName: text(100),
+    // At most one container per truck, as in WB.NET's data.
     deliveryNote: text(50),
     isDifferentEstate: z.boolean().default(false),
     isReturn: z.boolean().default(false),
@@ -264,14 +262,6 @@ export const registrationCreateInput = z
           path: ['dos', index, 'doNumber'],
         })
       }
-    }
-
-    if (!value.destinationCode) {
-      ctx.addIssue({
-        code: 'custom',
-        message: 'Pick the destination',
-        path: ['destinationCode'],
-      })
     }
 
     if (value.containerSealNumber && !value.containerNumber) {

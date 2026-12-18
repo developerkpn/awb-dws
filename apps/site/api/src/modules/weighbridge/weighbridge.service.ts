@@ -1121,12 +1121,6 @@ export default {
             netKg: kg(row.otherPartyNet),
           }
         : null,
-      destination: row.destinationCode
-        ? {
-            code: row.destinationCode,
-            name: row.destinationName,
-          }
-        : null,
       weighing: weighing
         ? {
             number: weighing.number,

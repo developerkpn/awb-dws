@@ -157,16 +157,9 @@ export default function ListRegistration() {
     {
       key: 'load',
       header: 'Load',
-      width: hasAction ? '19%' : '28%',
+      width: hasAction ? '28%' : '37%',
       skeleton: <SkeletonCell lines={2} width="85%" />,
       render: (row) => <LoadCell row={row} />,
-    },
-    {
-      key: 'destinationCode',
-      header: 'Destination',
-      width: '9%',
-      skeleton: <SkeletonCell width="3rem" />,
-      render: (row) => row.destinationCode ?? '—',
     },
     {
       key: 'stage',

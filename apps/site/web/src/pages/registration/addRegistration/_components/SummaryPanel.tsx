@@ -25,7 +25,6 @@ export function SummaryPanel({ form, submitted, isSaving, onSave, onCancel }: Su
     cardNumber,
     queueTicketNumber: queueTicket,
     dos,
-    destinationCode,
     hasOtherPartyWeight: hasOtherParty,
     otherPartyGross: gross,
     otherPartyTare: tare,
@@ -39,7 +38,6 @@ export function SummaryPanel({ form, submitted, isSaving, onSave, onCancel }: Su
   const selectedDos = (dos ?? []).filter((item) => item.doNumber?.trim())
   const doCount = selectedDos.length
   const loadComplete = doCount > 0 && !invalidFields.has('dos') && !invalidFields.has('qualities')
-  const destinationComplete = !!destinationCode && !invalidFields.has('destinationCode')
 
   const weightInvalid = [...invalidFields].some(
     (field) => typeof field === 'string' && field.startsWith('otherParty'),
@@ -105,12 +103,6 @@ export function SummaryPanel({ form, submitted, isSaving, onSave, onCancel }: Su
         ? `${doCount} DO${quantity > 0 ? ` · mill net ${formatKg(quantity)} kg` : ''}${loadComplete ? '' : ' · incomplete'}`
         : 'At least 1 DO',
       state: loadComplete ? 'done' : 'missing',
-    },
-    {
-      section: 'destination',
-      label: 'Destination',
-      value: destinationCode ? destinationCode.toUpperCase() : 'Pick the destination',
-      state: destinationComplete ? 'done' : 'missing',
     },
     {
       section: 'otherParty',
