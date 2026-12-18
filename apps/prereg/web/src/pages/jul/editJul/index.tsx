@@ -62,7 +62,11 @@ function JulForm({ config, initial }: { config: JulConfiguration; initial?: JulR
   )
 
   const [isMulti, setIsMulti] = useState(initial?.isMulti ?? false)
-  const [referenceText, setReferenceText] = useState(first?.referenceDocument ?? '')
+
+  const [referenceText, setReferenceText] = useState(
+    initial?.isMulti ? '' : (first?.referenceDocument ?? ''),
+  )
+
   const [variant, setVariant] = useState<JulVariant>('LCO')
   const [selected, setSelected] = useState<JulDocumentOption | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -130,9 +134,9 @@ function JulForm({ config, initial }: { config: JulConfiguration; initial?: JulR
     }
   }
 
-  // An opened draft shows its first DO again, so more trucks can be added to it.
+  // An opened single-DO draft shows its DO again, so more trucks can be added to it.
   useEffect(() => {
-    if (autoLoaded.current || !first || !customerId) return
+    if (autoLoaded.current || !first || !customerId || initial?.isMulti) return
 
     autoLoaded.current = true
     void loadDocument(first.referenceDocument, first.stoNumber ?? undefined)
@@ -148,15 +152,16 @@ function JulForm({ config, initial }: { config: JulConfiguration; initial?: JulR
           ? 'Choose the related STO first.'
           : isMulti && variant !== 'LCO'
             ? 'A multi-DO trip takes LCO delivery orders only.'
-            : isMulti && lines.some((item) => item.reference === selected.referenceDocument)
-              ? 'This DO is already on the trip.'
-              : isMulti &&
-                  lines.some((item) => item.sapPlant && item.sapPlant !== selected.sapPlant)
-                ? 'Every DO on a trip must be from the same plant.'
-                : null
+            : isMulti && lines.some((item) => item.sapPlant && item.sapPlant !== selected.sapPlant)
+              ? 'Every DO on a trip must be from the same plant.'
+              : null
+
+  const onTrip = Boolean(
+    isMulti && selected && lines.some((item) => item.reference === selected.referenceDocument),
+  )
 
   function addLine() {
-    if (!selected || blocked) return
+    if (!selected || blocked || onTrip) return
 
     setLines((current) => [
       ...current,
@@ -181,6 +186,11 @@ function JulForm({ config, initial }: { config: JulConfiguration; initial?: JulR
         modes: selected.transportModes,
       },
     ])
+
+    if (isMulti) {
+      setSelected(null)
+      setReferenceText('')
+    }
   }
 
   async function save(submit: boolean) {
@@ -293,6 +303,10 @@ function JulForm({ config, initial }: { config: JulConfiguration; initial?: JulR
 
   const customer = config.customers.find((row) => row.id === customerId)
 
+  const choices = (references.data ?? []).filter(
+    (ref) => !isMulti || !lines.some((line) => line.reference === ref),
+  )
+
   return (
     <form
       className="space-y-6"
@@ -392,11 +406,13 @@ function JulForm({ config, initial }: { config: JulConfiguration; initial?: JulR
                     }
                     filterOptions
                     emptyMessage={
-                      references.data?.length
-                        ? 'No delivery order matches.'
-                        : 'No delivery orders available.'
+                      !references.data?.length
+                        ? 'No delivery orders available.'
+                        : choices.length
+                          ? 'No delivery order matches.'
+                          : 'Every delivery order is already on the trip.'
                     }
-                    options={(references.data ?? []).map((ref) => ({
+                    options={choices.map((ref) => ({
                       value: ref,
                       label: ref,
                     }))}
@@ -458,12 +474,17 @@ function JulForm({ config, initial }: { config: JulConfiguration; initial?: JulR
                     <Button
                       variant="secondary"
                       icon={<Plus className="size-4" />}
-                      disabled={Boolean(blocked)}
+                      disabled={Boolean(blocked) || onTrip}
                       onClick={addLine}
                     >
                       {isMulti ? 'Add this DO to the trip' : 'Add a truck for this DO'}
                     </Button>
                     {blocked && <p className="text-sm text-rose-700">{blocked}</p>}
+                    {onTrip && (
+                      <p className="text-sm text-stone-600">
+                        Already on the trip. Pick another DO of the same plant.
+                      </p>
+                    )}
                   </div>
                 </div>
               )}
