@@ -104,7 +104,7 @@ export function usePrintTicket(registrationId: string) {
   })
 }
 
-/** Cancels a truck between its two weights; the registration is cancelled and its card freed. */
+/** Cancels a truck before its second weight (admin only); the registration is cancelled and its card freed. */
 export function useCancelWeighing(registrationId: string) {
   const queryClient = useQueryClient()
 

@@ -174,7 +174,7 @@ export default {
       },
       data: {
         releasedAt: new Date(),
-        releasedBy,
+        releasedBy: releasedBy.slice(0, 100),
         releaseReason: reason,
       },
     })

@@ -796,7 +796,7 @@ model RfidCard {
   cardNumber     String   @unique @map("card_number") @db.NVarChar(40)
   status         String   @default("available") @db.NVarChar(20)
   isBypassCard   Boolean  @default(false) @map("is_bypass_card")
-  // A security officer's card: only valid at a kiosk whose truck is held, to send it back.
+  // A security officer's card, valid at a kiosk with a truck on it: ends its session before the weight, or sends a held truck back.
   isSecurityCard Boolean  @default(false) @map("is_security_card")
   holderName     String?  @map("holder_name") @db.NVarChar(100)
   updatedBy      String?  @map("updated_by") @db.NVarChar(100)

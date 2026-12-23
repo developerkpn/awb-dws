@@ -24,6 +24,20 @@ export const laneTruck = z.object({
   step: z.enum(['FIRST', 'SECOND']),
   doNumbers: z.array(z.string()),
   commodityName: z.string().nullable(),
+  /** Supplier (purchase) or customer (sale): the DO relations, joined. */
+  relationName: z.string().nullable().optional(),
+  /** The WB IN weight; null before it. */
+  firstWeightKg: z.string().nullable().optional(),
+  /** Average of the plate's last tares (Tarra Default); null without history. */
+  defaultTareKg: z.string().nullable().optional(),
+  /** This trip's tare is checked against the plate's history (Tarra Ulang T/F). */
+  isTareChecked: z.boolean().optional(),
+  /** Fixed deduction of the DOs, in kg. */
+  deductionKg: z.string().optional(),
+  /** The different percentage deductions of the DOs, e.g. ["2"]; empty when there are none. */
+  deductionPercents: z.array(z.string()).optional(),
+  /** Sortation (sortase) deduction; not recorded yet. */
+  sortationKg: z.string().nullable().optional(),
 })
 export type LaneTruck = z.infer<typeof laneTruck>
 
@@ -32,6 +46,10 @@ export const laneScreenEvent = z.object({
   phase: wbSessionPhase,
   journeyId: z.string().optional(),
   message: z.string().optional(),
+  /** Why the last kiosk tap was refused (e.g. weight not stable); shown with the prompt. */
+  notice: z.string().optional(),
+  /** True when the data and weighing taps share one kiosk reader. */
+  sameReader: z.boolean().optional(),
   truck: laneTruck.optional(),
   weighingNumber: z.string().optional(),
   weightKg: z.string().optional(),
@@ -40,6 +58,8 @@ export const laneScreenEvent = z.object({
   expiresAt: z.iso.datetime().optional(),
   /** A CCTV hold: the truck waits on the bridge for a manager, so the kiosk keeps this screen. */
   held: z.boolean().optional(),
+  /** The truck cannot leave until someone acts (barrier still closed): the kiosk keeps this screen too. */
+  needsHelp: z.boolean().optional(),
   at: z.iso.datetime(),
 })
 export type LaneScreenEvent = z.infer<typeof laneScreenEvent>

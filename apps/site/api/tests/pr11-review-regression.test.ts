@@ -562,7 +562,9 @@ describe('PR #11 review fixes', () => {
     // No console action can end a REJECTED registration, so only the reject itself can release the card.
     const exit = await op.post(`/api/registrations/${id}/exit`).set('Origin', ORIGIN)
 
-    const cancel = await op.post(`/api/weighbridge/${id}/cancel`).set('Origin', ORIGIN).send({
+    const admin = await consoleAgent('admin')
+
+    const cancel = await admin.post(`/api/weighbridge/${id}/cancel`).set('Origin', ORIGIN).send({
       reason: 'Truck turned away at WB IN',
     })
 

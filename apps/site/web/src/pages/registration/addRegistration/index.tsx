@@ -23,7 +23,7 @@ import { FormError } from '@/ui/Field'
 import { ArrowLeft } from '@/ui/icons'
 import { getErrorMessage } from '@/utils/errorHandler'
 import { loadingNoteProblem, transactionRule } from '@/utils/registration'
-import type { SectionId } from '@/types/registration'
+import type { RegistrationOrigin, SectionId } from '@/types/registration'
 import { CardSection } from './_components/CardSection'
 import { emptyRegistration } from './_components/defaults'
 import { ExtrasSection } from './_components/ExtrasSection'
@@ -36,7 +36,7 @@ import { TruckSection } from './_components/TruckSection'
 const schemaResolver = zodResolver(registrationCreateInput)
 
 /**
- * Rules the contract cannot check: the other-party answer, the plant's queue-ticket setting, what
+ * Rules the contract cannot check: the origin WB ticket answer, the plant's queue-ticket setting, what
  * the transaction type asks for (loading note, tanker), and a loading note open in SAP's list.
  */
 const resolver: Resolver<RegistrationCreateInput, unknown, RegistrationCreateData> = async (
@@ -50,7 +50,7 @@ const resolver: Resolver<RegistrationCreateInput, unknown, RegistrationCreateDat
   if (values.hasOtherPartyWeight === undefined)
     errors.hasOtherPartyWeight = {
       type: 'required',
-      message: 'Choose whether the truck carries an other-party weighbridge ticket',
+      message: 'Choose whether the truck brings an origin WB ticket',
     }
 
   const settings = queryClient.getQueryData<RegistrationSettings>(registrationKeys.settings)
@@ -119,7 +119,6 @@ const SECTION_OF: [keyof RegistrationCreateInput, SectionId][] = [
   ['licenseNumber', 'truck'],
   ['driverPhoto', 'truck'],
   ['tankerNumber', 'truck'],
-  ['passengerCount', 'truck'],
   ['dos', 'load'],
   ['qualities', 'load'],
   ['hasOtherPartyWeight', 'otherParty'],
@@ -136,6 +135,7 @@ export default function AddRegistration() {
   const createMutation = useCreateRegistration()
   const [submitted, setSubmitted] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
+  const [origin, setOrigin] = useState<RegistrationOrigin>('INTERCOMPANY')
 
   const form = useForm<RegistrationCreateInput, unknown, RegistrationCreateData>({
     resolver,
@@ -195,7 +195,7 @@ export default function AddRegistration() {
   return (
     <DetailPage
       title="New registration"
-      subtitle="Scan the driver's code to fill the form, then work from top to bottom. Numbered sections are required; extras only when present."
+      subtitle="Choose the truck origin to fill the form, then work from top to bottom. Numbered sections are required; extras only when present."
       actions={
         <Button variant="ghost" onClick={() => void leave()}>
           <ArrowLeft className="size-4" />
@@ -223,11 +223,11 @@ export default function AddRegistration() {
         />
       }
     >
-      <SourceSection form={form} />
+      <SourceSection form={form} origin={origin} onOriginChange={setOrigin} />
       <CardSection form={form} />
       <TruckSection form={form} />
       <LoadSection form={form} />
-      <OtherPartySection form={form} />
+      <OtherPartySection form={form} origin={origin} />
       <ExtrasSection form={form} />
     </DetailPage>
   )

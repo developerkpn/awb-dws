@@ -42,6 +42,14 @@ export interface RegistrationSectionProps {
   form: RegistrationForm
 }
 
+export interface OriginSectionProps extends RegistrationSectionProps {
+  origin: RegistrationOrigin
+}
+
+export interface SourceSectionProps extends OriginSectionProps {
+  onOriginChange: (origin: RegistrationOrigin) => void
+}
+
 export interface SectionProps {
   id: SectionId
   step?: number
@@ -58,12 +66,16 @@ export interface ChoiceOption<T extends string> {
   description?: string
 }
 
+/** Where the truck comes from: a group weighbridge (staging ticket) or another party (QR). */
+export type RegistrationOrigin = 'INTERCOMPANY' | 'OTHER_PARTY'
+
 export interface ChoiceGroupProps<T extends string> {
   label: string
   value: T | undefined
   options: readonly ChoiceOption<T>[]
   onChange: (value: T) => void
   invalid?: boolean
+  disabled?: boolean
 }
 
 export interface GroupProps {

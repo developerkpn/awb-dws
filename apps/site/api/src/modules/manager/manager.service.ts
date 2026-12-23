@@ -26,7 +26,10 @@ import {
 import { computeTankTonnageRows } from '../../lib/tank-tonnage'
 import cctvService from '../cctv/cctv.service'
 import stageRepository from '../stage/stage.repository'
+import holdRepository from '../weighbridge/hold.repository'
 import holdService from '../weighbridge/hold.service'
+import laneRepository from '../weighbridge/lane.repository'
+import { sendBackAfterEnd } from '../weighbridge/weighbridge.service'
 import journeyService from '../journey/journey.service'
 import laneService from '../weighbridge/lane.service'
 import { progressAfterStageApproval, routeRejectedRegistration } from '../stage/stage.service'
@@ -1003,6 +1006,8 @@ const service = {
         throw new MobileApiError('Registration not found.', 404)
       }
 
+      openOrFail(reg.status)
+
       if (!(await stageRepository.claimRegistration(reg.id, reg.updatedAt, tx))) {
         throw new MobileApiError('Data truk baru saja berubah. Muat ulang lalu coba lagi.', 409)
       }
@@ -1111,6 +1116,13 @@ const service = {
       throw new MobileApiError('Not authorized for this stage.', 403)
     }
 
+    openOrFail(reg.status)
+
+    // A weight held over a limit was never saved: that decision comes first, not a CCTV one.
+    if (await holdRepository.pendingOf(reg.id)) {
+      throw new MobileApiError('Berat truk ini masih ditahan; putuskan tahanan itu dulu.', 409)
+    }
+
     // At a weighbridge an approval moves the truck on, so it needs a CCTV failure held at that stage.
     if (decision === 'approve' && ['wb_in', 'wb_out'].includes(currentStage?.stageCode ?? '')) {
       const failed =
@@ -1120,11 +1132,23 @@ const service = {
 
       if (!failed || reg.cctvOverrideApproved)
         throw new MobileApiError('Tidak ada hasil CCTV yang menunggu keputusan di tahap ini.', 409)
+
+      // The CCTV result is stored before the weight; without the weight an approval would skip this step.
+      if (
+        !(await laneRepository.isWeighed(
+          reg.id,
+          currentStage?.stageCode === 'wb_out' ? 'SECOND' : 'FIRST',
+        ))
+      )
+        throw new MobileApiError('Berat truk ini belum tersimpan; timbang ulang dulu.', 409)
     }
 
     const manager = user.username || user.name || 'manager'
     const cleanNotes = notes?.trim() || null
     const now = new Date()
+
+    const sendBack = await sendBackAfterEnd(reg.id)
+    let isFreed = true
 
     const resultReg = await stageRepository.runInTransaction(async (tx) => {
       if (!(await stageRepository.claimRegistration(reg.id, reg.updatedAt, tx))) {
@@ -1192,16 +1216,26 @@ const service = {
     })
 
     if (currentStage && ['wb_in', 'wb_out'].includes(currentStage.stageCode)) {
+      let opened: boolean | null
+
       try {
-        await cctvService.afterDecision(reg.id, currentStage.stageCode, decision)
+        opened = await cctvService.afterDecision(reg.id, currentStage.stageCode, decision)
       } finally {
-        await laneService.afterCctvDecision(reg.id, decision)
+        isFreed = await laneService.afterCctvDecision(reg.id, decision)
       }
+
+      isFreed &&= opened !== false
+
+      // Without a CCTV hold or camera session its lane or tap may still have the truck on the bridge.
+      if (resultReg?.status === 'REJECTED')
+        isFreed = (await sendBack('Ditolak manajer.', opened !== null)) && isFreed
     }
+
+    const barrierNote = isFreed ? '' : ` ${BARRIER_CLOSED}`
 
     if (decision === 'reject') {
       return {
-        message: 'CCTV Override rejected. The registration is now rejected.',
+        message: `CCTV Override rejected. The registration is now rejected.${barrierNote}`,
         data: null,
       }
     }
@@ -1211,7 +1245,7 @@ const service = {
       : null
 
     return {
-      message: 'CCTV Override approved. The ticket may proceed.',
+      message: `CCTV Override approved. The ticket may proceed.${barrierNote}`,
       data: {
         regist_status: resultReg ? toTcsStatus(resultReg.status) : 'active',
         current_stage_code: nextStage?.stageCode ?? null,
@@ -1227,9 +1261,7 @@ const service = {
       throw new MobileApiError('Registration not found', 404)
     }
 
-    if (TERMINAL_STATUSES.includes(reg.status as (typeof TERMINAL_STATUSES)[number])) {
-      throw new MobileApiError('This registration is already closed.', 422)
-    }
+    openOrFail(reg.status)
 
     const currentStage = resolveCurrentStage(reg.flow.stages, reg.stageCode)
 
@@ -1564,6 +1596,8 @@ const service = {
       )
     }
 
+    const sendBack = await sendBackAfterEnd(reg.id)
+
     await stageRepository.runInTransaction(async (tx) => {
       if (!(await stageRepository.claimRegistration(reg.id, reg.updatedAt, tx))) {
         throw new MobileApiError('Data truk baru saja berubah. Muat ulang lalu coba lagi.', 409)
@@ -1597,6 +1631,13 @@ const service = {
 
       await stageRepository.cancelOpenWeighing(reg.id, tx)
 
+      await holdRepository.closeDecisions(tx, reg.id, {
+        via: 'MANAGER',
+        by: manager,
+        reason: note?.trim() || row.reason,
+        at: now,
+      })
+
       await stageRepository.updateRegistration(
         reg.id,
         {
@@ -1611,8 +1652,12 @@ const service = {
       )
     })
 
+    const isFreed = await sendBack('Truk dibatalkan manajer.')
+
     return {
-      message: 'Registrasi dibatalkan.',
+      message: isFreed
+        ? 'Registrasi dibatalkan.'
+        : 'Registrasi dibatalkan. Timbangan belum bebas: cek apakah truk masih di atasnya dan buka palang di belakangnya.',
       data: {
         request_id: row.id,
         status: 'APPLIED',
@@ -1928,6 +1973,16 @@ const service = {
       bytes: Buffer.from(buffer),
     }
   },
+}
+
+const BARRIER_CLOSED =
+  'The barrier did not open: check whether the truck is still on the weighbridge and open it by hand.'
+
+/** An ended trip takes no more decisions: its card may already be with another truck. */
+function openOrFail(status: string) {
+  if (TERMINAL_STATUSES.includes(status as (typeof TERMINAL_STATUSES)[number])) {
+    throw new MobileApiError('This registration is already closed.', 422)
+  }
 }
 
 export default {

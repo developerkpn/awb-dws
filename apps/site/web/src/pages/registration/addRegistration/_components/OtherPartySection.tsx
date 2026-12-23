@@ -1,7 +1,8 @@
+import { useEffect } from 'react'
 import { Controller, useWatch } from 'react-hook-form'
 import { DecimalInput } from '@/components/DecimalInput'
 import { Field, Input } from '@/ui/Field'
-import type { RegistrationSectionProps } from '@/types/registration'
+import type { OriginSectionProps } from '@/types/registration'
 import { ChoiceGroup } from './ChoiceGroup'
 import { formatKg } from './defaults'
 import { Section } from './Section'
@@ -15,7 +16,7 @@ const ANSWERS = [
   {
     value: 'no',
     label: 'No',
-    description: 'No other-party weight',
+    description: 'The truck brings no WB ticket',
   },
 ] as const
 
@@ -27,8 +28,9 @@ function toLocalInput(value: string | undefined) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
 }
 
-export function OtherPartySection({ form }: RegistrationSectionProps) {
-  const { control, register, formState } = form
+export function OtherPartySection({ form, origin }: OriginSectionProps) {
+  const { control, register, formState, setValue } = form
+  const intercompany = origin === 'INTERCOMPANY'
   const errors = formState.errors
 
   const answer = useWatch({
@@ -48,12 +50,25 @@ export function OtherPartySection({ form }: RegistrationSectionProps) {
 
   const net = (Number(gross) || 0) - (Number(tare) || 0)
 
+  // An intercompany truck always brings the staging WB ticket; only an other party is asked.
+  useEffect(() => {
+    if (intercompany && answer !== true) setValue('hasOtherPartyWeight', true)
+  }, [intercompany, answer, setValue])
+
+  useEffect(() => {
+    if (!intercompany) setValue('hasOtherPartyWeight', undefined)
+  }, [intercompany, setValue])
+
   return (
     <Section
       id="otherParty"
       step={4}
-      title="Other-party weighbridge ticket"
-      description="Does the truck carry a weighbridge ticket from an estate, supplier or another mill?"
+      title="Origin WB ticket"
+      description={
+        intercompany
+          ? 'The WB ticket from staging. Check fills it in; complete what is missing.'
+          : 'Does the truck carry a weighbridge ticket from an estate, supplier or another mill?'
+      }
       invalid={
         !!errors.hasOtherPartyWeight ||
         !!errors.otherPartyReference ||
@@ -62,19 +77,22 @@ export function OtherPartySection({ form }: RegistrationSectionProps) {
         !!errors.otherPartyTare
       }
     >
-      <Controller
-        control={control}
-        name="hasOtherPartyWeight"
-        render={({ field }) => (
-          <ChoiceGroup
-            label="Other-party weighbridge ticket"
-            value={field.value === undefined ? undefined : field.value ? 'yes' : 'no'}
-            options={ANSWERS}
-            invalid={!!errors.hasOtherPartyWeight}
-            onChange={(value) => field.onChange(value === 'yes')}
-          />
-        )}
-      />
+      {!intercompany && (
+        <Controller
+          control={control}
+          name="hasOtherPartyWeight"
+          render={({ field }) => (
+            <ChoiceGroup
+              label="Origin WB ticket"
+              // The watched answer, not field.value: a field reset to undefined keeps its old value.
+              value={answer === undefined ? undefined : answer ? 'yes' : 'no'}
+              options={ANSWERS}
+              invalid={!!errors.hasOtherPartyWeight}
+              onChange={(value) => field.onChange(value === 'yes')}
+            />
+          )}
+        />
+      )}
       {errors.hasOtherPartyWeight && (
         <p role="alert" className="mt-2 text-sm text-brand-700">
           {errors.hasOtherPartyWeight.message}
@@ -82,7 +100,7 @@ export function OtherPartySection({ form }: RegistrationSectionProps) {
       )}
 
       {answer && (
-        <div className="mt-5 grid gap-4 sm:grid-cols-3">
+        <div className={`grid gap-4 sm:grid-cols-3 ${intercompany ? '' : 'mt-5'}`}>
           <Field label="Gross (kg)" required error={errors.otherPartyGross?.message}>
             <DecimalInput form={form} name="otherPartyGross" placeholder="Enter the gross in kg" />
           </Field>

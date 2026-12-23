@@ -73,6 +73,7 @@ function present(row: ListedRegistration): RegistrationListItem {
     cancelledAt: iso(row.cancelledAt),
     status: row.status as RegistrationStatus,
     hasDriverPhoto: row.photos.some((photo) => photo.kind === 'DRIVER'),
+    hasTicket: row.weighing?.status === 'COMPLETED',
     flow: {
       code: row.flow.code,
       name: row.flow.name,

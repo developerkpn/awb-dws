@@ -106,7 +106,7 @@ export function SummaryPanel({ form, submitted, isSaving, onSave, onCancel }: Su
     },
     {
       section: 'otherParty',
-      label: 'Other-party ticket',
+      label: 'Origin WB ticket',
       value:
         hasOtherParty === undefined
           ? 'Not answered'

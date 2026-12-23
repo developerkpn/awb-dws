@@ -15,6 +15,18 @@ export const LIMIT_HOLD = 'LIMIT_HOLD'
 
 export const HOLD_PHASES = [CCTV_HOLD, LIMIT_HOLD]
 
+/** Phases of a truck let in whose weight is not saved yet; it may still be on the bridge after a timeout. */
+export const UNWEIGHED_PHASES = ['ENTRY_ALLOWED', 'TAP1_VERIFIED', 'FAULT']
+
+/** Phases while the kiosk records a weight, before the exit barrier opens. */
+export const RECORDING_PHASES = ['CAPTURED', 'COMMITTED']
+
+/** Longer than a kiosk takes to record a weight; an older recording phase is left over from a crash. */
+const RECORDING_MS = 60_000
+
+export const isRecording = (row: { phase: string; updatedAt: Date }, now: Date) =>
+  RECORDING_PHASES.includes(row.phase) && now.getTime() - row.updatedAt.getTime() < RECORDING_MS
+
 export default {
   lane(lane: string) {
     return prisma.wbLane.findUnique({
@@ -94,6 +106,13 @@ export default {
       where: {
         lane,
         phase: { notIn: HOLD_PHASES },
+        // A weight being recorded keeps the lane, also from a second read of its own card.
+        NOT: {
+          phase: { in: RECORDING_PHASES },
+          updatedAt: {
+            gt: new Date(now.getTime() - RECORDING_MS),
+          },
+        },
         OR: [
           {
             phase: { notIn: OPEN_PHASES },
@@ -220,6 +239,62 @@ export default {
     })
 
     return count === 1 ? row : null
+  },
+  /**
+   * Every lane still naming this registration: a hold, a session, a failed one or one sent to its exit.
+   * A truck that failed on one weighbridge and moved to another has a row on both.
+   */
+  lanesOf(registrationId: string) {
+    return prisma.wbLane.findMany({
+      where: {
+        registrationId,
+        phase: {
+          in: [...HOLD_PHASES, ...UNWEIGHED_PHASES, ...RECORDING_PHASES, 'EXIT_AUTHORIZED'],
+        },
+      },
+    })
+  },
+
+  /** Cancelled or rejected: the truck may no longer go on. */
+  async hasEnded(registrationId: string) {
+    const count = await prisma.registration.count({
+      where: {
+        id: registrationId,
+        status: {
+          in: ['CANCELLED', 'REJECTED'],
+        },
+      },
+    })
+
+    return count > 0
+  },
+
+  /** True when the step this truck came for is already weighed, e.g. at the console after a kiosk fault. */
+  async isWeighed(registrationId: string, step: string | null) {
+    const weighing = await prisma.weighing.findUnique({
+      where: { registrationId },
+      select: { secondWeightKg: true },
+    })
+
+    return weighing !== null && (step !== 'SECOND' || weighing.secondWeightKg !== null)
+  },
+
+  /** Ends a session or hold of this registration without a weight; false when it already moved on. */
+  async endSession(lane: string, registrationId: string, from: string, message: string) {
+    const { count } = await prisma.wbLane.updateMany({
+      where: {
+        lane,
+        registrationId,
+        phase: from,
+      },
+      data: {
+        phase: 'RELEASED',
+        expiresAt: new Date(),
+        message,
+      },
+    })
+
+    return count === 1
   },
   update(lane: string, data: Prisma.WbLaneUpdateInput) {
     return prisma.wbLane.update({

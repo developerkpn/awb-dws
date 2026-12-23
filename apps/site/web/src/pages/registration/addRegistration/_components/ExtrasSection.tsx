@@ -2,13 +2,6 @@ import { Field, Input } from '@/ui/Field'
 import type { GroupProps, RegistrationSectionProps } from '@/types/registration'
 import { Section } from './Section'
 
-const FLAGS = [
-  ['isDifferentEstate', 'Estate differs from the DO'],
-  ['isReturn', 'Return'],
-  ['needsLastWeighingCheck', 'Check on last weighing (remaining lot)'],
-  ['needsContainerCheck', 'Container check needed'],
-] as const
-
 function Group({ title, children }: GroupProps) {
   return (
     <div className="space-y-3">
@@ -26,7 +19,7 @@ export function ExtrasSection({ form }: RegistrationSectionProps) {
     <Section
       id="extras"
       title="Extras (optional)"
-      description="Container, delivery note, seal, remarks and flags. Fill in when present."
+      description="Container, delivery note, seal and remarks. Fill in when present."
       invalid={!!errors.containerNumber}
     >
       <div className="space-y-6">
@@ -67,17 +60,6 @@ export function ExtrasSection({ form }: RegistrationSectionProps) {
             <Field label="Additional info">
               <Input placeholder="Enter any additional info" {...register('additionalInfo')} />
             </Field>
-          </div>
-        </Group>
-
-        <Group title="Flags">
-          <div className="grid gap-2 sm:grid-cols-2">
-            {FLAGS.map(([name, label]) => (
-              <label key={name} className="flex items-center gap-2 text-sm text-stone-700">
-                <input type="checkbox" className="size-4 accent-brand-600" {...register(name)} />
-                {label}
-              </label>
-            ))}
           </div>
         </Group>
       </div>

@@ -3,17 +3,29 @@ import type { AddressInfo } from 'node:net'
 import request from 'supertest'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type TestAgent from 'supertest/lib/agent'
+import type { MobileAuthUser } from '../src/types/tcs'
 import app from '../src/app'
 import { env } from '../src/config/env'
 import { barriersOf, bridgeSides, loadControllers } from '../src/config/controllers'
 import { prisma } from '../src/config/prisma'
 import { clearReadings, currentReading, noteFrame } from '../src/devices'
+import { Prisma } from '../src/generated/prisma/client'
 import { LineReader, parseIndicatorLine } from '../src/devices/indicator/indicator.protocol'
 import { serialByKey } from '../src/lib/serial'
+import cctvService from '../src/modules/cctv/cctv.service'
+import journeyService from '../src/modules/journey/journey.service'
+import gateRepository from '../src/modules/gate/gate.repository'
 import { gateHandlers } from '../src/modules/gate/gate.service'
+import managerService from '../src/modules/manager/manager.service'
+import { lastScreenOf, publishScreen } from '../src/realtime/lane-hub'
+import holdRepository from '../src/modules/weighbridge/hold.repository'
 import holdService from '../src/modules/weighbridge/hold.service'
+import laneRepository from '../src/modules/weighbridge/lane.repository'
 import laneService from '../src/modules/weighbridge/lane.service'
-import { trucksOnWeighbridges } from '../src/modules/weighbridge/weighbridge.service'
+import weighbridgeService, {
+  trucksOnWeighbridges,
+  WeighingHeldError,
+} from '../src/modules/weighbridge/weighbridge.service'
 import {
   createOperator,
   DRIVER_PHOTO,
@@ -24,6 +36,16 @@ import {
 } from './helpers'
 
 const LANE = 'WB1'
+
+const manager: MobileAuthUser = {
+  id: 'lanetest-manager',
+  username: 'lanetest_manager',
+  name: 'manager',
+  isActive: true,
+  roles: ['manager'],
+  roleLabels: { manager: 'manager' },
+}
+
 const CARD_A = '7800000001'
 const CARD_B = '7800000002'
 const CARD_C = '7800000003'
@@ -344,6 +366,7 @@ describe('unmanned weighbridge lane', () => {
     })
 
     expect(await prisma.weighing.count()).toBe(0)
+    expect(lastScreenOf(LANE)).toMatchObject({ sameReader: false })
 
     const again = await dataTap(CARD_A)
 
@@ -359,6 +382,13 @@ describe('unmanned weighbridge lane', () => {
 
     weigh(100)
     expect((await captureTap(CARD_A)).body.message).toContain('belum berada di atas')
+
+    // The kiosk shows why the tap was refused, with the same reader as before.
+    expect(lastScreenOf(LANE)).toMatchObject({
+      phase: 'TAP1_VERIFIED',
+      notice: 'Truk belum berada di atas timbangan.',
+      sameReader: false,
+    })
 
     weigh(30_000, false)
 
@@ -500,6 +530,7 @@ describe('unmanned weighbridge lane', () => {
     await prisma.wbLane.deleteMany({})
     expect((await entryTap(CARD_B)).status).toBe(200)
     expect((await dataTap(CARD_B)).body.data.lane_phase).toBe('TAP1_VERIFIED')
+    expect(lastScreenOf(LANE)).toMatchObject({ sameReader: true })
 
     weigh(28_000)
 
@@ -895,7 +926,7 @@ describe('unmanned weighbridge lane', () => {
         where: { cardNumber: SECURITY_CARD },
       })
     }
-  })
+  }, 30_000)
 
   it('a weigh-out over its DO limit is held at the kiosk until a security card sends the truck back', async () => {
     await prisma.wbLane.deleteMany({})
@@ -1206,6 +1237,1438 @@ describe('unmanned weighbridge lane', () => {
         data: { gateConfig: null },
       })
     }
+  })
+
+  it('a security card on an open session cancels it before the weight and opens the entry barrier', async () => {
+    await prisma.wbLane.deleteMany({})
+
+    const card = '7800000021'
+    const id = await register(card)
+
+    await prisma.rfidCard.create({
+      data: {
+        cardNumber: SECURITY_CARD,
+        isSecurityCard: true,
+        holderName: 'Budi',
+      },
+    })
+
+    try {
+      clearReadings()
+      await onBridge(card)
+
+      const cancelled = await dataTap(SECURITY_CARD)
+
+      expect(cancelled.status).toBe(200)
+      expect(cancelled.body.data.lane_phase).toBe('RELEASED')
+      expect(cancelled.body.message).toContain('Dibatalkan oleh Budi (security)')
+
+      expect(
+        await prisma.wbLane.findUniqueOrThrow({
+          where: { lane: LANE },
+        }),
+      ).toMatchObject({ phase: 'RELEASED' })
+
+      expect(
+        await prisma.weighing.count({
+          where: { registrationId: id },
+        }),
+      ).toBe(0)
+
+      // The trip goes on: the truck can tap in again and be weighed.
+      clearReadings()
+      await onBridge(card)
+    } finally {
+      await prisma.rfidCard.deleteMany({
+        where: { cardNumber: SECURITY_CARD },
+      })
+    }
+  })
+
+  it('a security card still lets a truck out after its session timed out or failed', async () => {
+    await prisma.wbLane.deleteMany({})
+
+    const card = '7800000022'
+    const id = await register(card)
+
+    const lapse = (phase: string) =>
+      prisma.wbLane.update({
+        where: { lane: LANE },
+        data: {
+          phase,
+          expiresAt: new Date(Date.now() - 1_000),
+        },
+      })
+
+    await prisma.rfidCard.create({
+      data: {
+        cardNumber: SECURITY_CARD,
+        isSecurityCard: true,
+        holderName: 'Budi',
+      },
+    })
+
+    try {
+      for (const phase of ['TAP1_VERIFIED', 'FAULT']) {
+        clearReadings()
+        await onBridge(card)
+        await lapse(phase)
+
+        // The truck already left: the card opens nothing.
+        weigh(0)
+        expect((await dataTap(SECURITY_CARD)).status).toBe(403)
+
+        weigh(20_000)
+
+        const released = await dataTap(SECURITY_CARD)
+
+        expect(released.body.data.lane_phase).toBe('RELEASED')
+        // No controller is connected here, so the kiosk must not claim that the barrier opened.
+        expect(released.body.message).toContain('belum terbuka')
+
+        // The card tries the barrier again while the truck is still there.
+        expect((await dataTap(SECURITY_CARD)).body.data.lane_phase).toBe('RELEASED')
+      }
+
+      // Weighed at the console after the fault: there is nothing left to cancel.
+      clearReadings()
+      await onBridge(card)
+
+      const weighed = await agent.post(`/api/weighbridge/${id}/first`).set('Origin', ORIGIN).send({
+        weightKg: '20000',
+        manualReason: 'Kiosk gagal',
+      })
+
+      expect(weighed.status).toBe(200)
+      await lapse('FAULT')
+      weigh(20_000)
+      expect((await dataTap(SECURITY_CARD)).status).toBe(403)
+    } finally {
+      await prisma.rfidCard.deleteMany({
+        where: { cardNumber: SECURITY_CARD },
+      })
+    }
+  }, 30_000)
+
+  it('cancelling a truck on the bridge frees its lane and sends it back, held or not', async () => {
+    await createOperator('lanetest_admin', { role: 'ADMIN' })
+    const admin = await signIn('lanetest_admin')
+
+    for (const [card, phase] of [
+      ['7800000023', 'TAP1_VERIFIED'],
+      ['7800000024', 'LIMIT_HOLD'],
+    ] as const) {
+      await prisma.wbLane.deleteMany({})
+
+      const id = await register(card)
+
+      clearReadings()
+      await onBridge(card)
+
+      await prisma.wbLane.update({
+        where: { lane: LANE },
+        data: { phase },
+      })
+
+      const cancelled = await admin
+        .post(`/api/weighbridge/${id}/cancel`)
+        .set('Origin', ORIGIN)
+        .send({ reason: 'SALAH TRUK' })
+
+      expect(cancelled.status).toBe(200)
+
+      expect(
+        await prisma.wbLane.findUniqueOrThrow({
+          where: { lane: LANE },
+        }),
+      ).toMatchObject({ phase: 'RELEASED' })
+
+      expect(lastScreenOf(LANE)).toMatchObject({
+        phase: 'FAULT',
+        journeyId: id,
+        message: expect.stringContaining('Truk dibatalkan'),
+      })
+
+      expect((await trucksOnWeighbridges()).filter((truck) => truck.usage === LANE)).toEqual([])
+    }
+  }, 30_000)
+
+  it('a truck cancelled while its weight is recorded never gets the exit', async () => {
+    await createOperator('lanetest_admin2', { role: 'ADMIN' })
+    const admin = await signIn('lanetest_admin2')
+
+    for (const [card, saved] of [
+      ['7800000026', false],
+      ['7800000027', true],
+    ] as const) {
+      await prisma.wbLane.deleteMany({})
+
+      const id = await register(card)
+
+      clearReadings()
+      await onBridge(card)
+      weigh(20_000)
+
+      const cancel = async () => {
+        const res = await admin
+          .post(`/api/weighbridge/${id}/cancel`)
+          .set('Origin', ORIGIN)
+          .send({ reason: 'SALAH TRUK' })
+
+        expect(res.status).toBe(200)
+      }
+
+      const check = cctvService.checkWeighing
+      const record = journeyService.record
+
+      // Before the weight is saved (during the CCTV check), then right after it.
+      const during = saved
+        ? vi.spyOn(journeyService, 'record').mockImplementation(async (event) => {
+            if (event.event === 'WEIGHED_IN') await cancel()
+
+            return record(event)
+          })
+        : vi.spyOn(cctvService, 'checkWeighing').mockImplementation(async (...args) => {
+            await cancel()
+
+            return check(...args)
+          })
+
+      const tapped = await captureTap(card)
+
+      during.mockRestore()
+
+      expect(tapped.status).toBe(403)
+      expect(tapped.body.message).toContain('Truk dibatalkan')
+
+      expect(
+        await prisma.wbLane.findUniqueOrThrow({
+          where: { lane: LANE },
+        }),
+      ).toMatchObject({ phase: 'RELEASED' })
+
+      expect(lastScreenOf(LANE)?.message).toContain('Truk dibatalkan')
+    }
+  }, 30_000)
+
+  it('the entry reader leaves a weight being recorded alone, so the exit still opens', async () => {
+    await prisma.wbLane.deleteMany({})
+
+    const card = '7800000028'
+
+    await register(card)
+    clearReadings()
+    await onBridge(card)
+    weigh(20_000)
+
+    const check = cctvService.checkWeighing
+
+    const during = vi.spyOn(cctvService, 'checkWeighing').mockImplementation(async (...args) => {
+      const again = await entryTap(card)
+
+      expect(again.status).toBe(403)
+      expect(again.body.message).toContain('sedang direkam')
+
+      return check(...args)
+    })
+
+    const tapped = await captureTap(card)
+
+    during.mockRestore()
+
+    expect(tapped.body.data.lane_phase).toBe('EXIT_AUTHORIZED')
+  })
+
+  it('a security card frees a truck whose recording stopped halfway, not one still recording', async () => {
+    await prisma.wbLane.deleteMany({})
+
+    const card = '7800000029'
+
+    await register(card)
+
+    await prisma.rfidCard.create({
+      data: {
+        cardNumber: SECURITY_CARD,
+        isSecurityCard: true,
+      },
+    })
+
+    try {
+      clearReadings()
+      await onBridge(card)
+      weigh(20_000)
+
+      const captured = (updatedAt: Date) =>
+        prisma.wbLane.update({
+          where: { lane: LANE },
+          data: {
+            phase: 'CAPTURED',
+            updatedAt,
+          },
+        })
+
+      await captured(new Date())
+      expect((await dataTap(SECURITY_CARD)).status).toBe(403)
+
+      await captured(new Date(Date.now() - 61_000))
+      expect((await dataTap(SECURITY_CARD)).body.data.lane_phase).toBe('RELEASED')
+    } finally {
+      await prisma.rfidCard.deleteMany({
+        where: { cardNumber: SECURITY_CARD },
+      })
+    }
+  })
+
+  it('a cancel during a refused capture keeps the back-off screen', async () => {
+    await createOperator('lanetest_admin3', { role: 'ADMIN' })
+    const admin = await signIn('lanetest_admin3')
+
+    await prisma.wbLane.deleteMany({})
+
+    const card = '7800000030'
+    const id = await register(card)
+
+    clearReadings()
+    await onBridge(card)
+    weigh(20_000, false)
+
+    const move = laneRepository.move
+
+    const during = vi.spyOn(laneRepository, 'move').mockImplementation(async (...args) => {
+      if (args[3] === 'TAP1_VERIFIED')
+        await admin
+          .post(`/api/weighbridge/${id}/cancel`)
+          .set('Origin', ORIGIN)
+          .send({ reason: 'SALAH TRUK' })
+
+      return move(...args)
+    })
+
+    const tapped = await captureTap(card)
+
+    during.mockRestore()
+
+    expect(tapped.body.message).toContain('Truk dibatalkan')
+
+    expect(lastScreenOf(LANE)).toMatchObject({
+      phase: 'FAULT',
+      message: expect.stringContaining('Truk dibatalkan'),
+    })
+  })
+
+  it('cancelling a truck weighed at the console after a fault opens nothing behind the next one', async () => {
+    await createOperator('lanetest_admin4', { role: 'ADMIN' })
+    const admin = await signIn('lanetest_admin4')
+
+    await prisma.wbLane.deleteMany({})
+
+    const card = '7800000031'
+    const id = await register(card)
+
+    clearReadings()
+    await onBridge(card)
+
+    const weighed = await agent.post(`/api/weighbridge/${id}/first`).set('Origin', ORIGIN).send({
+      weightKg: '20000',
+      manualReason: 'Kiosk gagal',
+    })
+
+    expect(weighed.status).toBe(200)
+
+    await prisma.wbLane.update({
+      where: { lane: LANE },
+      data: {
+        phase: 'FAULT',
+        expiresAt: new Date(Date.now() - 1_000),
+      },
+    })
+
+    // Another vehicle stands on the bridge now.
+    weigh(15_000)
+
+    const before = lastScreenOf(LANE)
+
+    const cancelled = await admin
+      .post(`/api/weighbridge/${id}/cancel`)
+      .set('Origin', ORIGIN)
+      .send({ reason: 'SALAH TRUK' })
+
+    expect(cancelled.status).toBe(200)
+    expect(lastScreenOf(LANE)).toBe(before)
+    // The load could still be this truck, so the admin is asked to look.
+    expect(cancelled.body.data.needsLaneCheck).toBe(true)
+  })
+
+  it('a cancel while an over-tare approval fails its CCTV check keeps the back-off screen', async () => {
+    await createOperator('lanetest_admin5', { role: 'ADMIN' })
+    const admin = await signIn('lanetest_admin5')
+
+    await prisma.wbLane.deleteMany({})
+
+    const card = '7800000032'
+    const id = await register(card)
+
+    clearReadings()
+    await onBridge(card)
+
+    await prisma.wbLane.update({
+      where: { lane: LANE },
+      data: {
+        phase: 'LIMIT_HOLD',
+        expiresAt: null,
+      },
+    })
+
+    const operator = await prisma.user.findFirstOrThrow({
+      where: { username: 'lanetest_operator' },
+    })
+
+    const hold = await prisma.weighingHold.create({
+      data: {
+        registrationId: id,
+        step: 'FIRST',
+        reason: 'OVER_TARE',
+        weighbridge: LANE,
+        kioskLane: LANE,
+        weightKg: 9_800,
+        checkedKg: 9_800,
+        message: 'Over tare',
+        header: '{}',
+        operatorId: operator.id,
+        capturedAt: new Date(),
+        managerCheckId: 'lanetest-over-tare',
+      },
+    })
+
+    const approving = vi.spyOn(weighbridgeService, 'firstFromHold').mockImplementation(async () => {
+      const res = await admin
+        .post(`/api/weighbridge/${id}/cancel`)
+        .set('Origin', ORIGIN)
+        .send({ reason: 'SALAH TRUK' })
+
+      expect(res.status).toBe(200)
+
+      return {
+        registrationId: id,
+        registrationNumber: 'GP',
+        weighingNumber: 'W1',
+        step: 'FIRST',
+        netKg: null,
+        isOverTare: true,
+        stageCode: 'wb_in',
+        cctvMessage: 'CCTV gagal',
+      }
+    })
+
+    await holdService.decideByManager(hold, 'approve', 'lanetest_manager')
+    approving.mockRestore()
+
+    expect(lastScreenOf(LANE)?.held).toBeUndefined()
+    expect(lastScreenOf(LANE)?.message).toContain('Truk dibatalkan')
+  })
+
+  it('cancelling a truck held on one weighbridge ignores its old failed lane on another', async () => {
+    await createOperator('lanetest_admin6', { role: 'ADMIN' })
+    const admin = await signIn('lanetest_admin6')
+
+    await prisma.wbLane.deleteMany({})
+
+    const card = '7800000033'
+    const id = await register(card)
+
+    // The other rows sort before and after WB1, so neither order may win by luck.
+    await prisma.wbLane.createMany({
+      data: ['WB0', 'WB2'].map((lane) => ({
+        lane,
+        phase: 'FAULT',
+        registrationId: id,
+        cardNumber: card,
+        step: 'FIRST',
+        expiresAt: new Date(Date.now() - 1_000),
+      })),
+    })
+
+    await prisma.wbLane.create({
+      data: {
+        lane: LANE,
+        phase: 'LIMIT_HOLD',
+        registrationId: id,
+        cardNumber: card,
+        step: 'FIRST',
+      },
+    })
+
+    clearReadings()
+
+    const cancelled = await admin
+      .post(`/api/weighbridge/${id}/cancel`)
+      .set('Origin', ORIGIN)
+      .send({ reason: 'SALAH TRUK' })
+
+    expect(cancelled.status).toBe(200)
+
+    expect(
+      await prisma.wbLane.findMany({
+        orderBy: { lane: 'asc' },
+        select: {
+          lane: true,
+          phase: true,
+        },
+      }),
+    ).toEqual([
+      {
+        lane: 'WB0',
+        phase: 'FAULT',
+      },
+      {
+        lane: LANE,
+        phase: 'RELEASED',
+      },
+      {
+        lane: 'WB2',
+        phase: 'FAULT',
+      },
+    ])
+  })
+
+  it('a manager reject after a cancel leaves the truck cancelled and its card alone', async () => {
+    await createOperator('lanetest_admin7', { role: 'ADMIN' })
+    const admin = await signIn('lanetest_admin7')
+
+    await prisma.wbLane.deleteMany({})
+
+    const card = '7800000034'
+    const id = await register(card)
+
+    const operator = await prisma.user.findFirstOrThrow({
+      where: { username: 'lanetest_operator' },
+    })
+
+    const { flowCode, stageCode } = await prisma.registration.findUniqueOrThrow({
+      where: { id },
+    })
+
+    const check = await prisma.managerCheck.create({
+      data: {
+        registrationId: id,
+        flowCode,
+        stageCode,
+      },
+    })
+
+    const hold = await prisma.weighingHold.create({
+      data: {
+        registrationId: id,
+        step: 'FIRST',
+        reason: 'OVER_TARE',
+        weighbridge: LANE,
+        kioskLane: LANE,
+        weightKg: 9_800,
+        checkedKg: 9_800,
+        message: 'Over tare',
+        header: '{}',
+        operatorId: operator.id,
+        capturedAt: new Date(),
+        managerCheckId: check.id,
+      },
+    })
+
+    const decide = holdRepository.decide
+
+    // The cancel lands after the decision is saved, and the card goes to another truck at once.
+    const deciding = vi.spyOn(holdRepository, 'decide').mockImplementation(async (...args) => {
+      const decided = await decide(...args)
+
+      const res = await admin
+        .post(`/api/weighbridge/${id}/cancel`)
+        .set('Origin', ORIGIN)
+        .send({ reason: 'SALAH TRUK' })
+
+      expect(res.status).toBe(200)
+      await register(card)
+
+      return decided
+    })
+
+    const cardOf = () =>
+      prisma.rfidCard.findUnique({
+        where: { cardNumber: card },
+        select: { updatedBy: true },
+      })
+
+    await expect(holdService.decideByManager(hold, 'reject', 'lanetest_manager')).rejects.toThrow(
+      'already cancelled',
+    )
+
+    deciding.mockRestore()
+
+    expect((await cardOf())?.updatedBy).not.toBe('lanetest_manager')
+
+    expect(
+      await prisma.registration.findUniqueOrThrow({
+        where: { id },
+      }),
+    ).toMatchObject({ status: 'CANCELLED' })
+
+    expect(
+      await prisma.weighingHold.findUniqueOrThrow({
+        where: { id: hold.id },
+      }),
+    ).toMatchObject({ status: 'CANCELLED' })
+  })
+
+  it('without an indicator reading a cancel leaves the barrier to a security card on the spot', async () => {
+    await createOperator('lanetest_admin8', { role: 'ADMIN' })
+    const admin = await signIn('lanetest_admin8')
+
+    await prisma.wbLane.deleteMany({})
+
+    const card = '7800000035'
+    const id = await register(card)
+
+    await prisma.rfidCard.create({
+      data: {
+        cardNumber: SECURITY_CARD,
+        isSecurityCard: true,
+      },
+    })
+
+    const lapse = () =>
+      prisma.wbLane.update({
+        where: { lane: LANE },
+        data: {
+          phase: 'FAULT',
+          expiresAt: new Date(Date.now() - 1_000),
+        },
+      })
+
+    try {
+      clearReadings()
+      await onBridge(card)
+      await lapse()
+      clearReadings()
+      expect((await dataTap(SECURITY_CARD)).body.data.lane_phase).toBe('RELEASED')
+
+      await onBridge(card)
+      await lapse()
+      clearReadings()
+
+      const cancelled = await admin
+        .post(`/api/weighbridge/${id}/cancel`)
+        .set('Origin', ORIGIN)
+        .send({ reason: 'SALAH TRUK' })
+
+      expect(cancelled.status).toBe(200)
+      expect(lastScreenOf(LANE)?.message).toContain('Timbangan tidak terbaca')
+
+      expect(
+        await prisma.wbLane.findUniqueOrThrow({
+          where: { lane: LANE },
+        }),
+      ).toMatchObject({ phase: 'FAULT' })
+
+      expect((await dataTap(SECURITY_CARD)).body.data.lane_phase).toBe('RELEASED')
+    } finally {
+      await prisma.rfidCard.deleteMany({
+        where: { cardNumber: SECURITY_CARD },
+      })
+    }
+  })
+
+  it('a security card closes the hold a stopped recording left, and only on its own lane', async () => {
+    await prisma.wbLane.deleteMany({})
+
+    const card = '7800000036'
+    const id = await register(card)
+
+    await prisma.rfidCard.create({
+      data: {
+        cardNumber: SECURITY_CARD,
+        isSecurityCard: true,
+      },
+    })
+
+    const operator = await prisma.user.findFirstOrThrow({
+      where: { username: 'lanetest_operator' },
+    })
+
+    // The truck also holds a manned weighbridge, which this kiosk must leave alone.
+    const release = vi.spyOn(gateRepository, 'releaseTap').mockResolvedValue(undefined as never)
+
+    const holders = vi.spyOn(gateRepository, 'findTrucksOnWeighbridges').mockResolvedValue([
+      {
+        registrationId: id,
+        usage: 'WB5',
+        tapId: 'lanetest-tap',
+      },
+    ] as never)
+
+    try {
+      for (const [kioskLane, status] of [
+        ['WB2', 'PENDING'],
+        [LANE, 'SENT_BACK'],
+      ] as const) {
+        clearReadings()
+        await prisma.wbLane.deleteMany({})
+        await onBridge(card)
+
+        const hold = await prisma.weighingHold.create({
+          data: {
+            registrationId: id,
+            step: 'FIRST',
+            reason: 'OVER_TARE',
+            weighbridge: kioskLane,
+            kioskLane,
+            weightKg: 9_800,
+            checkedKg: 9_800,
+            message: 'Over tare',
+            header: '{}',
+            operatorId: operator.id,
+            capturedAt: new Date(),
+            managerCheckId: `lanetest-left-${kioskLane}`,
+          },
+        })
+
+        await prisma.wbLane.update({
+          where: { lane: LANE },
+          data: {
+            phase: 'CAPTURED',
+            updatedAt: new Date(Date.now() - 61_000),
+          },
+        })
+
+        weigh(20_000)
+        expect((await dataTap(SECURITY_CARD)).body.data.lane_phase).toBe('RELEASED')
+
+        expect(
+          await prisma.weighingHold.findUniqueOrThrow({
+            where: { id: hold.id },
+          }),
+        ).toMatchObject({ status })
+
+        await prisma.weighingHold.delete({
+          where: { id: hold.id },
+        })
+      }
+
+      expect(release).not.toHaveBeenCalled()
+    } finally {
+      release.mockRestore()
+      holders.mockRestore()
+
+      await prisma.rfidCard.deleteMany({
+        where: { cardNumber: SECURITY_CARD },
+      })
+    }
+  })
+
+  it('a weight held just after a cancel leaves no hold or manager check behind', async () => {
+    await createOperator('lanetest_admin9', { role: 'ADMIN' })
+    const admin = await signIn('lanetest_admin9')
+
+    const id = await register('7800000037')
+
+    const { flowCode, stageCode } = await prisma.registration.findUniqueOrThrow({
+      where: { id },
+    })
+
+    const operator = await prisma.user.findFirstOrThrow({
+      where: { username: 'lanetest_operator' },
+    })
+
+    const cancelled = await admin
+      .post(`/api/weighbridge/${id}/cancel`)
+      .set('Origin', ORIGIN)
+      .send({ reason: 'SALAH TRUK' })
+
+    expect(cancelled.status).toBe(200)
+
+    await expect(
+      holdRepository.create(
+        {
+          registrationId: id,
+          step: 'FIRST',
+          reason: 'OVER_TARE',
+          weighbridge: LANE,
+          kioskLane: LANE,
+          operatorId: operator.id,
+          manualReason: null,
+          weightKg: new Prisma.Decimal(9_800),
+          checkedKg: new Prisma.Decimal(9_800),
+          limitMinKg: null,
+          limitMaxKg: null,
+          message: 'Over tare',
+          header: '{}',
+          capturedAt: new Date(),
+        },
+        {
+          flowCode,
+          stageCode,
+          cycleCount: 1,
+          retryCounter: 0,
+        },
+      ),
+    ).rejects.toThrow('already cancelled')
+
+    expect(
+      await prisma.weighingHold.count({
+        where: { registrationId: id },
+      }),
+    ).toBe(0)
+
+    expect(
+      await prisma.managerCheck.count({
+        where: { registrationId: id },
+      }),
+    ).toBe(0)
+  })
+
+  it('a cancel during the first kiosk tap keeps the back-off screen, also after a while', async () => {
+    await createOperator('lanetest_admin10', { role: 'ADMIN' })
+    const admin = await signIn('lanetest_admin10')
+
+    await prisma.wbLane.deleteMany({})
+
+    const card = '7800000038'
+    const id = await register(card)
+
+    clearReadings()
+    expect((await entryTap(card)).status).toBe(200)
+    weigh(20_000)
+
+    const find = gateRepository.findActiveRegistration
+
+    const during = vi.spyOn(gateRepository, 'findActiveRegistration').mockImplementation((async (
+      ...args: Parameters<typeof find>
+    ) => {
+      await admin
+        .post(`/api/weighbridge/${id}/cancel`)
+        .set('Origin', ORIGIN)
+        .send({ reason: 'SALAH TRUK' })
+
+      return find(...args)
+    }) as typeof find)
+
+    const tapped = await dataTap(card)
+
+    during.mockRestore()
+
+    expect(tapped.body.message).toContain('Truk dibatalkan')
+
+    // The barrier did not open, so a kiosk that connects much later still asks for help.
+    const shown = lastScreenOf(LANE)
+
+    expect(shown).toMatchObject({
+      message: expect.stringContaining('Truk dibatalkan'),
+      needsHelp: true,
+    })
+
+    publishScreen({
+      ...shown!,
+      at: new Date(Date.now() - 60_000).toISOString(),
+    })
+
+    expect((await laneService.screenOf(LANE)).message).toContain('Truk dibatalkan')
+  })
+
+  it('a cancel whose weighbridge cannot be freed is still reported as cancelled', async () => {
+    await createOperator('lanetest_admin11', { role: 'ADMIN' })
+    const admin = await signIn('lanetest_admin11')
+
+    await prisma.wbLane.deleteMany({})
+
+    const id = await register('7800000039')
+    const failing = vi.spyOn(laneRepository, 'lanesOf').mockRejectedValue(new Error('db down'))
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+    const cancelled = await admin
+      .post(`/api/weighbridge/${id}/cancel`)
+      .set('Origin', ORIGIN)
+      .send({ reason: 'SALAH TRUK' })
+
+    failing.mockRestore()
+
+    expect(logged).toHaveBeenCalledOnce()
+    logged.mockRestore()
+
+    expect(cancelled.status).toBe(200)
+    expect(cancelled.body.data.needsLaneCheck).toBe(true)
+  })
+
+  it('a weight held after security already sent the truck off leaves no pending hold', async () => {
+    await prisma.wbLane.deleteMany({})
+
+    const card = '7800000040'
+    const id = await register(card)
+
+    clearReadings()
+    await onBridge(card)
+    weigh(20_000)
+
+    const operator = await prisma.user.findFirstOrThrow({
+      where: { username: 'lanetest_operator' },
+    })
+
+    const { flowCode, stageCode } = await prisma.registration.findUniqueOrThrow({
+      where: { id },
+    })
+
+    const check = await prisma.managerCheck.create({
+      data: {
+        registrationId: id,
+        flowCode,
+        stageCode,
+      },
+    })
+
+    const saving = vi.spyOn(weighbridgeService, 'first').mockImplementation(async () => {
+      const hold = await prisma.weighingHold.create({
+        data: {
+          registrationId: id,
+          step: 'FIRST',
+          reason: 'OVER_DO',
+          weighbridge: LANE,
+          kioskLane: LANE,
+          weightKg: 20_000,
+          checkedKg: 20_000,
+          message: 'Over DO',
+          header: '{}',
+          operatorId: operator.id,
+          capturedAt: new Date(),
+          managerCheckId: check.id,
+        },
+      })
+
+      await laneRepository.endSession(LANE, id, 'CAPTURED', 'Dibatalkan oleh Budi (security).')
+
+      throw new WeighingHeldError(hold)
+    })
+
+    const tapped = await captureTap(card)
+
+    saving.mockRestore()
+
+    expect(tapped.body.message).toContain('Dibatalkan oleh Budi')
+
+    expect(
+      await prisma.weighingHold.findFirstOrThrow({
+        where: { registrationId: id },
+      }),
+    ).toMatchObject({ status: 'SENT_BACK' })
+  })
+
+  describe.each(['the console', 'the manager app'])('a truck cancelled from %s', (from) => {
+    const ender = from === 'the console' ? 'lanetest_ender1' : 'lanetest_ender2'
+    let admin: TestAgent
+
+    beforeAll(async () => {
+      await createOperator(ender, { role: 'ADMIN' })
+      admin = await signIn(ender)
+    })
+
+    it.each([
+      'none',
+      'ENTRY_ALLOWED',
+      'TAP1_VERIFIED',
+      'CAPTURED',
+      'COMMITTED',
+      'EXIT_AUTHORIZED',
+      'FAULT',
+      'CCTV_HOLD',
+      'LIMIT_HOLD',
+    ])('leaves nothing behind when its lane is %s', async (phase) => {
+      await prisma.wbLane.deleteMany({})
+
+      const card = '7800000041'
+      const id = await register(card)
+
+      clearReadings()
+
+      if (phase !== 'none') {
+        await onBridge(card)
+        weigh(20_000)
+
+        await prisma.wbLane.update({
+          where: { lane: LANE },
+          data: {
+            phase,
+            ...(phase === 'FAULT'
+              ? {
+                  expiresAt: new Date(Date.now() - 1_000),
+                }
+              : {}),
+          },
+        })
+      }
+
+      // Weighed, but the exit barrier did not open: the truck is shut in.
+      if (phase === 'EXIT_AUTHORIZED') {
+        const weighed = await agent
+          .post(`/api/weighbridge/${id}/first`)
+          .set('Origin', ORIGIN)
+          .send({
+            weightKg: '20000',
+            manualReason: 'Kiosk gagal',
+          })
+
+        expect(weighed.status).toBe(200)
+
+        await prisma.wbLane.update({
+          where: { lane: LANE },
+          data: {
+            expiresAt: new Date(),
+          },
+        })
+
+        publishScreen({
+          laneId: LANE,
+          phase: 'EXIT_AUTHORIZED',
+          journeyId: id,
+          needsHelp: true,
+          message: 'Palang keluar belum terbuka.',
+          at: new Date().toISOString(),
+        })
+      }
+
+      const registration = await prisma.registration.update({
+        where: { id },
+        data: phase === 'CCTV_HOLD' ? { cctvValidation: false } : {},
+      })
+
+      const check = await prisma.managerCheck.create({
+        data: {
+          registrationId: id,
+          flowCode: registration.flowCode,
+          stageCode: registration.stageCode,
+        },
+      })
+
+      if (phase === 'LIMIT_HOLD') {
+        const operator = await prisma.user.findFirstOrThrow({
+          where: { username: 'lanetest_operator' },
+        })
+
+        await prisma.weighingHold.create({
+          data: {
+            registrationId: id,
+            step: 'FIRST',
+            reason: 'OVER_TARE',
+            weighbridge: LANE,
+            kioskLane: LANE,
+            weightKg: 9_800,
+            checkedKg: 9_800,
+            message: 'Over tare',
+            header: '{}',
+            operatorId: operator.id,
+            capturedAt: new Date(),
+            managerCheckId: check.id,
+          },
+        })
+      }
+
+      if (from === 'the console') {
+        const res = await admin
+          .post(`/api/weighbridge/${id}/cancel`)
+          .set('Origin', ORIGIN)
+          .send({ reason: 'SALAH TRUK' })
+
+        expect(res.status).toBe(200)
+        // No controller is connected here, so a truck on the bridge cannot be let off.
+        expect(res.body.data.needsLaneCheck).toBe(phase !== 'none')
+      } else {
+        const asked = await prisma.cancelRequest.create({
+          data: {
+            registrationId: id,
+            fromStatus: 'ACTIVE',
+            fromStageCode: registration.stageCode,
+            reason: 'SALAH TRUK',
+          },
+        })
+
+        const user = await prisma.user.findFirstOrThrow({
+          where: { username: ender },
+        })
+
+        const res = await managerService.decideCancelRequest(
+          {
+            ...manager,
+            id: user.id,
+          },
+          asked.id,
+          'approve',
+        )
+
+        expect(res.message.includes('Timbangan belum bebas')).toBe(phase !== 'none')
+      }
+
+      expect(
+        await prisma.weighingHold.count({
+          where: {
+            registrationId: id,
+            status: 'PENDING',
+          },
+        }),
+      ).toBe(0)
+
+      expect(
+        await prisma.managerCheck.count({
+          where: {
+            registrationId: id,
+            checkStatus: 'PENDING',
+          },
+        }),
+      ).toBe(0)
+
+      if (phase !== 'none') {
+        expect((await laneRepository.lane(LANE))?.phase).toBe('RELEASED')
+        expect(lastScreenOf(LANE)?.message).toContain('Truk dibatalkan')
+      }
+
+      // The card already belongs to the next truck when a late decision on the old one comes in.
+      const next = await register(card)
+
+      for (const decision of ['approve', 'reject'] as const) {
+        await expect(managerService.cctvOverride(manager, id, decision)).rejects.toMatchObject({
+          statusCode: 422,
+        })
+
+        await expect(
+          managerService.decideManagerCheck(manager, check.id, decision),
+        ).rejects.toMatchObject({ statusCode: 422 })
+      }
+
+      expect(
+        await prisma.registration.findUniqueOrThrow({
+          where: { id },
+        }),
+      ).toMatchObject({ status: 'CANCELLED' })
+
+      // The bridge takes the next truck once it is empty.
+      clearReadings()
+      weigh(0)
+      expect((await entryTap(card)).status).toBe(200)
+
+      await prisma.registration.update({
+        where: { id: next },
+        data: { status: 'CANCELLED' },
+      })
+    })
+  })
+
+  it('cancelling a truck on a manned weighbridge opens behind it, unless that bridge reads empty', async () => {
+    await createOperator('lanetest_admin12', { role: 'ADMIN' })
+    const admin = await signIn('lanetest_admin12')
+
+    await prisma.wbLane.deleteMany({})
+
+    for (const [kg, needsLaneCheck] of [
+      [20_000, true],
+      [0, false],
+    ] as const) {
+      const id = await register('7800000043')
+
+      clearReadings()
+
+      noteFrame('WB5', {
+        kg,
+        flag: 'stable',
+      })
+
+      const holders = vi.spyOn(gateRepository, 'findTrucksOnWeighbridges').mockResolvedValue([
+        {
+          registrationId: id,
+          usage: 'WB5',
+          tapId: 'lanetest-tap',
+          stageCode: 'wb_in',
+        },
+      ] as never)
+
+      const res = await admin
+        .post(`/api/weighbridge/${id}/cancel`)
+        .set('Origin', ORIGIN)
+        .send({ reason: 'SALAH TRUK' })
+
+      holders.mockRestore()
+
+      expect(res.status).toBe(200)
+      expect(res.body.data.needsLaneCheck).toBe(needsLaneCheck)
+    }
+  })
+
+  it('a manager reject without a CCTV hold also sends the truck off its lane', async () => {
+    await prisma.wbLane.deleteMany({})
+
+    const card = '7800000044'
+    const id = await register(card)
+
+    clearReadings()
+    await onBridge(card)
+    weigh(20_000)
+    await managerService.cctvOverride(manager, id, 'reject')
+
+    expect((await laneRepository.lane(LANE))?.phase).toBe('RELEASED')
+    expect(lastScreenOf(LANE)?.message).toContain('Ditolak manajer.')
+  })
+
+  it('a manager reject on a manned weighbridge without camera sessions opens behind the truck', async () => {
+    const id = await register('7800000045')
+
+    clearReadings()
+
+    const holders = vi.spyOn(gateRepository, 'findTrucksOnWeighbridges').mockResolvedValue([
+      {
+        registrationId: id,
+        usage: 'WB5',
+        tapId: 'lanetest-tap',
+        stageCode: 'wb_in',
+      },
+    ] as never)
+
+    const rejected = await managerService.cctvOverride(manager, id, 'reject')
+
+    holders.mockRestore()
+
+    // No controller is connected here, so the manager hears that the barrier is still closed.
+    expect(rejected.message).toContain('The barrier did not open')
+  })
+
+  it('a CCTV approval cannot skip a weight that was never saved', async () => {
+    const id = await register('7800000046')
+
+    await prisma.registration.update({
+      where: { id },
+      data: { cctvValidation: false },
+    })
+
+    await expect(managerService.cctvOverride(manager, id, 'approve')).rejects.toMatchObject({
+      statusCode: 409,
+    })
+
+    const weighed = await agent.post(`/api/weighbridge/${id}/first`).set('Origin', ORIGIN).send({
+      weightKg: '20000',
+      manualReason: 'Kiosk gagal',
+    })
+
+    // The truck is weighed again, then goes on.
+    expect(weighed.status).toBe(200)
+
+    await prisma.registration.update({
+      where: { id },
+      data: {
+        stageCode: 'wb_out',
+        cctvValidationOut: false,
+      },
+    })
+
+    await expect(managerService.cctvOverride(manager, id, 'approve')).rejects.toMatchObject({
+      statusCode: 409,
+    })
+  })
+
+  it('a long admin or security name does not stop a cancel or a card', async () => {
+    await createOperator('lanetest_admin13', { role: 'ADMIN' })
+
+    await prisma.user.update({
+      where: { username: 'lanetest_admin13' },
+      data: {
+        name: 'A'.repeat(150),
+      },
+    })
+
+    const admin = await signIn('lanetest_admin13')
+    const card = '7800000047'
+    const id = await register(card)
+
+    const operator = await prisma.user.findFirstOrThrow({
+      where: { username: 'lanetest_operator' },
+    })
+
+    const { flowCode, stageCode } = await prisma.registration.findUniqueOrThrow({
+      where: { id },
+    })
+
+    const holdAt = async () => {
+      const check = await prisma.managerCheck.create({
+        data: {
+          registrationId: id,
+          flowCode,
+          stageCode,
+        },
+      })
+
+      return prisma.weighingHold.create({
+        data: {
+          registrationId: id,
+          step: 'FIRST',
+          reason: 'OVER_TARE',
+          weighbridge: LANE,
+          kioskLane: LANE,
+          weightKg: 9_800,
+          checkedKg: 9_800,
+          message: 'Over tare',
+          header: '{}',
+          operatorId: operator.id,
+          capturedAt: new Date(),
+          managerCheckId: check.id,
+        },
+      })
+    }
+
+    await prisma.rfidCard.create({
+      data: {
+        cardNumber: SECURITY_CARD,
+        isSecurityCard: true,
+        holderName: 'S'.repeat(100),
+      },
+    })
+
+    try {
+      await prisma.wbLane.deleteMany({})
+      clearReadings()
+      await onBridge(card)
+      await holdAt()
+
+      await prisma.wbLane.update({
+        where: { lane: LANE },
+        data: { phase: 'LIMIT_HOLD' },
+      })
+
+      expect((await dataTap(SECURITY_CARD)).body.data.lane_phase).toBe('RELEASED')
+    } finally {
+      await prisma.rfidCard.deleteMany({
+        where: { cardNumber: SECURITY_CARD },
+      })
+    }
+
+    await holdAt()
+
+    const cancelled = await admin
+      .post(`/api/weighbridge/${id}/cancel`)
+      .set('Origin', ORIGIN)
+      .send({ reason: 'SALAH TRUK' })
+
+    expect(cancelled.status).toBe(200)
+  })
+
+  it('the kiosk gets the percentage deductions of the DOs', async () => {
+    await prisma.wbLane.deleteMany({})
+
+    const card = '7800000048'
+    const id = await register(card)
+
+    await prisma.registrationDo.updateMany({
+      where: { registrationId: id },
+      data: {
+        deductionKg: null,
+        deductionPercent: 2,
+      },
+    })
+
+    clearReadings()
+    await onBridge(card)
+
+    expect(lastScreenOf(LANE)?.truck).toMatchObject({
+      deductionKg: '0',
+      deductionPercents: ['2'],
+    })
+  })
+
+  it('a check left on an ended trip cannot bring it back', async () => {
+    const id = await register('7800000042')
+
+    const registration = await prisma.registration.update({
+      where: { id },
+      data: { status: 'CANCELLED' },
+    })
+
+    const check = await prisma.managerCheck.create({
+      data: {
+        registrationId: id,
+        flowCode: registration.flowCode,
+        stageCode: registration.stageCode,
+      },
+    })
+
+    await expect(
+      managerService.decideManagerCheck(manager, check.id, 'approve'),
+    ).rejects.toMatchObject({ statusCode: 422 })
+
+    expect(
+      await prisma.registration.findUniqueOrThrow({
+        where: { id },
+      }),
+    ).toMatchObject({ status: 'CANCELLED' })
+  })
+
+  it('a call for help ends once the bridge reads empty for a while', () => {
+    const now = Date.now()
+
+    const help = (at: number) =>
+      publishScreen({
+        laneId: LANE,
+        phase: 'FAULT',
+        needsHelp: true,
+        message: 'Palang belum terbuka.',
+        at: new Date(at).toISOString(),
+      })
+
+    clearReadings()
+    help(now)
+    weigh(0)
+    expect(lastScreenOf(LANE)?.needsHelp).toBe(true)
+
+    help(now - 60_000)
+    weigh(20_000)
+    expect(lastScreenOf(LANE)?.needsHelp).toBe(true)
+
+    clearReadings()
+    weigh(0)
+    expect(lastScreenOf(LANE)?.phase).toBe('IDLE')
+  })
+
+  it('a reloaded kiosk gets the truck and its reader again', async () => {
+    await prisma.wbLane.deleteMany({})
+
+    const card = '7800000025'
+    const id = await register(card)
+
+    clearReadings()
+    await onBridge(card)
+
+    // Only the first clock reading, the age of the last screen, is 30 s later.
+    const reload = () => {
+      const clock = vi.spyOn(Date, 'now').mockReturnValueOnce(Date.now() + 30_000)
+      const screen = laneService.screenOf(LANE)
+
+      clock.mockRestore()
+
+      return screen
+    }
+
+    const screen = await reload()
+
+    expect(screen).toMatchObject({
+      phase: 'TAP1_VERIFIED',
+      journeyId: id,
+      message: 'Tap kartu sekali lagi untuk menimbang.',
+      sameReader: false,
+      truck: { plateNumber: 'B 9005 SDC' },
+    })
+
+    // A screen sent while the saved one is read wins over it.
+    const reloading = reload()
+
+    publishScreen({
+      laneId: LANE,
+      phase: 'FAULT',
+      message: 'Dibatalkan',
+      at: new Date().toISOString(),
+    })
+
+    expect(await reloading).toMatchObject({
+      phase: 'FAULT',
+      message: 'Dibatalkan',
+    })
   })
 
   it('the truck on an unmanned weighbridge comes from its lane, not from the tap lock', async () => {

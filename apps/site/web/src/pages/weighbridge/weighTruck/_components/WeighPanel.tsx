@@ -7,7 +7,6 @@ import { Field, Input } from '@/ui/Field'
 import { AlertTriangle, Save, Scale } from '@/ui/icons'
 import { formatKg, weighOutTotals } from '@/utils/weighbridge'
 import type { WeighForm } from '@/types/weighbridge'
-import { CancelWeighingButton } from './CancelWeighingButton'
 import { DETAIL_CARD } from '@/components/DetailPage'
 import { formatTimestamp } from '@/utils/date'
 
@@ -235,7 +234,6 @@ export function WeighPanel({
           <Button type="button" variant="ghost" fullWidth onClick={onBack}>
             Back
           </Button>
-          {weighing?.status === 'OPEN' && <CancelWeighingButton data={data} />}
         </div>
       </div>
     </section>

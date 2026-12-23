@@ -514,6 +514,8 @@ export interface RegistrationListItem {
   cancelledAt: string | null
   status: RegistrationStatus
   hasDriverPhoto: boolean
+  /** Weighed out, so its ticket can be shown. */
+  hasTicket: boolean
   flow: RegistrationFlow
   stage: RegistrationStage
   dos: RegistrationListDo[]

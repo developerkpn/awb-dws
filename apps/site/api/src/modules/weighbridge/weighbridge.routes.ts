@@ -66,9 +66,7 @@ router.post('/:registrationId/ticket/print', async (req, res) => {
 router.post('/:registrationId/cancel', async (req, res) => {
   const { reason } = weighingCancelInput.parse(req.body)
 
-  res.json(
-    success(await service.cancel(req.params.registrationId, reason, currentOperator(req).id)),
-  )
+  res.json(success(await service.cancel(req.params.registrationId, reason, currentOperator(req))))
 })
 
 router.put('/:registrationId/correction', async (req, res) => {

@@ -1,110 +1,237 @@
-/* ?lane= mode has no AppShell, so it takes the shell's page padding, font and colours itself. */
+/* ?lane= mode has no AppShell; the kiosk keeps one light layout for the weighbridge display. */
 .kiosk-full {
   box-sizing: border-box;
   min-height: 100dvh;
-  padding: 1.5rem;
+  padding: 1rem 1.25rem;
   font-family: var(--ui-font-sans);
-  background: var(--ui-canvas);
-  color: var(--ui-text);
+  background: #f4f6f8;
+  color: #0f1b2d;
 }
 
 .kiosk {
+  --kiosk-ink: #0f1b2d;
+  --kiosk-muted: #5b6676;
+  --kiosk-line: #e3e7ec;
+  --kiosk-green: #15803d;
+  --kiosk-blue: #1d4ed8;
+  --kiosk-red: #b91c1c;
+
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
-  min-height: 80vh;
-  font-size: 1.4rem;
+  gap: 0.6rem;
+  min-height: calc(100dvh - 2rem);
+  color: var(--kiosk-ink);
 }
 
 .kiosk-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 1.6rem;
+  gap: 1rem;
+  padding: 0.6rem 1rem;
+  border-bottom: 3px solid var(--kiosk-green);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(15 27 45 / 8%);
 }
 
-.kiosk-online {
-  color: var(--ui-success);
-  font-size: 1rem;
+.kiosk-logo {
+  height: 2.2rem;
 }
 
-.kiosk-offline {
-  color: var(--ui-danger);
-  font-size: 1rem;
+.kiosk-header-right {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.85rem;
 }
 
-.kiosk-body {
+.kiosk-step {
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  background: var(--kiosk-ink);
+  color: #fff;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.kiosk-pill {
+  padding: 0.25rem 0.7rem;
+  border: 1px solid var(--kiosk-line);
+  border-radius: 999px;
+  color: var(--kiosk-muted);
+}
+
+.kiosk-pill b {
+  margin-left: 0.3rem;
+  padding: 0 0.4rem;
+  border-radius: 6px;
+  background: var(--kiosk-green);
+  color: #fff;
+}
+
+.kiosk-status {
+  font-weight: 600;
+}
+
+.kiosk-status.is-online {
+  color: var(--kiosk-green);
+}
+
+.kiosk-status.is-offline {
+  color: var(--kiosk-red);
+}
+
+.kiosk-rows {
   display: flex;
   flex-direction: column;
+  gap: 0.4rem;
+}
+
+.kiosk-row {
+  display: grid;
+  grid-template-columns: 13rem 1fr;
   align-items: center;
-  gap: 1rem;
-  padding: 2rem;
-  border: 1px solid var(--ui-border);
-  border-radius: 12px;
-  background: var(--ui-surface);
+  padding: 0.4rem 1rem;
+  border-left: 4px solid var(--kiosk-green);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(15 27 45 / 8%);
+}
+
+.kiosk-row-label {
+  color: var(--kiosk-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.kiosk-row-value {
+  overflow: hidden;
+  font-size: 1.85rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.kiosk-cards {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.kiosk-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--kiosk-line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.kiosk-card-title {
+  margin: 0;
+  padding: 0.5rem;
+  background: #f1f4f7;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.kiosk-card-title.is-blue {
+  background: #eaf2fd;
+  color: var(--kiosk-blue);
+}
+
+.kiosk-card-title.is-green {
+  background: #e8f7ee;
+  color: var(--kiosk-green);
+}
+
+.kiosk-card-number {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  font-size: 5rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.kiosk-card-number.is-moving {
+  color: var(--kiosk-muted);
+}
+
+.kiosk-card-note {
+  margin: 0 0 0.6rem;
+  color: var(--kiosk-muted);
+  font-size: 0.9rem;
   text-align: center;
 }
 
-.kiosk-title {
-  margin: 0;
-  font-size: 2.6rem;
-  font-weight: 700;
+.kiosk-detail {
+  gap: 0.25rem;
+  padding-bottom: 0.5rem;
 }
 
-.kiosk-big {
-  margin: 0;
-  font-size: 4rem;
-  font-weight: 700;
-}
-
-.kiosk-message {
-  font-weight: 600;
-}
-
-.kiosk-muted {
-  color: var(--ui-muted);
-}
-
-.kiosk-truck {
+.kiosk-detail-row {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.4rem 1.5rem;
-  margin: 0;
-  text-align: left;
-}
-
-.kiosk-truck dt {
-  color: var(--ui-muted);
-}
-
-.kiosk-truck dd {
-  margin: 0;
-  font-weight: 600;
-}
-
-.kiosk-weight {
-  display: flex;
-  flex-direction: column;
+  grid-template-columns: 1fr 7rem 2rem;
   align-items: center;
-  font-size: 3rem;
+  gap: 0.5rem;
+  padding: 0.2rem 0.8rem;
+  font-size: 0.95rem;
+}
+
+.kiosk-detail-value {
+  min-height: 1.6em;
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+  background: #f1f4f7;
   font-weight: 700;
-  color: var(--ui-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
-.kiosk-weight.is-stable {
-  color: var(--ui-text);
+.kiosk-detail-row small {
+  color: var(--kiosk-muted);
 }
 
-.kiosk-weight small {
+.kiosk-prompt {
+  padding: 0.8rem 1.5rem;
+  border: 1px solid var(--kiosk-line);
+  border-radius: 10px;
+  background: #fff;
+  text-align: center;
+}
+
+.kiosk-prompt p {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.kiosk-prompt small {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--kiosk-muted);
   font-size: 1rem;
 }
 
-.kiosk-success {
-  border-color: var(--ui-success);
-  background: var(--ui-success-bg);
+.kiosk-prompt.is-success {
+  border-color: var(--kiosk-green);
+  background: #e8f7ee;
+  color: var(--kiosk-green);
 }
 
-.kiosk-fault {
-  border-color: var(--ui-danger);
-  background: var(--ui-danger-bg);
+.kiosk-prompt.is-fault {
+  border-color: var(--kiosk-red);
+  background: #fdecec;
+  color: var(--kiosk-red);
 }

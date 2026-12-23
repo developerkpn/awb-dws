@@ -1,5 +1,6 @@
 import type { FlowStageCode, WeighingStep } from '@awb/contracts'
 import { prisma } from '../../config/prisma'
+import holdRepository from './hold.repository'
 import { Prisma } from '../../generated/prisma/client'
 import type {
   FirstWeightSave,
@@ -315,16 +316,25 @@ export default {
       take,
     })
   },
-  /** The truck leaves after its first weight: the registration and the open weighing are cancelled together. */
+  /** The truck leaves before its second weight: the registration, any open weighing and the card are released together. */
   cancel(save: WeighingCancelSave) {
     return prisma.$transaction(async (tx) => {
       const cancelled = await tx.registration.updateMany({
         where: {
           id: save.registrationId,
-          status: 'ACTIVE',
-          weighing: {
-            is: { status: 'OPEN' },
+          status: {
+            in: ['ACTIVE', 'ON_HOLD'],
           },
+          OR: [
+            {
+              weighing: { is: null },
+            },
+            {
+              weighing: {
+                is: { status: 'OPEN' },
+              },
+            },
+          ],
         },
         data: {
           status: 'CANCELLED',
@@ -336,11 +346,45 @@ export default {
 
       if (cancelled.count !== 1) throw new StageMovedError()
 
-      return tx.weighing.update({
+      const { cardNumber } = await tx.registration.findUniqueOrThrow({
+        where: { id: save.registrationId },
+        select: { cardNumber: true },
+      })
+
+      if (cardNumber)
+        await tx.rfidCard.updateMany({
+          where: { cardNumber },
+          data: {
+            status: 'available',
+            updatedBy: save.operatorId,
+          },
+        })
+
+      // A truck waiting on a manager leaves no decision behind: its hold and checks close with it.
+      const { name } = await tx.user.findUniqueOrThrow({
+        where: { id: save.operatorId },
+        select: { name: true },
+      })
+
+      await holdRepository.closeDecisions(tx, save.registrationId, {
+        via: 'CONSOLE',
+        by: name,
+        reason: save.reason,
+        at: save.cancelledAt,
+      })
+
+      const weighing = await tx.weighing.findUnique({
         where: { registrationId: save.registrationId },
-        data: { status: 'CANCELLED' },
         select: { number: true },
       })
+
+      if (weighing)
+        await tx.weighing.update({
+          where: { registrationId: save.registrationId },
+          data: { status: 'CANCELLED' },
+        })
+
+      return weighing
     })
   },
   correct(save: WeighingCorrectionSave) {

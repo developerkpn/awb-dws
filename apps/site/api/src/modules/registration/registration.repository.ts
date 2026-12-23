@@ -56,6 +56,9 @@ export const REGISTRATION_LIST_INCLUDE = {
   photos: {
     select: { kind: true },
   },
+  weighing: {
+    select: { status: true },
+  },
 } as const
 
 function baseWhere(filter: RegistrationListFilter): Prisma.RegistrationWhereInput {
