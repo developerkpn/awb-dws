@@ -70,7 +70,7 @@ export type GateHandlers = {
   onEvent: (input: { controller: ControllerConfig; eventType: string; detail?: string }) => void
 }
 
-/** A tap on a kiosk reader (`kiosk_reader` or `capture_reader` of a WB controller) belongs to the lane session. */
+/** A tap on a kiosk reader (`kiosk_reader`, `capture_reader` or the USB reader of `kiosk_ip`) belongs to the lane session. */
 export type KioskTapInput = {
   controller: ControllerConfig
   cardNumber: string

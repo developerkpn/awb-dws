@@ -1,26 +1,26 @@
 import type { IndicatorFrame } from '../../types/indicator'
 
+/** Asks for one weight; the only command ever sent. `MZ` (zero the scale) must never be. */
+export const READ_WEIGHT = 'RW\r\n'
+
+/** Flag, gross, sign, exactly seven characters of number, unit. The fixed width exposes a lost digit. */
+const WEIGHT_LINE = /^(ST|US),GS,([+-])(?=[ \d.]{7}(?:kg|t)$) *(\d+(?:\.\d+)?)(kg|t)$/
+
 /**
- * Reads one line of a continuous-output indicator, e.g. `ST,GS,+0012340kg` or `US,GS,+  12.35t`.
- * A net (NT) frame is skipped: it depends on a tare kept in the indicator. Format confirmed at the site survey.
+ * Reads one weight line, e.g. `ST,GS,+0012340kg` or `US,GS,+  12.35t`. Anything else gives null, never a guess:
+ * damaged text, overload (OL) and net (NT), which depends on a tare kept in the indicator.
  */
 export function parseIndicatorLine(line: string): IndicatorFrame | null {
-  if (/\bNT\b/i.test(line)) return null
+  const match = WEIGHT_LINE.exec(line)
 
-  const number = /([+-])?\s*(\d+(?:\.\d+)?)\s*(kg|t)?\b/gi
-  const matches = [...line.replace(/,(?=\d{3}\b)/g, '').matchAll(number)]
-  // The number with a unit is the weight; without units, the last number on the line.
-  const match = matches.find((found) => found[3]) ?? matches.at(-1)
+  if (!match) return null
 
-  if (!match?.[2]) return null
-
-  const sign = match[1] === '-' ? -1 : 1
-  const unit = match[3]?.toLowerCase() === 't' ? 1000 : 1
-  const flag = /\bST\b/i.test(line) ? 'stable' : /\bUS\b|\bOL\b/i.test(line) ? 'unstable' : null
+  const [, flag, sign, number, unit] = match
+  const kg = Number(number) * (unit === 't' ? 1000 : 1) * (sign === '-' ? -1 : 1)
 
   return {
-    kg: Math.round(sign * Number(match[2]) * unit * 1000) / 1000,
-    flag,
+    kg: Math.round(kg * 1000) / 1000 || 0,
+    flag: flag === 'ST' ? 'stable' : 'unstable',
   }
 }
 

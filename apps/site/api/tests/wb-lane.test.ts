@@ -8,7 +8,7 @@ import app from '../src/app'
 import { env } from '../src/config/env'
 import { barriersOf, bridgeSides, loadControllers } from '../src/config/controllers'
 import { prisma } from '../src/config/prisma'
-import { clearReadings, currentReading, noteFrame } from '../src/devices'
+import { clearReadings, currentReading, noteDamaged, noteFrame, readsEmpty } from '../src/devices'
 import { Prisma } from '../src/generated/prisma/client'
 import { LineReader, parseIndicatorLine } from '../src/devices/indicator/indicator.protocol'
 import { serialByKey } from '../src/lib/serial'
@@ -65,6 +65,7 @@ const CARD_Q = '7800000017'
 const CARD_R = '7800000018'
 const CARD_S = '7800000019'
 const CARD_T = '7800000020'
+const CARD_USB = '7800000099'
 const SECURITY_CARD = '7899999999'
 
 /**
@@ -111,7 +112,7 @@ function weigh(kg: number, stable = true) {
 }
 
 describe('indicator readings', () => {
-  it('parses continuous-output lines', () => {
+  it('reads whole weight lines', () => {
     expect(parseIndicatorLine('ST,GS,+0012340kg')).toEqual({
       kg: 12340,
       flag: 'stable',
@@ -121,22 +122,26 @@ describe('indicator readings', () => {
       kg: -12350,
       flag: 'unstable',
     })
-
-    expect(parseIndicatorLine('  30,120 kg')).toEqual({
-      kg: 30120,
-      flag: null,
-    })
-
-    expect(parseIndicatorLine('ERR')).toBeNull()
   })
 
-  it('skips net frames and takes the number with a unit as the weight', () => {
-    expect(parseIndicatorLine('ST,NT,+0002340kg')).toBeNull()
-
-    expect(parseIndicatorLine('01,ST,GS,+0012340kg')).toEqual({
-      kg: 12340,
-      flag: 'stable',
-    })
+  it.each([
+    ['a letter inside the number', 'ST,GS,+003#9187kg'],
+    ['a letter before the last digits', 'ST,GS,+003000#0kg'],
+    ['a control character inside the number', 'ST,GS,+0010\u0000390kg'],
+    ['a lost digit', 'ST,GS,+001039kg'],
+    ['a doubled digit', 'ST,GS,+00103900kg'],
+    ['a space inside the number', 'ST,GS,+00 0390kg'],
+    ['a cut-off start', '0390kg'],
+    ['a cut-off end', 'ST,GS,+0010390'],
+    ['two lines run together', 'ST,GS,+00103ST,GS,+0010390kg'],
+    ['a damaged flag', 'S\u00d4,GS,+0010390kg'],
+    ['a damaged unit', 'ST,GS,+0010390k\u00e7'],
+    ['a missing sign', 'ST,GS,0010390kg'],
+    ['only noise', '\u00ff\u00fe\u0081@#kg'],
+    ['overload', 'OL,GS,+0000000kg'],
+    ['a net weight', 'ST,NT,+0002340kg'],
+  ])('refuses %s instead of guessing', (_, line) => {
+    expect(parseIndicatorLine(line)).toBeNull()
   })
 
   it('splits a stream into lines', () => {
@@ -171,6 +176,18 @@ describe('indicator readings', () => {
         },
         start + 2_500,
       ).stable,
+    ).toBe(false)
+
+    // The same weight a second time confirms it.
+    expect(
+      noteFrame(
+        'T1',
+        {
+          kg: 10_010,
+          flag: null,
+        },
+        start + 2_750,
+      ).stable,
     ).toBe(true)
 
     expect(
@@ -194,6 +211,54 @@ describe('indicator readings', () => {
         start + 6_000,
       ).stable,
     ).toBe(false)
+  })
+
+  it('must settle again after a damaged line, and logs the damage once a minute', () => {
+    clearReadings()
+
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const start = Date.now()
+
+    const frame = {
+      kg: 10_000,
+      flag: 'stable',
+    } as const
+
+    noteFrame('T2', frame, start)
+    expect(noteFrame('T2', frame, start + 2_100).stable).toBe(true)
+
+    noteDamaged('T2', 'ST,GS,+001#000kg', start + 2_200)
+    noteDamaged('T2', 'ST,GS,+001#000kg', start + 2_300)
+
+    expect(currentReading('T2', start + 2_300)).toMatchObject({
+      kg: 10_000,
+      stable: false,
+    })
+
+    expect(noteFrame('T2', frame, start + 2_400).stable).toBe(false)
+    expect(noteFrame('T2', frame, start + 4_500).stable).toBe(true)
+
+    // Only damage from here on: the last good weight does not stay usable.
+    noteDamaged('T2', 'x', start + 7_600)
+    expect(currentReading('T2', start + 7_600)).toBeNull()
+
+    expect(warn).toHaveBeenCalledTimes(1)
+    warn.mockRestore()
+  })
+
+  it('reads empty only when settled around zero', () => {
+    const reading = (kg: number, stable = true) => ({
+      kg,
+      stable,
+      at: 0,
+    })
+
+    expect(readsEmpty(reading(0))).toBe(true)
+    expect(readsEmpty(reading(-40))).toBe(true)
+    expect(readsEmpty(reading(0, false))).toBe(false)
+    expect(readsEmpty(reading(-5_000))).toBe(false)
+    expect(readsEmpty(reading(800))).toBe(false)
+    expect(readsEmpty(null)).toBe(false)
   })
 })
 
@@ -389,6 +454,13 @@ describe('unmanned weighbridge lane', () => {
       notice: 'Truk belum berada di atas timbangan.',
       sameReader: false,
     })
+
+    weigh(150_000)
+    expect((await captureTap(CARD_A)).body.message).toContain('melebihi batas')
+
+    weigh(30_000)
+    noteDamaged(LANE, 'ST,GS,+003#000kg')
+    expect((await captureTap(CARD_A)).body.message).toContain('belum stabil')
 
     weigh(30_000, false)
 
@@ -690,6 +762,12 @@ describe('unmanned weighbridge lane', () => {
 
     weigh(800)
     expect((await barrierTap(CARD_F)).body.message).toContain('belum kosong')
+
+    weigh(-5_000)
+    expect((await barrierTap(CARD_F)).body.message).toContain('tidak di angka nol')
+
+    weigh(0, false)
+    expect((await barrierTap(CARD_F)).body.message).toContain('belum stabil')
 
     weigh(40)
     expect((await barrierTap(CARD_F)).status).toBe(200)
@@ -1236,6 +1314,93 @@ describe('unmanned weighbridge lane', () => {
         where: { wbSide: 'side_b' },
         data: { gateConfig: null },
       })
+    }
+  })
+
+  it('the USB reader of a kiosk PC takes both kiosk taps and never opens the entry barrier', async () => {
+    await prisma.wbLane.deleteMany({})
+
+    const truck = await register(CARD_USB)
+    const before = await prisma.controller.findMany()
+
+    const board = (usage: string, wbSide: string, gateConfig: string | null) => ({
+      controllerIp: `10.9.0.${wbSide === 'side_a' ? 1 : 2}`,
+      usage,
+      wbSide,
+      isWbController: true,
+      gateConfig,
+    })
+
+    const usbTap = () => request(app).post('/api/gate/tap').send({ card_no: CARD_USB })
+
+    await prisma.controller.deleteMany({})
+
+    await prisma.controller.createMany({
+      data: [board(LANE, 'side_a', '{"kiosk_ip":"127.0.0.1"}'), board(LANE, 'side_b', null)],
+    })
+
+    try {
+      weigh(0)
+
+      const since = new Date(Date.now() - 1_000)
+      const early = await usbTap()
+
+      expect(early.status).toBe(403)
+      expect(early.body.message).toContain('palang masuk')
+
+      await vi.waitFor(async () =>
+        expect(
+          await prisma.controllerEvent.count({
+            where: {
+              eventType: 'kiosk_tap_rejected',
+              controllerIp: '10.9.0.1',
+              detail: { contains: CARD_USB },
+              createdAt: { gte: since },
+            },
+          }),
+        ).toBeGreaterThan(0),
+      )
+
+      expect(
+        await prisma.wbLane.count({
+          where: { cardNumber: CARD_USB },
+        }),
+      ).toBe(0)
+
+      const tapped = await gateHandlers.onTap({
+        controllers: barriersOf(await loadControllers(), LANE, 'side_a') as never,
+        cardNumber: CARD_USB,
+        source: 'controller',
+        reader: null,
+        open: () => 'not_connected',
+      })
+
+      expect(tapped.outcome).toBe('opened')
+      expect((await usbTap()).body.data.lane_phase).toBe('TAP1_VERIFIED')
+
+      weigh(30_010)
+      expect((await usbTap()).status).toBe(200)
+
+      const saved = await prisma.weighing.findUniqueOrThrow({
+        where: { registrationId: truck },
+      })
+
+      expect(saved.firstWeightKg.toString()).toBe('30010')
+
+      // One PC for two weighbridges is refused.
+      await prisma.controller.create({
+        data: board('WB2', 'side_a', '{"kiosk_ip":"127.0.0.1"}'),
+      })
+
+      expect((await usbTap()).status).toBe(409)
+    } finally {
+      await prisma.controller.deleteMany({})
+
+      await prisma.controller.createMany({
+        data: before.map(({ id: _id, ...row }) => row),
+      })
+
+      await prisma.wbLane.deleteMany({})
     }
   })
 
@@ -2369,10 +2534,15 @@ describe('unmanned weighbridge lane', () => {
 
       clearReadings()
 
-      noteFrame('WB5', {
-        kg,
-        flag: 'stable',
-      })
+      for (const at of [Date.now() - 2_500, Date.now()])
+        noteFrame(
+          'WB5',
+          {
+            kg,
+            flag: 'stable',
+          },
+          at,
+        )
 
       const holders = vi.spyOn(gateRepository, 'findTrucksOnWeighbridges').mockResolvedValue([
         {

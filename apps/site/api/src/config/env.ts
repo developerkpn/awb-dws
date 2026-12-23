@@ -24,6 +24,7 @@ export const environmentSchema = z
     WB_STABLE_SECONDS: z.coerce.number().min(0.5).max(30).default(2),
     WB_STABLE_TOLERANCE_KG: z.coerce.number().min(0).max(1000).default(20),
     WB_MIN_CAPTURE_KG: z.coerce.number().min(0).default(500),
+    WB_MAX_CAPTURE_KG: z.coerce.number().positive().default(100_000),
     WB_ZERO_MAX_KG: z.coerce.number().min(0).default(100),
     WB_ENTRY_TIMEOUT_SECONDS: z.coerce.number().int().min(10).max(1800).default(300),
     WB_TAP2_TIMEOUT_SECONDS: z.coerce.number().int().min(10).max(1800).default(300),

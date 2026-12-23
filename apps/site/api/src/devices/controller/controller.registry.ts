@@ -55,6 +55,9 @@ export function stationAt(host: string): GateStation | undefined {
   return [...stations.values()].find((s) => s.controllers[0].host === host)
 }
 
+/** The running board of one mst_controller row. */
+export const stationFor = (controllerId: number): GateStation | undefined => stationOf(controllerId)
+
 /** Open from the app (operator or manager): same connection, auto-close runs as usual, no automatic retry. */
 export function requestOpen(controllerId: number): GateCommandResult {
   return stationOf(controllerId)?.open(controllerId) ?? 'not_found'

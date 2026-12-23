@@ -8,8 +8,8 @@ import {
 } from '@awb/contracts'
 import { CustomError, ValidationError } from '@awb/server-core'
 import { env } from '../../config/env'
-import { bridgeSides, loadControllers } from '../../config/controllers'
-import { currentReading, readSteadilySince } from '../../devices'
+import { bridgeSides, hasKiosk, loadControllers } from '../../config/controllers'
+import { currentReading, readsEmpty, readSteadilySince } from '../../devices'
 import { lastScreenOf, publishScreen } from '../../realtime/lane-hub'
 import gateRepository from '../gate/gate.repository'
 import journeyService from '../journey/journey.service'
@@ -137,7 +137,7 @@ async function truckOfRow(registrationId: string | null) {
 /** Whether both kiosk taps of the lane go to one reader; undefined when it has no kiosk reader. */
 async function sameReaderOf(lane: string) {
   const kiosk = (await loadControllers()).find(
-    (c) => c.isWbController && c.usage === lane && c.gate.kioskReader !== null,
+    (c) => c.isWbController && c.usage === lane && hasKiosk(c),
   )
 
   return kiosk ? kiosk.gate.captureReader === null : undefined
@@ -176,7 +176,7 @@ async function securityCancel(lane: string, cardNumber: string): Promise<LaneTap
   // Past its session a bridge that reads empty has no truck; without a reading security sees it on the spot.
   const reading = currentReading(lane)
 
-  if (!open && reading && reading.kg <= env.WB_ZERO_MAX_KG) return null
+  if (!open && readsEmpty(reading)) return null
 
   const by = card.holderName ? `${card.holderName} (security)` : `Security ${card.cardNumber}`
   const cancelled = `Dibatalkan oleh ${by}.`
@@ -273,14 +273,20 @@ async function enter(lane: string, cardNumber: string): Promise<LaneTapResult> {
   const sameTruck =
     held?.cardNumber === cardNumber && OPEN_PHASES.includes(held.phase) && held.tap1At !== null
 
-  if (reading.kg > env.WB_ZERO_MAX_KG && !sameTruck)
+  const isEmpty = readsEmpty(reading)
+
+  if (!isEmpty && !sameTruck)
     return result(
       false,
       lane,
       'IDLE',
       held?.cardNumber === cardNumber && held.phase === 'FAULT'
         ? 'Penimbangan sebelumnya gagal. Hubungi petugas timbang.'
-        : `${BUSY} (timbangan belum kosong: ${Math.round(reading.kg)} kg)`,
+        : reading.kg < -env.WB_ZERO_MAX_KG
+          ? `Timbangan tidak di angka nol (${Math.round(reading.kg)} kg). Hubungi petugas timbang.`
+          : reading.kg <= env.WB_ZERO_MAX_KG
+            ? 'Timbangan belum stabil. Tunggu sebentar lalu tap lagi.'
+            : `${BUSY} (timbangan belum kosong: ${Math.round(reading.kg)} kg)`,
     )
 
   const expiresAt = new Date(now.getTime() + env.WB_ENTRY_TIMEOUT_SECONDS * 1000)
@@ -295,7 +301,7 @@ async function enter(lane: string, cardNumber: string): Promise<LaneTapResult> {
     },
     'ENTRY_ALLOWED',
     now,
-    sameTruck && reading.kg > env.WB_ZERO_MAX_KG && held.tap1At ? held.tap1At : now,
+    sameTruck && !isEmpty && held.tap1At ? held.tap1At : now,
   )
 
   if (!claimed)
@@ -395,9 +401,11 @@ async function capture(
     ? 'Timbangan tidak terbaca. Hubungi petugas timbang.'
     : reading.kg < env.WB_MIN_CAPTURE_KG
       ? 'Truk belum berada di atas timbangan.'
-      : !reading.stable
-        ? 'Berat belum stabil. Tunggu sebentar lalu tap lagi.'
-        : null
+      : reading.kg > env.WB_MAX_CAPTURE_KG
+        ? 'Berat melebihi batas timbangan. Hubungi petugas timbang.'
+        : !reading.stable
+          ? 'Berat belum stabil. Tunggu sebentar lalu tap lagi.'
+          : null
 
   if (refusal || !reading) {
     if (!(await repository.move(lane, cardNumber, 'CAPTURED', 'TAP1_VERIFIED')))

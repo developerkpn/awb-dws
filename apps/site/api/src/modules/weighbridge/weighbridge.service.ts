@@ -37,7 +37,7 @@ import type { LaneOutcome } from '../../types/lane'
 import { bridgeSides, isUnmannedWeighbridge, unmannedWeighbridges } from '../../config/controllers'
 import { env } from '../../config/env'
 import type { WbLane } from '../../generated/prisma/client'
-import { currentReading } from '../../devices'
+import { currentReading, readsEmpty } from '../../devices'
 import { serialByKey } from '../../lib/serial'
 import { lastScreenOf, publishScreen } from '../../realtime/lane-hub'
 import cctvService, { streamUrl as detectorStreamUrl } from '../cctv/cctv.service'
@@ -107,7 +107,7 @@ export async function sendBackAfterEnd(registrationId: string) {
 
       const reading = currentReading(manned.usage)
 
-      if (reading && reading.kg <= env.WB_ZERO_MAX_KG) return free
+      if (readsEmpty(reading)) return free
 
       const step = STEP_OF_STAGE[manned.stageCode] ?? 'FIRST'
       const behind = await openBehind(manned.usage, bridgeSides(step).entry)
@@ -135,7 +135,7 @@ async function backOffLane(
 
   const reading = currentReading(row.lane)
 
-  if (!waiting && reading && reading.kg <= env.WB_ZERO_MAX_KG) return 'free'
+  if (!waiting && readsEmpty(reading)) return 'free'
 
   // A weighed truck has normally left, unless its exit barrier never opened: the load may be another vehicle.
   if (!waiting && (await laneRepository.isWeighed(registrationId, row.step))) {

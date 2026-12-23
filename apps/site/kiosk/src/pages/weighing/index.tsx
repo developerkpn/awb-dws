@@ -169,6 +169,14 @@ export default function WeighingScreen() {
         ? Math.abs(Number(truck.firstWeightKg) - Number(shownKg))
         : shownKg
 
+  // The larger weight comes first: a loaded truck weighs in heavier, an empty one weighs out heavier.
+  const beforeDeductionNote =
+    !second || !truck.firstWeightKg
+      ? 'Sama dengan indikator'
+      : Number(shownKg) > Number(truck.firstWeightKg)
+        ? 'Indikator − timbang masuk'
+        : 'Timbang masuk − indikator'
+
   const sameReader = screen?.sameReader
 
   const captureTap =
@@ -248,9 +256,7 @@ export default function WeighingScreen() {
         <div className="kiosk-card">
           <p className="kiosk-card-title is-green">Netto sebelum potongan (kg)</p>
           <p className="kiosk-card-number">{truck ? kg(beforeDeduction) : '\u00a0'}</p>
-          <p className="kiosk-card-note">
-            {!truck ? '\u00a0' : second ? 'Timbang masuk − indikator' : 'Sama dengan indikator'}
-          </p>
+          <p className="kiosk-card-note">{truck ? beforeDeductionNote : '\u00a0'}</p>
         </div>
 
         <div className="kiosk-card kiosk-detail">

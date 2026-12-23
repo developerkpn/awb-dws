@@ -1,4 +1,5 @@
 import type { WeighingStep } from '@awb/contracts'
+import { CustomError } from '@awb/server-core'
 import { z } from 'zod'
 import { prisma } from './prisma'
 import type { ControllerConfig } from '../types/controller'
@@ -28,6 +29,7 @@ export const gateConfigSchema = z
     reader: z.coerce.number().int().min(1).max(9).nullable().catch(null),
     kiosk_reader: z.coerce.number().int().min(1).max(9).nullable().catch(null),
     capture_reader: z.coerce.number().int().min(1).max(9).nullable().catch(null),
+    kiosk_ip: z.string().trim().min(1).nullable().catch(null),
   })
   .transform((c) => ({
     terminator: c.terminator,
@@ -50,6 +52,7 @@ export const gateConfigSchema = z
     reader: c.reader,
     kioskReader: c.kiosk_reader,
     captureReader: c.capture_reader,
+    kioskIp: c.kiosk_ip,
   }))
 
 export function parseGateConfig(raw: string | null): ControllerConfig['gate'] {
@@ -83,13 +86,14 @@ export async function loadControllers(): Promise<ControllerConfig[]> {
   }))
 }
 
-/** A weighbridge weighs unmanned when one of its controllers has a kiosk reader. */
+/** A kiosk reader on the board itself, or a USB reader on the kiosk PC. */
+export const hasKiosk = (c: ControllerConfig) =>
+  c.gate.kioskReader !== null || c.gate.kioskIp !== null
+
 /** Weighbridges whose trucks weigh themselves: any of their controllers has a kiosk reader. */
 export async function unmannedWeighbridges() {
   return new Set(
-    (await loadControllers()).flatMap((c) =>
-      c.usage && c.gate.kioskReader !== null ? [c.usage] : [],
-    ),
+    (await loadControllers()).flatMap((c) => (c.usage && hasKiosk(c) ? [c.usage] : [])),
   )
 }
 
@@ -139,4 +143,20 @@ export function kioskReaderAt(
   }
 
   return undefined
+}
+
+/** The WB controller whose kiosk PC (`kiosk_ip`) has this address; its USB reader takes both kiosk taps. */
+export function kioskPcAt(
+  controllers: ControllerConfig[],
+  ip: string,
+): ControllerConfig | undefined {
+  const rows = controllers.filter(
+    (c) => c.isWbController && c.usage?.startsWith('WB') && c.gate.kioskIp === ip,
+  )
+
+  // A PC set up for two weighbridges could weigh the truck on the wrong one.
+  if (new Set(rows.map((c) => c.usage)).size > 1)
+    throw new CustomError(`Kiosk PC ${ip} is set up for more than one weighbridge`, 409)
+
+  return rows[0]
 }
