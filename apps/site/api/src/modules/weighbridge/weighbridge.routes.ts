@@ -27,6 +27,10 @@ router.post('/release', async (req, res) => {
   res.json(success(await service.release(data, clientIp(req), currentOperator(req).username)))
 })
 
+router.get('/indicator', async (req, res) => {
+  res.json(success(await service.readIndicator(clientIp(req))))
+})
+
 router.get('/:registrationId', async (req, res) => {
   res.json(success(await service.form(req.params.registrationId, clientIp(req))))
 })

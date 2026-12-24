@@ -5,6 +5,8 @@ import { QuantityInput } from '@awb/ui'
 import { Button } from '@/ui/Button'
 import { Field, Input } from '@/ui/Field'
 import { AlertTriangle, Save, Scale } from '@/ui/icons'
+import { useReadIndicator } from '@/hooks/weighbridge'
+import { getErrorMessage } from '@/utils/errorHandler'
 import { formatKg, weighOutTotals } from '@/utils/weighbridge'
 import type { WeighForm } from '@/types/weighbridge'
 import { DETAIL_CARD } from '@/components/DetailPage'
@@ -57,6 +59,17 @@ export function WeighPanel({
     control: form.control,
     name: 'weightKg',
   })
+
+  const indicator = useReadIndicator()
+
+  const readIndicator = () =>
+    indicator.mutate(undefined, {
+      onSuccess: ({ weightKg }) =>
+        form.setValue('weightKg', weightKg, {
+          shouldDirty: true,
+          shouldValidate: true,
+        }),
+    })
 
   const totals = totalsOf(data, typed ?? '')
   const weighing = data.weighing
@@ -112,12 +125,12 @@ export function WeighPanel({
             </span>
             <button
               type="button"
-              disabled
-              title="Reading the indicator is not connected yet; type the weight shown on the indicator."
-              className="flex cursor-not-allowed items-center gap-1 rounded-md border border-stone-200 bg-white px-2 py-1 text-xs text-stone-400"
+              disabled={!data.weighbridge || data.hold !== null || indicator.isPending}
+              onClick={readIndicator}
+              className="flex items-center gap-1 rounded-md border border-stone-300 bg-white px-2 py-1 text-xs font-medium text-stone-700 hover:bg-stone-50 disabled:cursor-not-allowed disabled:border-stone-200 disabled:text-stone-400"
             >
               <Scale className="size-3.5" />
-              Read indicator
+              {indicator.isPending ? 'Reading…' : 'Read indicator'}
             </button>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
@@ -140,9 +153,14 @@ export function WeighPanel({
             <span className="text-lg font-semibold text-stone-500">kg</span>
           </div>
           <p className="mt-1 text-right text-xs text-stone-500">
-            Type the weight shown on the indicator
+            Read the indicator, or type the weight it shows
           </p>
         </div>
+        {indicator.isError && (
+          <p role="alert" className="text-sm text-red-700">
+            {getErrorMessage(indicator.error, 'Unable to read the indicator.')}
+          </p>
+        )}
         {errors.weightKg && (
           <p role="alert" className="text-sm text-red-700">
             {errors.weightKg.message}

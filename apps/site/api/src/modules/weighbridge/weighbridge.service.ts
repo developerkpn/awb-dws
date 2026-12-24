@@ -2,6 +2,7 @@ import {
   weighingFirstInput,
   type OperatorSession,
   type TicketReprintReason,
+  type WeighbridgeIndicatorReading,
   type WeighbridgeReleaseData,
   type WeighingCancelled,
   type WeighingCorrection,
@@ -1046,6 +1047,42 @@ export default {
     }
   },
   /** Frees this PC's weighbridge from a truck that tapped in but leaves without a weight. */
+  /** The weight for the console form, under the same limits as a kiosk capture; saving stays with the operator. */
+  async readIndicator(pcIp: string): Promise<WeighbridgeIndicatorReading> {
+    const weighbridge = await weighbridgeOrFail(pcIp)
+    const reading = currentReading(weighbridge)
+
+    if (!reading)
+      throw new CustomError(
+        `The indicator of ${weighbridge} is not answering. Check its cable, or type the weight it shows.`,
+        409,
+      )
+
+    if (reading.kg < env.WB_MIN_CAPTURE_KG)
+      throw new CustomError(
+        `The indicator of ${weighbridge} reads ${reading.kg} kg: no truck on the scale.`,
+        409,
+      )
+
+    if (reading.kg > env.WB_MAX_CAPTURE_KG)
+      throw new CustomError(
+        `The indicator of ${weighbridge} reads ${reading.kg} kg, more than the scale can weigh.`,
+        409,
+      )
+
+    if (!reading.stable)
+      throw new CustomError(
+        'The weight is still moving. Wait until it settles and read again.',
+        409,
+      )
+
+    return {
+      weighbridge,
+      weightKg: String(Math.round(reading.kg * 1000) / 1000),
+      readAt: new Date(reading.at).toISOString(),
+    }
+  },
+
   async release(input: WeighbridgeReleaseData, pcIp: string, releasedBy: string) {
     const weighbridge = await weighbridgeOrFail(pcIp)
     const truck = await truckOn(weighbridge)

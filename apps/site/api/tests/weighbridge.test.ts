@@ -5,6 +5,7 @@ import type TestAgent from 'supertest/lib/agent'
 import app from '../src/app'
 import { env } from '../src/config/env'
 import { prisma } from '../src/config/prisma'
+import { clearReadings, noteFrame } from '../src/devices'
 import holdRepository from '../src/modules/weighbridge/hold.repository'
 import { reportDayOf } from '../src/lib/plant-time'
 import {
@@ -1121,6 +1122,64 @@ describe('weighbridge', () => {
     expect(
       byPo.body.data.items.map((row: { queueTicketNumber: string }) => row.queueTicketNumber),
     ).toContain(ticket(3))
+  })
+
+  it('reads the settled indicator weight of this PC, and refuses anything else', async () => {
+    const previous = env.SITE_WEIGHBRIDGES
+    const read = () => agent.get('/api/weighbridge/indicator')
+
+    const show = (kg: number, flag: 'stable' | 'unstable' = 'stable') => {
+      clearReadings()
+
+      for (const ago of [2_500, 0])
+        noteFrame(
+          'WB1',
+          {
+            kg,
+            flag,
+          },
+          Date.now() - ago,
+        )
+    }
+
+    try {
+      env.SITE_WEIGHBRIDGES = 'WB1'
+      expect((await request(app).get('/api/weighbridge/indicator')).status).toBe(401)
+
+      show(12_340)
+      const ok = await read()
+
+      expect(ok.status).toBe(200)
+
+      expect(ok.body.data).toMatchObject({
+        weighbridge: 'WB1',
+        weightKg: '12340',
+      })
+
+      const refused = async (message: string) => {
+        const res = await read()
+
+        expect(res.status).toBe(409)
+        expect(res.body.error).toContain(message)
+      }
+
+      show(12_340, 'unstable')
+      await refused('still moving')
+      show(0)
+      await refused('no truck on the scale')
+      show(env.WB_MAX_CAPTURE_KG + 10)
+      await refused('more than the scale can weigh')
+      clearReadings()
+      await refused('not answering')
+
+      // Two weighbridges and no pc_ip: the API must not guess whose weight this is.
+      env.SITE_WEIGHBRIDGES = 'WB1,WB2'
+      show(12_340)
+      expect((await read()).status).toBe(422)
+    } finally {
+      env.SITE_WEIGHBRIDGES = previous
+      clearReadings()
+    }
   })
 
   it('takes the weighbridge from the PC by pc_ip and the report date from the time', async () => {

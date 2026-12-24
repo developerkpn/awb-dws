@@ -290,6 +290,13 @@ export const weighingSecondInput = z.object({
 export type WeighingSecondInput = z.input<typeof weighingSecondInput>
 export type WeighingSecondData = z.output<typeof weighingSecondInput>
 
+/** The settled weight on the indicator of the calling PC's weighbridge. */
+export interface WeighbridgeIndicatorReading {
+  weighbridge: string
+  weightKg: string
+  readAt: string
+}
+
 export interface WeighingSaved {
   registrationId: string
   registrationNumber: string
