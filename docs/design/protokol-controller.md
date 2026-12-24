@@ -56,7 +56,7 @@ Board controller-nya SMIO, dengan 4 relay (OUT1–OUT4) dan 4 input (IN1–IN4).
 - **Keep-alive:**
   - kirim `PING` setelah tersambung, dan lagi setelah 25 detik tanpa data (balasannya `:PINGOK!`)
   - sambung ulang setelah 60 detik tanpa data
-  - jeda sambung ulang mulai 3 detik, berlipat sampai paling lama 60 detik
+  - satu percobaan sambung paling lama 5 detik, diulang 3 detik kemudian; satu kali putus dicatat sekali (`connect_failed`)
 
 ### Tap kartu
 
