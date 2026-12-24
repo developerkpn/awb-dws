@@ -4,6 +4,7 @@ import { indicatorSchema } from '../src/config/indicators'
 import {
   clearReadings,
   currentReading,
+  noteFrame,
   startIndicators,
 } from '../src/devices/indicator/indicator.registry'
 
@@ -107,6 +108,44 @@ describe('indicator connection', () => {
 
     expect(state.received).toBe('')
   })
+
+  it('makes the same weight settle again after a gap', () => {
+    const frame = {
+      kg: 6860,
+      flag: 'stable' as const,
+    }
+
+    const at = (ms: number) => noteFrame('WB1', frame, ms).stable
+
+    expect([at(0), at(1000), at(2000)]).toEqual([false, false, true])
+    expect([at(55_000), at(55_250), at(56_000), at(57_000)]).toEqual([false, false, false, true])
+  })
+
+  it('reconnects as fast after every drop and logs each change once', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined)
+    const state = await indicator('ask', (socket) => socket.write('ST,GS,+0010390kg\r\n'))
+    const lines = () => log.mock.calls.map(([line]) => String(line).split(' ')[2])
+
+    for (const round of [1, 2, 3]) {
+      await vi.waitFor(() => expect(lines()).toHaveLength(round * 2 - 1), 4500)
+      for (const socket of sockets) socket.destroy()
+      sockets.clear()
+      await vi.waitFor(() => expect(lines()).toHaveLength(round * 2), 1000)
+    }
+
+    expect(state.connections).toBe(3)
+
+    expect(lines()).toEqual([
+      'connected',
+      'disconnected',
+      'connected',
+      'disconnected',
+      'connected',
+      'disconnected',
+    ])
+
+    log.mockRestore()
+  }, 15_000)
 
   it('drops the connection of an indicator that never answers, although it keeps asking', async () => {
     const state = await indicator('ask', () => undefined)

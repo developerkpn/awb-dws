@@ -17,8 +17,8 @@ const ASK_MS = 250
 const ANSWER_MS = 1_000
 /** Damaged lines are logged at most this often per lane. */
 const DAMAGED_LOG_MS = 60_000
-const RETRY_MIN_MS = 3_000
-const RETRY_MAX_MS = 60_000
+/** Fixed, not growing: a truck on the scale waits for the weight to come back. */
+const RETRY_MS = 3_000
 
 const lanes = new Map<string, IndicatorLaneState>()
 const damaged = new Map<string, { count: number; loggedAt: number }>()
@@ -35,7 +35,12 @@ export const indicatorEvents = new EventEmitter<{ reading: [string, IndicatorRea
  */
 export function noteFrame(lane: string, frame: IndicatorFrame, now = Date.now()): IndicatorReading {
   const previous = lanes.get(lane)
-  const moved = !previous || Math.abs(frame.kg - previous.anchorKg) > env.WB_STABLE_TOLERANCE_KG
+  // Nobody saw the scale during more than 3 s of silence: the weight must settle again, also when it is the same.
+  const gap = previous !== undefined && now - previous.reading.at > FRESH_MS
+
+  const moved =
+    !previous || gap || Math.abs(frame.kg - previous.anchorKg) > env.WB_STABLE_TOLERANCE_KG
+
   const anchorKg = moved ? frame.kg : previous.anchorKg
   const since = moved ? now : previous.since
   const seen = moved ? new Map<number, number>() : previous.seen
@@ -49,8 +54,7 @@ export function noteFrame(lane: string, frame: IndicatorFrame, now = Date.now())
     at: now,
   }
 
-  // Frames resuming after more than 3 s of silence mark a gap: a weight read across it is not trusted.
-  const gapAt = !previous ? STARTED_AT : now - previous.reading.at > FRESH_MS ? now : previous.gapAt
+  const gapAt = !previous ? STARTED_AT : gap ? now : previous.gapAt
 
   lanes.set(lane, {
     anchorKg,
@@ -121,7 +125,7 @@ export function clearReadings(): void {
   damaged.clear()
 }
 
-/** Connects to each indicator (TCP, asked or streaming) and reconnects with backoff. Returns a stop function. */
+/** Connects to each indicator (TCP, asked or streaming) and reconnects. Returns a stop function. */
 export function startIndicators(configs: IndicatorConfig[]): () => void {
   const stops = configs.map((config) => connect(config))
 
@@ -134,14 +138,26 @@ function connect({ lane, host, port, mode }: IndicatorConfig): () => void {
   let socket: Socket | null = null
   let timer: NodeJS.Timeout | null = null
   let ticker: NodeJS.Timeout | null = null
-  let delay = RETRY_MIN_MS
   let stopped = false
+  /** Whether the indicator answers; logged only when it changes, so a dead one does not fill the log. */
+  let up: boolean | null = null
+
+  const noteUp = (now: boolean, reason = '') => {
+    if (up === now) return
+
+    up = now
+
+    console.log(
+      `[indicator ${lane}] ${now ? 'connected' : 'disconnected'} ${host}:${port} (${now ? mode : reason})`,
+    )
+  }
 
   const open = () => {
     const reader = new LineReader()
     const current = new Socket()
     let heardAt = Date.now()
     let askedAt: number | null = null
+    let reason = 'closed by the indicator'
 
     socket = current
     current.setEncoding('latin1')
@@ -153,6 +169,7 @@ function connect({ lane, host, port, mode }: IndicatorConfig): () => void {
       const now = Date.now()
 
       if (now - heardAt >= SILENT_MS) {
+        reason = `no data for ${SILENT_MS / 1_000} s`
         current.destroy()
 
         return
@@ -166,13 +183,9 @@ function connect({ lane, host, port, mode }: IndicatorConfig): () => void {
       current.write(READ_WEIGHT)
     }, ASK_MS)
 
-    current.on('connect', () => {
-      delay = RETRY_MIN_MS
-      console.log(`[indicator ${lane}] connected ${host}:${port} (${mode})`)
-    })
-
     current.on('data', (chunk: string) => {
       heardAt = Date.now()
+      noteUp(true)
 
       for (const line of reader.push(chunk)) {
         askedAt = null
@@ -184,15 +197,17 @@ function connect({ lane, host, port, mode }: IndicatorConfig): () => void {
       }
     })
 
-    current.on('error', () => undefined)
+    current.on('error', (error: NodeJS.ErrnoException) => {
+      reason = error.code ?? error.message
+    })
 
     current.on('close', () => {
       if (ticker) clearInterval(ticker)
 
       if (stopped) return
 
-      timer = setTimeout(open, delay)
-      delay = Math.min(delay * 2, RETRY_MAX_MS)
+      noteUp(false, reason)
+      timer = setTimeout(open, RETRY_MS)
     })
 
     current.connect(port, host)
