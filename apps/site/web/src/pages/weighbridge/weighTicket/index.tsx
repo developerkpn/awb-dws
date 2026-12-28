@@ -10,6 +10,7 @@ import { FormError, FormSuccess } from '@/ui/Field'
 import { Download, LogOut, Pencil, Printer } from '@/ui/icons'
 import { getErrorMessage } from '@/utils/errorHandler'
 import { downloadText, printTicketText } from '@/utils/weighbridge'
+import { CheckOutModal } from './_components/CheckOutModal'
 import { CorrectionHistory } from './_components/CorrectionHistory'
 import { CorrectionModal } from './_components/CorrectionModal'
 import { NetCard } from './_components/NetCard'
@@ -36,7 +37,7 @@ export default function WeighTicket() {
   const [error, setError] = useState<string | null>(null)
   const [printedCopy, setPrintedCopy] = useState<number | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-  const [dialog, setDialog] = useState<'reprint' | 'correct' | null>(null)
+  const [dialog, setDialog] = useState<'reprint' | 'correct' | 'checkOut' | null>(null)
   const checkedOut = (location.state as { checkedOut?: string } | null)?.checkedOut
   const preview = query.data?.awaitingCheckOut ?? false
   const back = () => navigate(`/registrations?phase=${preview ? 'REGIST_OUT' : 'COMPLETED'}`)
@@ -86,6 +87,7 @@ export default function WeighTicket() {
 
     try {
       await checkOut.mutateAsync(registrationId)
+      setDialog(null)
       await query.refetch()
       setNotice(`${ticket.plateNumber} checked out; its RFID card is free again. Print the ticket.`)
     } catch (failure) {
@@ -150,9 +152,12 @@ export default function WeighTicket() {
             </Button>
             <Button
               type="button"
-              isLoading={checkOut.isPending}
               icon={<LogOut className="size-5" />}
-              onClick={() => void onCheckOut()}
+              onClick={() => {
+                setError(null)
+                setNotice(null)
+                setDialog('checkOut')
+              }}
             >
               Check out
             </Button>
@@ -221,6 +226,18 @@ export default function WeighTicket() {
           error={error}
           onClose={() => setDialog(null)}
           onPrint={(reason) => void onPrint(reason)}
+        />
+      )}
+      {dialog === 'checkOut' && (
+        <CheckOutModal
+          ticket={ticket}
+          isCheckingOut={checkOut.isPending}
+          error={error}
+          onClose={() => {
+            setError(null)
+            setDialog(null)
+          }}
+          onCheckOut={() => void onCheckOut()}
         />
       )}
       {dialog === 'correct' && (

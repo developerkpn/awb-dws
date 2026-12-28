@@ -395,6 +395,14 @@ describe('unmanned weighbridge lane', () => {
       cardNumber: CARD_A,
     })
 
+    // The kiosk shows the truck's data only after its own first tap.
+    expect(lastScreenOf(LANE)).toMatchObject({
+      phase: 'ENTRY_ALLOWED',
+      journeyId: truckA,
+    })
+
+    expect(lastScreenOf(LANE)?.truck).toBeUndefined()
+
     const busy = await entryTap(CARD_B)
 
     expect(busy.status).toBe(403)
@@ -432,6 +440,7 @@ describe('unmanned weighbridge lane', () => {
 
     expect(await prisma.weighing.count()).toBe(0)
     expect(lastScreenOf(LANE)).toMatchObject({ sameReader: false })
+    expect(lastScreenOf(LANE)?.truck?.registrationNumber).toBeTruthy()
 
     const again = await dataTap(CARD_A)
 

@@ -146,7 +146,8 @@ export default function WeighingScreen() {
   const { screen, weight, truck: lastTruck, online } = useLane(lane)
   const now = useNow()
   const phase = phaseOf(screen, now)
-  const truck = phase === 'IDLE' ? null : lastTruck
+  // The truck shows from the first kiosk tap on, not from the barrier tap (also when it taps in again).
+  const truck = phase === 'IDLE' || phase === 'ENTRY_ALLOWED' ? null : lastTruck
   const expiry = screen ? expiryOf(screen) : null
   const fresh = weight && now - weight.receivedAt < 3_000
   const recorded = ['COMMITTED', 'EXIT_AUTHORIZED'].includes(phase) || !!screen?.held
@@ -224,7 +225,7 @@ export default function WeighingScreen() {
         </div>
       </header>
 
-      {/* Before a driver taps, the layout stays with its fields empty. */}
+      {/* Before the driver taps at the kiosk, the layout stays with its fields empty. */}
       <div className="kiosk-rows">
         <InfoRow label="No. tiket" value={truck?.registrationNumber} />
         <InfoRow label="No. kendaraan" value={truck?.plateNumber} />

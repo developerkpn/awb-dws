@@ -318,9 +318,9 @@ async function enter(lane: string, cardNumber: string): Promise<LaneTapResult> {
 
   const message = ENTRY_MESSAGE
 
+  // The truck's data waits for the first kiosk tap.
   screen(lane, 'ENTRY_ALLOWED', {
     journeyId: registrationId,
-    truck: truckOf(form),
     message,
     expiresAt: expiresAt.toISOString(),
   })
@@ -648,7 +648,7 @@ async function savedScreen(lane: string): Promise<LaneScreenEvent> {
     phase: entry ? 'ENTRY_ALLOWED' : 'TAP1_VERIFIED',
     at: now.toISOString(),
     journeyId: row.registrationId ?? undefined,
-    truck: await truckOfRow(row.registrationId),
+    truck: entry ? undefined : await truckOfRow(row.registrationId),
     sameReader: await sameReaderOf(lane),
     expiresAt: row.expiresAt.toISOString(),
     message: entry ? ENTRY_MESSAGE : 'Tap kartu sekali lagi untuk menimbang.',
