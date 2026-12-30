@@ -12,7 +12,7 @@ src/
   providers/     ThemeProvider, ConfirmProvider and their hooks
   templates/     AppShell, AuthLayout, Screen, PageSkeleton
   hooks/         responsive media-query helpers
-  styles/        tokens.css, components.css, forms.css, multiselect.css, skeleton.css
+  styles/        font.css, tokens.css, components.css, forms.css, multiselect.css, skeleton.css
   index.ts       public exports
 ```
 
