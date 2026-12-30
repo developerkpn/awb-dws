@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { Router } from 'express'
 import { NotFoundError, success } from '@awb/server-core'
 import { masterKind, masterListQuery } from '@awb/contracts'
@@ -11,7 +12,7 @@ router.use(requireAuth)
 function kindOf(value: unknown) {
   const parsed = masterKind.safeParse(value)
 
-  if (!parsed.success) throw new NotFoundError('Unknown master')
+  if (!parsed.success) throw new NotFoundError(t('master.unknown_master'))
 
   return parsed.data
 }

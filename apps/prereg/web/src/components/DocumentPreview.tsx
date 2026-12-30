@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { Skeleton } from '@awb/ui'
 import { Modal } from '@/ui/Modal'
 import { FileDownload, FileText } from '@/ui/icons'
@@ -37,7 +38,7 @@ export function DocumentPreview({ document, onClose }: DocumentPreviewProps) {
           ) : (
             <div className="flex flex-col items-center gap-2 p-8 text-sm text-stone-500">
               <FileText className="size-10 text-stone-400" />
-              No preview for this file type.
+              {t('common.no_preview_for_this_file')}
             </div>
           )}
         </div>
@@ -52,7 +53,7 @@ export function DocumentPreview({ document, onClose }: DocumentPreviewProps) {
               className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium text-stone-700 hover:bg-stone-50"
             >
               <FileDownload className="size-4" />
-              Download
+              {t('common.download')}
             </a>
           )}
         </div>

@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { CustomError, NotFoundError } from '@awb/server-core'
 import repository from './role-permission.repository'
 import { permissionCodes as supportedCodes } from './permissions'
@@ -43,7 +44,7 @@ export default {
     const role = await repository.findRoleById(id)
 
     if (!role) {
-      throw new NotFoundError(`RoleRecord with ID '${id}' not found`)
+      throw new NotFoundError(t('role_permission.role_record_with_id_not', { id }))
     }
 
     return formatRolePermissions(role)
@@ -56,16 +57,19 @@ export default {
     const role = await repository.findRoleById(roleId)
 
     if (!role) {
-      throw new NotFoundError(`RoleRecord with ID '${roleId}' not found`)
+      throw new NotFoundError(t('role_permission.role_record_with_id_not_found', { roleId }))
     }
 
     if (role.code === 'ADMIN')
-      throw new CustomError('Administrator permissions cannot be restricted', 409)
+      throw new CustomError(
+        t('role_permission.administrator_permissions_cannot_be_restricted'),
+        409,
+      )
 
-    if (!role.isActive) throw new CustomError('RoleRecord is inactive', 422)
+    if (!role.isActive) throw new CustomError(t('role_permission.role_record_is_inactive'), 422)
 
     if (permissionCodes.some((code) => !supportedCodes.has(code)))
-      throw new CustomError('Unsupported permission code', 422)
+      throw new CustomError(t('role_permission.unsupported_permission_code'), 422)
 
     // Resolve permission IDs from codes
     let permissionIds: string[] = []
@@ -77,7 +81,12 @@ export default {
         const foundCodes = new Set(permissions.map((p) => p.code))
         const missingCodes = permissionCodes.filter((c) => !foundCodes.has(c))
 
-        throw new CustomError(`Invalid permission codes: ${missingCodes.join(', ')}`, 400)
+        throw new CustomError(
+          t('role_permission.invalid_permission_codes', {
+            missingCodes: missingCodes.join(', '),
+          }),
+          400,
+        )
       }
 
       permissionIds = permissions.map((p) => p.id)
@@ -85,7 +94,7 @@ export default {
 
     const updated = await repository.updateRolePermissions(roleId, permissionIds, actorId)
 
-    if (!updated) throw new NotFoundError('RoleRecord not found')
+    if (!updated) throw new NotFoundError(t('role_permission.role_record_not_found'))
 
     return formatRolePermissions(updated)
   },

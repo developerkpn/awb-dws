@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import type {
   JulApprovalChoices,
   JulDocument,
@@ -30,7 +31,7 @@ const reviewer = (user: SessionUser) =>
   user.role === 'ADMIN' || (user.role === 'LOGISTIC' && user.permissions.includes('prereg:approve'))
 
 const assertReviewer = (user: SessionUser) => {
-  if (!reviewer(user)) throw new CustomError('Logistics approval permission required', 403)
+  if (!reviewer(user)) throw new CustomError(t('jul.logistics_approval_permission_required'), 403)
 }
 
 async function scope(user: SessionUser): Promise<JulScope> {
@@ -47,16 +48,16 @@ async function scope(user: SessionUser): Promise<JulScope> {
 
 async function owner(user: SessionUser, customerId?: string): Promise<SapOwner> {
   if (!internal(user) && customerId && customerId !== user.id)
-    throw new CustomError('Use your own customer account', 403)
+    throw new CustomError(t('jul.use_your_own_customer_account'), 403)
 
   const id = internal(user) ? customerId : user.id
 
-  if (!id) throw new CustomError('Choose a customer', 422)
+  if (!id) throw new CustomError(t('jul.choose_a_customer'), 422)
 
   const customer = await repository.user(id)
 
   if (!customer || customer.role.code !== 'CUSTOMER')
-    throw new CustomError('Choose an active customer', 422)
+    throw new CustomError(t('jul.choose_an_active_customer'), 422)
 
   return {
     id: customer.id,
@@ -71,25 +72,26 @@ async function checkPlant(user: SessionUser, plantId: string) {
   const actor = await repository.user(user.id)
 
   if (!actor?.plants.some((plant) => plant.plantId === plantId))
-    throw new CustomError('This plant is outside your access', 403)
+    throw new CustomError(t('jul.this_plant_is_outside'), 403)
 }
 
 async function freshDocument(id: string, user: SessionUser, customer: SapOwner, sto?: string) {
   const cached = await repository.document(id)
 
-  if (!cached || cached.customerId !== customer.id) throw new NotFoundError('Document not found')
+  if (!cached || cached.customerId !== customer.id)
+    throw new NotFoundError(t('common.document_not_found_2'))
 
   await checkPlant(user, cached.plantId)
 
   if (cached.plant.companyGroup !== 'DOWNSTREAM')
-    throw new CustomError('This plant is not configured for downstream JUL', 422)
+    throw new CustomError(t('jul.this_plant_is_not_configured'), 422)
 
   const prior = documentSnapshot.parse(cached.snapshot)
 
   const document = await sap.document(customer, cached.referenceDocument, sto)
 
   if (document.sapPlant !== prior.sapPlant || document.material !== prior.material)
-    throw new CustomError('SAP document changed; refresh the document selection', 409)
+    throw new CustomError(t('jul.sap_document_changed_refresh'), 409)
 
   await repository.cache(customer.id, cached.plantId, document)
 
@@ -102,7 +104,7 @@ async function freshDocument(id: string, user: SessionUser, customer: SapOwner, 
 async function modes() {
   const active = await repository.transportModes()
 
-  if (!active.length) throw new CustomError('No transport mode is active', 422)
+  if (!active.length) throw new CustomError(t('jul.no_transport_mode_is_active'), 422)
 
   return active.sort((a, b) => Number(b.code === 'T') - Number(a.code === 'T'))
 }
@@ -126,38 +128,42 @@ async function prepare(
     }
 
     if (!document.paid)
-      throw new CustomError('Down payment is not sufficient for ' + document.referenceDocument, 422)
+      throw new CustomError(
+        t('jul.down_payment_short', { document: document.referenceDocument }),
+        422,
+      )
 
     const expected = document.incoterm1 === 'FRC' ? 'FRC_TO_LCO' : 'LCO'
 
     if (input.variant !== expected)
-      throw new CustomError('Choose the matching downstream JUL variant', 422)
+      throw new CustomError(t('jul.choose_the_matching_downstream_jul'), 422)
 
     if (expected !== 'LCO' && !document.stoNumber)
-      throw new CustomError('This variant requires an associated STO', 422)
+      throw new CustomError(t('jul.this_variant_requires_an_associated'), 422)
 
     if (!(await modes()).some((mode) => mode.code === input.mediaTransport))
-      throw new CustomError('Transport mode is not active', 422)
+      throw new CustomError(t('jul.transport_mode_is_not_active'), 422)
 
-    if (quantity(input.quantity) <= 0n) throw new CustomError('Enter a positive quantity', 422)
+    if (quantity(input.quantity) <= 0n)
+      throw new CustomError(t('jul.enter_a_positive_quantity'), 422)
 
     let driverName: string | null = null
 
     if (submitting) {
       if (!input.driverLicenseNumber || !input.vehiclePlateNumber || !input.loadingDate)
-        throw new CustomError('Complete driver, vehicle and loading date before submitting', 422)
+        throw new CustomError(t('jul.complete_driver_vehicle_and_loading'), 422)
 
       if (input.loadingDate < businessDate())
-        throw new CustomError('Loading date cannot be in the past', 422)
+        throw new CustomError(t('jul.loading_date_cannot_be'), 422)
 
       const driver = await sapMaster.driver(customer, input.driverLicenseNumber)
 
-      if (!driver) throw new CustomError('Driver license is not registered in SAP', 422)
+      if (!driver) throw new CustomError(t('jul.driver_license_is_not_registered'), 422)
 
       driverName = driver.name
 
       if (!(await sapMaster.vehicle(customer, input.vehiclePlateNumber)))
-        throw new CustomError('Vehicle is not registered in SAP', 422)
+        throw new CustomError(t('jul.vehicle_is_not_registered'), 422)
     }
 
     lines.push({
@@ -180,23 +186,19 @@ async function prepare(
     !body.isMulti &&
     new Set(lines.map((line) => line.documentSnapshot.referenceDocument)).size > 1
   )
-    throw new CustomError(
-      'A JUL registration covers one delivery order; use a multi-DO trip for several',
-      422,
-    )
+    throw new CustomError(t('jul.a_jul_registration_covers_one'), 422)
 
   if (body.isMulti) {
     if (lines.some((line) => line.variant !== 'LCO'))
-      throw new CustomError('Multi-DO trips are for customer LCO delivery orders', 422)
+      throw new CustomError(t('jul.multi_do_trips'), 422)
 
-    if (lines.length < 2)
-      throw new CustomError('A multi-DO trip requires at least two delivery orders', 422)
+    if (lines.length < 2) throw new CustomError(t('jul.a_multi_do_trip_requires'), 422)
 
     if (new Set(lines.map((line) => line.documentSnapshot.referenceDocument)).size !== lines.length)
-      throw new CustomError('Cannot request the same delivery order twice in a multi-DO trip', 422)
+      throw new CustomError(t('jul.cannot_request_the_same_delivery'), 422)
 
     if (new Set(lines.map((line) => line.documentSnapshot.sapPlant)).size > 1)
-      throw new CustomError('All delivery orders in a multi-DO trip must be on the same plant', 422)
+      throw new CustomError(t('jul.all_delivery_orders'), 422)
 
     const first = lines[0]!
 
@@ -209,10 +211,7 @@ async function prepare(
           line.mediaTransport !== first.mediaTransport,
       )
     )
-      throw new CustomError(
-        'All delivery orders in a multi-DO trip must share one vehicle, driver, loading date and transport mode',
-        422,
-      )
+      throw new CustomError(t('jul.all_delivery_orders_in_a_multi'), 422)
   }
 
   return lines
@@ -308,7 +307,7 @@ function detail(row: StoredRequest, user: SessionUser): JulRequestDetail {
 async function stored(id: string, user: SessionUser) {
   const row = await repository.find(id, await scope(user))
 
-  if (!row) throw new NotFoundError('JUL registration not found')
+  if (!row) throw new NotFoundError(t('jul.jul_registration_not_found'))
 
   return row
 }
@@ -317,7 +316,7 @@ async function choices(documentId: string, user: SessionUser): Promise<JulApprov
   assertReviewer(user)
   const cached = await repository.document(documentId)
 
-  if (!cached) throw new NotFoundError('Document not found')
+  if (!cached) throw new NotFoundError(t('common.document_not_found_2'))
 
   await checkPlant(user, cached.plantId)
 
@@ -327,11 +326,7 @@ async function choices(documentId: string, user: SessionUser): Promise<JulApprov
   const balance = await repository.balance(snapshot)
   const rule = await repository.rules(cached.plantId, snapshot.material, snapshot.incoterm1)
 
-  if (!rule)
-    throw new CustomError(
-      'Storage and valuation rules are not configured for this plant/material',
-      422,
-    )
+  if (!rule) throw new CustomError(t('jul.storage_and_valuation_rules'), 422)
 
   return {
     factoryStorage: [
@@ -372,7 +367,7 @@ async function reconcileJob(id: string) {
 async function runJob(id: string, password?: string) {
   const job = await repository.job(id)
 
-  if (!job) throw new NotFoundError('SAP job not found')
+  if (!job) throw new NotFoundError(t('jul.sap_job_not_found'))
 
   if (job.triggerStartedAt) {
     await reconcileJob(id)
@@ -380,10 +375,10 @@ async function runJob(id: string, password?: string) {
     return
   }
 
-  if (!password) throw new CustomError('Enter your SAP password', 422)
+  if (!password) throw new CustomError(t('jul.enter_your_sap_password'), 422)
 
   if (!(await repository.claimStage(id)))
-    throw new CustomError('This job is already being staged; reconcile its status', 409)
+    throw new CustomError(t('jul.this_job_is_already_being'), 409)
 
   try {
     await staging.stage(job.payload as unknown as StagePayload[])
@@ -458,11 +453,10 @@ export default {
     const snapshot = await sap.document(customer, reference, sto)
     const plant = await repository.plant(snapshot)
 
-    if (!plant)
-      throw new CustomError('Map this SAP plant to an active local plant before continuing', 422)
+    if (!plant) throw new CustomError(t('jul.map_this_sap_plant'), 422)
 
     if (!['LCO', 'FRC'].includes(snapshot.incoterm1) || plant.companyGroup !== 'DOWNSTREAM')
-      throw new CustomError('This document is outside downstream JUL', 422)
+      throw new CustomError(t('jul.this_document_is_outside_downstream'), 422)
 
     await checkPlant(user, plant.id)
     const cached = await repository.cache(customer.id, plant.id, snapshot)
@@ -505,10 +499,10 @@ export default {
       const prior = await stored(id, user)
 
       if (body.customerId && body.customerId !== prior.customerId)
-        throw new CustomError('The customer cannot be changed', 422)
+        throw new CustomError(t('jul.the_customer_cannot_be_changed'), 422)
 
       if (body.isMulti !== undefined && body.isMulti !== prior.isMulti)
-        throw new CustomError('The registration mode cannot be changed', 422)
+        throw new CustomError(t('jul.the_registration_mode_cannot_be'), 422)
 
       body = {
         ...body,
@@ -516,7 +510,7 @@ export default {
         isMulti: prior.isMulti,
       }
 
-      if (!body.version) throw new CustomError('Reload the draft before saving', 409)
+      if (!body.version) throw new CustomError(t('jul.reload_the_draft_before_saving'), 409)
     }
 
     const customer = await owner(user, body.customerId)
@@ -573,7 +567,7 @@ export default {
   async approve(id: string, body: ApprovalBody, user: SessionUser) {
     assertReviewer(user)
 
-    if (!body.sapPassword) throw new CustomError('Enter your SAP password', 422)
+    if (!body.sapPassword) throw new CustomError(t('jul.enter_your_sap_password'), 422)
 
     const row = await stored(id, user)
 
@@ -586,10 +580,7 @@ export default {
         reviewable.length !== body.lines.length ||
         !reviewable.every((lineId) => body.lines.some((input) => input.id === lineId))
       )
-        throw new CustomError(
-          'Approve all pending delivery orders in a multi-DO trip together',
-          422,
-        )
+        throw new CustomError(t('jul.approve_all_pending_delivery_orders'), 422)
     }
 
     const customer = await owner(user, row.customerId)
@@ -600,7 +591,7 @@ export default {
       const line = row.lines.find((item) => item.id === input.id)
 
       if (!line || !['SUBMITTED', 'SAP_RETRY'].includes(line.status))
-        throw new CustomError('Select submitted or retryable lines', 409)
+        throw new CustomError(t('jul.select_submitted_or_retryable_lines'), 409)
 
       const document = (
         await freshDocument(line.documentId, user, customer, line.stoNumber ?? undefined)
@@ -608,12 +599,12 @@ export default {
 
       if (!document.paid)
         throw new CustomError(
-          'Down payment is no longer sufficient for ' + document.referenceDocument,
+          t('jul.down_payment_now_short', { document: document.referenceDocument }),
           422,
         )
 
       if (!line.loadingDate || line.loadingDate.toISOString().slice(0, 10) < businessDate())
-        throw new CustomError('Loading date is in the past; cancel and create a new request', 422)
+        throw new CustomError(t('jul.loading_date'), 422)
 
       const rule = await choices(line.documentId, user)
 
@@ -623,13 +614,13 @@ export default {
         !rule.factoryValuation.includes(input.factoryValuation) ||
         !rule.otherValuation.includes(input.otherValuation)
       )
-        throw new CustomError('Storage or valuation does not match the configured plant rules', 422)
+        throw new CustomError(t('jul.storage_or_valuation_does_not'), 422)
 
       const planned = line.quantity.toString().split('.')[0]!
       const loadingNoteType = await repository.loadingNoteType(document.incoterm1)
 
       if (!loadingNoteType)
-        throw new CustomError('Loading-note type is not configured for ' + document.incoterm1, 422)
+        throw new CustomError(t('jul.no_loading_note_type', { incoterm: document.incoterm1 }), 422)
 
       lines.push({
         ...line,
@@ -701,7 +692,7 @@ export default {
     const job = await repository.job(jobId)
 
     if (!job || job.registrationId !== row.id || job.operatorUsername !== user.username)
-      throw new NotFoundError('Your SAP job was not found')
+      throw new NotFoundError(t('jul.your_sap_job_was_not'))
 
     await runJob(jobId, password)
 
@@ -711,7 +702,7 @@ export default {
     assertReviewer(user)
     const cached = await repository.document(id)
 
-    if (!cached) throw new NotFoundError('Document not found')
+    if (!cached) throw new NotFoundError(t('common.document_not_found_2'))
 
     const customer = await owner(user, cached.customerId)
     const document = (await freshDocument(id, user, customer)).document

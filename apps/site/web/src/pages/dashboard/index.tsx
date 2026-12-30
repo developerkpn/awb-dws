@@ -1,9 +1,10 @@
+import { t } from '@awb/i18n'
 import { Screen } from '@awb/ui'
 
 export default function DashboardPage() {
   return (
-    <Screen title="Dashboard">
-      <p>Truck positions, queues, durations and transaction results (UI-14).</p>
+    <Screen title={t('common.dashboard')}>
+      <p>{t('dashboard.truck_positions_queues_durations')}</p>
     </Screen>
   )
 }

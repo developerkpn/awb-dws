@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { CustomError, NotFoundError } from '@awb/server-core'
 import { accountListItem, accountProfile } from '@awb/contracts'
 import { hashPassword, generatePassword } from '../../lib/password'
@@ -31,10 +32,10 @@ async function resolveAccount(input: AccountInput) {
     repository.findPlants(input.plantIds),
   ])
 
-  if (!role?.isActive) throw new CustomError('Role is unavailable', 422)
+  if (!role?.isActive) throw new CustomError(t('internal_user.role_is_unavailable'), 422)
 
   if (plants.length !== input.plantIds.length)
-    throw new CustomError('One or more plants are unavailable', 422)
+    throw new CustomError(t('internal_user.one_or_more_plants'), 422)
 
   const { role: _code, ...data } = input
 
@@ -49,7 +50,7 @@ async function write<T>(action: () => Promise<T>): Promise<T> {
     return await action()
   } catch (error) {
     if (typeof error === 'object' && error && 'code' in error && error.code === 'P2002')
-      throw new CustomError('Username or email is already in use', 409)
+      throw new CustomError(t('internal_user.username_or_email_is_already'), 409)
 
     throw error
   }
@@ -141,7 +142,7 @@ export default {
   async getById(id: string) {
     const user = await repository.findById(id)
 
-    if (!user) throw new NotFoundError('InternalUserRecord not found')
+    if (!user) throw new NotFoundError(t('internal_user.internal_user_record_not_found'))
 
     return formatUserResponse(user)
   },
@@ -156,13 +157,13 @@ export default {
 
     return {
       user: formatUserResponse(user),
-      message: 'Account created. Credentials are available in the local development console.',
+      message: t('internal_user.account_created_credentials_are_available'),
     }
   },
   async update(id: string, input: AccountInput, actorId: string) {
     const existing = await repository.findById(id)
 
-    if (!existing) throw new NotFoundError('InternalUserRecord not found')
+    if (!existing) throw new NotFoundError(t('internal_user.internal_user_record_not_found'))
 
     const data = await resolveAccount(input)
 
@@ -182,7 +183,7 @@ export default {
     deliverCredentials(user.username, password)
 
     return {
-      message: 'Password reset. Credentials are available in the local development console.',
+      message: t('internal_user.password_reset_credentials_are_available'),
     }
   },
 }

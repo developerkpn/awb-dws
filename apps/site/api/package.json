@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@awb/contracts": "*",
+    "@awb/i18n": "*",
     "@awb/server-core": "*",
     "@prisma/adapter-mssql": "~7.10.1",
     "@prisma/client": "~7.10.1",

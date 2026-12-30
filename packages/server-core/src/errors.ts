@@ -1,5 +1,6 @@
 import type { ErrorRequestHandler } from 'express'
 import { z } from 'zod'
+import { t } from '@awb/i18n'
 
 /** The only errors services should throw; errorHandler turns them into HTTP responses. */
 export class CustomError extends Error {
@@ -13,7 +14,7 @@ export class CustomError extends Error {
 }
 
 export class NotFoundError extends CustomError {
-  constructor(message = 'Not found') {
+  constructor(message = t('common.not_found')) {
     super(message, 404)
     this.name = 'NotFoundError'
   }
@@ -22,7 +23,10 @@ export class NotFoundError extends CustomError {
 export class ValidationError extends CustomError {
   readonly details: Record<string, string[] | undefined>
 
-  constructor(details: Record<string, string[] | undefined>, message = 'Validation failed') {
+  constructor(
+    details: Record<string, string[] | undefined>,
+    message = t('common.validation_failed'),
+  ) {
     super(message, 422)
     this.name = 'ValidationError'
     this.details = details
@@ -33,7 +37,7 @@ export class ValidationError extends CustomError {
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   if (err instanceof z.ZodError) {
     res.status(422).json({
-      error: 'Validation failed',
+      error: t('common.validation_failed'),
       details: z.flattenError(err).fieldErrors,
     })
 
@@ -60,5 +64,7 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     code: typeof err === 'object' && err && 'code' in err ? String(err.code) : undefined,
   })
 
-  res.status(500).json({ error: 'Internal server error' })
+  res.status(500).json({
+    error: t('common.internal_server_error'),
+  })
 }

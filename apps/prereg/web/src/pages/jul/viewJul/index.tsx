@@ -1,5 +1,8 @@
+import { truckCount } from '@/utils/truckCount'
+import { t } from '@awb/i18n'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { historyLabel } from '@/utils/history'
 import type { JulRequestDetail } from '@awb/contracts'
 import { Button, Card, CardBody, CardHeader, Field, Input, useConfirm } from '@awb/ui'
 import { useJulAction, useJulConfiguration, useJulRequest } from '@/hooks/jul'
@@ -23,26 +26,21 @@ import {
   OPEN_LINE_STATUSES,
   dateText,
   dateTimeText,
-  historyLabel,
 } from '../_components/julStatus'
 import type { ApprovalSelection } from '@/types/jul'
 
 function nextStep(request: JulRequestDetail, canEdit: boolean, canReview: boolean) {
   switch (request.status) {
     case 'DRAFT':
-      return canEdit
-        ? 'Draft: fill in every truck, then submit. Logistics approves it and SAP creates a loading note per truck.'
-        : 'The customer has not submitted this registration yet.'
+      return canEdit ? t('jul.draft_fill_in_every_truck') : t('jul.the_customer_has_not_submitted')
     case 'SUBMITTED':
-      return canReview
-        ? 'Check each truck, enter your SAP password and approve to create the loading notes.'
-        : 'Waiting for Logistics to approve. Each truck gets its QR pass once SAP confirms its loading note.'
+      return canReview ? t('jul.check_each_truck_enter') : t('jul.waiting_for_logistics_to_approve')
     case 'PROCESSING':
-      return 'SAP is creating the loading notes. Use "Check SAP status" to refresh.'
+      return t('jul.sap_is_creating_the_loading')
     case 'PARTIAL':
-      return 'Some trucks already have a loading note and a QR pass; the others are still open.'
+      return t('jul.some_trucks_already')
     case 'COMPLETED':
-      return 'Every truck has its loading note. Give each driver their QR pass to show at the plant.'
+      return t('jul.every_truck_has_its_loading')
     default:
       return null
   }
@@ -66,14 +64,14 @@ export default function ViewJul() {
   const [cancelOpen, setCancelOpen] = useState(false)
   const [selected, setSelected] = useState<Record<string, ApprovalSelection>>({})
 
-  useDocumentTitle(query.data?.number ?? 'JUL detail')
+  useDocumentTitle(query.data?.number ?? t('jul.jul_detail'))
 
   if (query.isPending || config.isPending) return <JulSkeleton view="detail" />
 
   if (query.isError || config.isError)
     return (
       <ErrorState
-        message="Unable to load this JUL registration."
+        message={t('jul.unable_to_load_this_jul')}
         onRetry={() => {
           void query.refetch()
           void config.refetch()
@@ -108,14 +106,17 @@ export default function ViewJul() {
     const first = lines[0]
 
     return [
-      ['Vehicle', first?.vehiclePlateNumber ?? '—'],
-      ['Driver', first ? driverText(first) : '—'],
+      [t('common.vehicle'), first?.vehiclePlateNumber ?? '—'],
+      [t('common.driver'), first ? driverText(first) : '—'],
       ...lines.map((line): [string, string] => [
         'DO ' + line.referenceDocument,
-        `Loading note ${line.loadingNoteNumber ?? '—'} · ${quantity(line.quantity, line.uom)}`,
+        t('jul.loading_note', {
+          loadingNoteNumber: line.loadingNoteNumber ?? '—',
+          quantity: quantity(line.quantity, line.uom),
+        }),
       ]),
-      ['Plant', first?.plantName ?? '—'],
-      ['Loading date', dateText(first?.loadingDate)],
+      [t('common.plant'), first?.plantName ?? '—'],
+      [t('common.loading_date'), dateText(first?.loadingDate)],
     ]
   }
 
@@ -148,10 +149,9 @@ export default function ViewJul() {
 
   const submit = async () => {
     const ok = await confirm({
-      title: `Submit ${request.number}?`,
-      description:
-        'This reserves the quantity on the delivery order and sends the trucks to Logistics for approval.',
-      confirmLabel: 'Submit',
+      title: t('common.submit_with_number', { number: request.number }),
+      description: t('jul.this_reserves_the_quantity'),
+      confirmLabel: t('common.submit'),
       variant: 'primary',
     })
 
@@ -160,9 +160,9 @@ export default function ViewJul() {
 
   const approve = async () => {
     const ok = await confirm({
-      title: 'Create loading notes?',
-      description: `Approve ${approvals.length} truck(s) and ask SAP to create their loading notes.`,
-      confirmLabel: 'Approve and create',
+      title: t('jul.create_loading_notes'),
+      description: t('jul.approve_truck_s_and_ask', { count: approvals.length }),
+      confirmLabel: t('jul.approve_and_create'),
     })
 
     if (ok)
@@ -181,7 +181,7 @@ export default function ViewJul() {
           className="inline-flex items-center gap-1.5 text-sm font-medium text-stone-600 hover:text-stone-900"
         >
           <ArrowLeft className="size-4" />
-          {isStaff(user) ? 'Back to registrations' : 'Back to JUL list'}
+          {isStaff(user) ? t('common.back_to_registrations') : t('jul.back_to_jul_list')}
         </Link>
         <div className="flex flex-wrap items-center gap-2">
           {canEdit && request.status === 'DRAFT' && (
@@ -193,10 +193,10 @@ export default function ViewJul() {
                 disabled={action.isPending}
                 onClick={() => navigate('/jul/' + id + '/edit')}
               >
-                Edit
+                {t('common.edit')}
               </Button>
               <Button size="sm" isLoading={action.isPending} onClick={() => void submit()}>
-                Submit
+                {t('common.submit')}
               </Button>
             </>
           )}
@@ -209,7 +209,7 @@ export default function ViewJul() {
               isLoading={action.isPending}
               onClick={() => void run('/reconcile', {})}
             >
-              Check SAP status
+              {t('jul.check_sap_status')}
             </Button>
           )}
           {canCancel && (
@@ -222,7 +222,7 @@ export default function ViewJul() {
                 setCancelOpen(true)
               }}
             >
-              {kept ? 'Cancel remaining trucks' : 'Cancel registration'}
+              {kept ? t('jul.cancel_remaining_trucks') : t('common.cancel_registration')}
             </Button>
           )}
         </div>
@@ -241,7 +241,7 @@ export default function ViewJul() {
         <CardHeader
           action={
             <div className="flex flex-wrap items-center gap-2">
-              {request.isMulti && <Badge variant="internal">Multi-DO trip</Badge>}
+              {request.isMulti && <Badge variant="internal">{t('jul.multi_do_trip')}</Badge>}
               <Badge variant={badge.variant}>{badge.label}</Badge>
             </div>
           }
@@ -251,29 +251,34 @@ export default function ViewJul() {
         <CardBody className="space-y-4">
           <div className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
             <div>
-              <p className="text-xs text-stone-500">Customer</p>
+              <p className="text-xs text-stone-500">{t('jul.customer')}</p>
               <p className="mt-1 font-medium text-stone-900">{request.customer.name}</p>
               <p className="text-stone-500">{request.customer.username}</p>
             </div>
             <div>
-              <p className="text-xs text-stone-500">{request.isMulti ? 'Trip' : 'Trucks'}</p>
+              <p className="text-xs text-stone-500">
+                {request.isMulti ? t('jul.trip') : t('common.trucks')}
+              </p>
               <p className="mt-1 font-medium text-stone-900">
                 {request.isMulti
-                  ? `1 truck · ${request.lineCount} DOs`
-                  : `${request.lineCount} truck${request.lineCount === 1 ? '' : 's'}`}
+                  ? t('jul.1_truck_dos', { lineCount: request.lineCount })
+                  : truckCount(request.lineCount)}
               </p>
               <p className="text-stone-500">{request.documents.join(', ')}</p>
             </div>
             <div>
-              <p className="text-xs text-stone-500">Loading notes</p>
+              <p className="text-xs text-stone-500">{t('jul.loading_notes')}</p>
               <p className="mt-1 font-medium text-stone-900">
                 {request.status === 'DRAFT'
-                  ? 'After approval'
-                  : `${request.completedCount} of ${request.lineCount} ready`}
+                  ? t('jul.after_approval')
+                  : t('jul.of_ready', {
+                      completedCount: request.completedCount,
+                      lineCount: request.lineCount,
+                    })}
               </p>
             </div>
             <div>
-              <p className="text-xs text-stone-500">Created at</p>
+              <p className="text-xs text-stone-500">{t('common.created_at')}</p>
               <p className="mt-1 text-stone-800">{dateTimeText(request.createdAt)}</p>
             </div>
           </div>
@@ -291,7 +296,7 @@ export default function ViewJul() {
         <Card>
           <CardHeader>
             <h2 className="text-base font-semibold text-stone-900">
-              {request.isMulti ? 'Delivery orders on this trip' : 'Trucks'}
+              {request.isMulti ? t('jul.delivery_orders_on_this_trip') : t('common.trucks')}
             </h2>
           </CardHeader>
           <CardBody className="space-y-4">
@@ -305,7 +310,7 @@ export default function ViewJul() {
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 pb-2.5">
                     <span className="text-sm font-semibold text-stone-900">
-                      {request.isMulti ? `DO ${index + 1}` : `Truck ${index + 1}`} ·{' '}
+                      {request.isMulti ? `DO ${index + 1}` : t('jul.truck', { index: index + 1 })} ·{' '}
                       <span className="font-mono">{line.referenceDocument}</span>
                     </span>
                     <Badge variant={lineBadge.variant}>{lineBadge.label}</Badge>
@@ -313,32 +318,36 @@ export default function ViewJul() {
 
                   <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                     <div>
-                      <p className="text-stone-500">Material & plant</p>
+                      <p className="text-stone-500">{t('common.material_plant')}</p>
                       <p className="mt-0.5 font-medium text-stone-900">{line.description}</p>
                       <p className="text-stone-500">
                         {line.sapPlant} — {line.plantName}
                       </p>
                       <p className="text-stone-500">
-                        {line.variant === 'LCO' ? 'LCO' : 'FRC to LCO'}
+                        {line.variant === 'LCO' ? 'LCO' : t('jul.frc_to_lco')}
                         {line.stoNumber ? ` · STO ${line.stoNumber}` : ''}
                       </p>
                     </div>
                     <div>
-                      <p className="text-stone-500">Quantity</p>
+                      <p className="text-stone-500">{t('common.quantity')}</p>
                       <p className="mt-0.5 font-mono font-semibold text-stone-900">
                         {quantity(line.quantity, line.uom)}
                       </p>
                       {line.loadingNoteNumber && (
-                        <p className="text-stone-500">Loading note {line.loadingNoteNumber}</p>
+                        <p className="text-stone-500">
+                          {t('jul.loading_note_with_loading_note_number', {
+                            loadingNoteNumber: line.loadingNoteNumber,
+                          })}
+                        </p>
                       )}
                     </div>
                     <div>
-                      <p className="text-stone-500">Driver & vehicle</p>
+                      <p className="text-stone-500">{t('common.driver_vehicle')}</p>
                       <p className="mt-0.5 font-medium text-stone-900">{driverText(line)}</p>
                       <p className="font-mono text-stone-600">{line.vehiclePlateNumber ?? '—'}</p>
                     </div>
                     <div>
-                      <p className="text-stone-500">Schedule</p>
+                      <p className="text-stone-500">{t('common.schedule')}</p>
                       <p className="mt-0.5 font-medium text-stone-900">
                         {dateText(line.loadingDate)}
                       </p>
@@ -348,7 +357,7 @@ export default function ViewJul() {
 
                   {line.remark && (
                     <p className="mt-2 border-t border-stone-200/70 pt-2 text-stone-600">
-                      Remark: {line.remark}
+                      {t('common.remark_with_remark', { remark: line.remark })}
                     </p>
                   )}
                   {line.sapError && (
@@ -357,16 +366,10 @@ export default function ViewJul() {
                     </p>
                   )}
                   {line.status === 'SAP_RETRY' && (
-                    <p className="mt-2 text-stone-500">
-                      SAP could not process this truck yet. Logistics can push it again once the
-                      document is free; the quantity stays reserved until then.
-                    </p>
+                    <p className="mt-2 text-stone-500">{t('jul.sap_could_not_process')}</p>
                   )}
                   {line.status === 'SAP_FAILED' && (
-                    <p className="mt-2 text-stone-500">
-                      This truck was released. Create a new registration after the SAP error is
-                      fixed.
-                    </p>
+                    <p className="mt-2 text-stone-500">{t('jul.this_truck_was_released_create')}</p>
                   )}
                   {!request.isMulti && line.truckCode && (
                     <div className="mt-3">
@@ -403,10 +406,12 @@ export default function ViewJul() {
             <Card key={job.id}>
               <CardBody>
                 <p className="font-medium text-stone-900">
-                  SAP processing · {historyLabel(job.status)}
+                  {t('jul.sap_processing', {
+                    status: historyLabel(job.status),
+                  })}
                 </p>
                 <p className="mt-1 text-sm text-stone-500">
-                  {job.error ?? 'Waiting for SAP staging to confirm a loading-note number.'}
+                  {job.error ?? t('jul.waiting_for_sap_staging')}
                 </p>
                 {job.canResume && (
                   <Button
@@ -418,7 +423,7 @@ export default function ViewJul() {
                       })
                     }
                   >
-                    Resume staging
+                    {t('jul.resume_staging')}
                   </Button>
                 )}
               </CardBody>
@@ -428,18 +433,19 @@ export default function ViewJul() {
         {canReview && (submitted.length > 0 || request.jobs.some((job) => job.canResume)) && (
           <Card>
             <CardHeader>
-              <h2 className="text-base font-semibold text-stone-900">Approve</h2>
+              <h2 className="text-base font-semibold text-stone-900">{t('common.approve')}</h2>
               <p className="mt-1 text-sm text-stone-500">
-                {request.isMulti
-                  ? 'Approve every DO of the trip together.'
-                  : 'Tick the trucks to approve above.'}{' '}
-                SAP creates a loading note for each approved truck.
+                {request.isMulti ? t('jul.approve_every_do') : t('jul.tick_the_trucks_to_approve')}{' '}
+                {t('jul.sap_creates_a_loading_note')}
               </p>
             </CardHeader>
             <CardBody>
               <div className="flex flex-wrap items-end gap-3">
                 <div className="min-w-60 flex-1">
-                  <Field label="Your SAP password" hint="Used for this request only; never saved.">
+                  <Field
+                    label={t('jul.your_sap_password')}
+                    hint={t('jul.used_for_this_request_only')}
+                  >
                     <Input
                       type="password"
                       value={password}
@@ -459,7 +465,7 @@ export default function ViewJul() {
                     }
                     onClick={() => void approve()}
                   >
-                    Approve & create loading notes
+                    {t('jul.approve_create_loading_notes')}
                   </Button>
                 )}
               </div>
@@ -470,7 +476,7 @@ export default function ViewJul() {
 
       <Card>
         <CardHeader>
-          <h2 className="text-base font-semibold text-stone-900">Activity history</h2>
+          <h2 className="text-base font-semibold text-stone-900">{t('common.activity_history')}</h2>
         </CardHeader>
         <CardBody>
           <ul className="space-y-2.5 text-xs">
@@ -481,8 +487,12 @@ export default function ViewJul() {
               >
                 <div>
                   <span className="font-semibold text-stone-900">{historyLabel(entry.action)}</span>
-                  <span className="text-stone-600"> · {entry.actor ?? 'System'}</span>
-                  {entry.reason && <p className="mt-0.5 text-stone-600">Reason: {entry.reason}</p>}
+                  <span className="text-stone-600"> · {entry.actor ?? t('jul.system')}</span>
+                  {entry.reason && (
+                    <p className="mt-0.5 text-stone-600">
+                      {t('common.reason_with_reason', { reason: entry.reason })}
+                    </p>
+                  )}
                 </div>
                 <span className="text-stone-500">{dateTimeText(entry.createdAt)}</span>
               </li>

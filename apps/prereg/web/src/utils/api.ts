@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import axios, { type AxiosRequestConfig } from 'axios'
 import { sessionUser } from '@awb/contracts'
 import { axiosInstance } from '@/lib/axios'
@@ -26,7 +27,7 @@ export async function fetchApi<T>(path: string, options: AxiosRequestConfig = {}
     if (response.status === 204) return undefined as T
 
     if (!response.data?.success || !('data' in response.data)) {
-      throw new ApiError('Invalid server response', 502)
+      throw new ApiError(t('common.invalid_server_response'), 502)
     }
 
     if (path === '/auth/login' || path === '/auth/me') {
@@ -45,7 +46,7 @@ export async function fetchApi<T>(path: string, options: AxiosRequestConfig = {}
       }
 
       throw new ApiError(
-        error.response?.data?.error ?? 'Unable to contact the server. Please retry.',
+        error.response?.data?.error ?? t('common.unable_to_contact_the_server'),
         status,
         error.response?.data?.details,
       )

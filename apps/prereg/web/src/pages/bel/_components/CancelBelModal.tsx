@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useState } from 'react'
 import { Button, Field, Input } from '@awb/ui'
 import { useCancelBel } from '@/hooks/bel'
@@ -19,7 +20,7 @@ export default function CancelBelModal({
     const trimmed = reason.trim()
 
     if (trimmed.length < 3) {
-      setError('Enter a reason of at least 3 characters.')
+      setError(t('common.enter_a_reason_of_at'))
 
       return
     }
@@ -34,35 +35,35 @@ export default function CancelBelModal({
 
       onClose()
     } catch (err) {
-      setError(getErrorMessage(err, 'Could not cancel BEL registration.'))
+      setError(getErrorMessage(err, t('bel.could_not_cancel_bel_registration')))
     }
   }
 
   return (
-    <Modal title={`Cancel ${registration.number}`} onClose={onClose}>
+    <Modal
+      title={t('common.cancel_with_number', { number: registration.number })}
+      onClose={onClose}
+    >
       <div className="space-y-4">
-        <p className="text-sm text-stone-600">
-          The registration is cancelled and its reserved PO quota becomes available again. This
-          cannot be undone.
-        </p>
-        <Field label="Reason" required error={error}>
+        <p className="text-sm text-stone-600">{t('bel.the_registration_is_cancelled')}</p>
+        <Field label={t('common.reason')} required error={error}>
           <Input
-            aria-label="Cancellation reason"
-            placeholder="Enter reason (min 3 characters)..."
+            aria-label={t('common.cancellation_reason')}
+            placeholder={t('bel.enter_reason_min_3_characters')}
             value={reason}
             onChange={(event) => setReason(event.target.value)}
           />
         </Field>
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={onClose}>
-            Keep registration
+            {t('bel.keep_registration')}
           </Button>
           <Button
             variant="danger"
             isLoading={cancelMutation.isPending}
             onClick={() => void confirm()}
           >
-            Cancel registration
+            {t('common.cancel_registration')}
           </Button>
         </div>
       </div>

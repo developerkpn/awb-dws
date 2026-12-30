@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import type { ReactNode, TableHTMLAttributes } from 'react'
 import { Fragment } from 'react'
 import UnfoldMoreOutlined from '@mui/icons-material/UnfoldMoreOutlined'
@@ -48,7 +49,7 @@ export function Table<T>({
   pagination,
   sorting,
   minWidth = '48rem',
-  emptyMessage = 'No records found',
+  emptyMessage = t('ui.no_records_found'),
   emptyDescription,
   isLoading = false,
   groupBy,
@@ -62,7 +63,7 @@ export function Table<T>({
     <section className="ui-data-table">
       {isLoading && (
         <span className="ui-sr-only" role="status">
-          Loading records…
+          {t('ui.loading_records')}
         </span>
       )}
       <div className="ui-table-scroll">
@@ -113,7 +114,7 @@ export function Table<T>({
                         type="button"
                         className="ui-table-sort"
                         data-active={active}
-                        title={`${column.sortHint ?? 'Sort'} ${direction === 'asc' ? 'ascending' : 'descending'}`}
+                        title={`${column.sortHint ?? t('ui.sort')} ${direction === 'asc' ? t('ui.ascending') : t('ui.descending')}`}
                         disabled={isLoading || sorting.isLoading}
                         onClick={() => sorting.onSortChange(column.sortKey!, direction)}
                       >

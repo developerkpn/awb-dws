@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { randomUUID } from 'node:crypto'
 import type {
   BelPoItem,
@@ -294,7 +295,12 @@ async function assertPoCapacity(
 
     if (entry.requested > available) {
       throw new CustomError(
-        `PO ${entry.snapshot.poNumber}/${entry.snapshot.poItem} remaining quota is ${quantityText(available)} ${entry.snapshot.uom}`,
+        t('bel.po_remaining_quota_is', {
+          poNumber: entry.snapshot.poNumber,
+          poItem: entry.snapshot.poItem,
+          available: quantityText(available),
+          uom: entry.snapshot.uom,
+        }),
         409,
       )
     }
@@ -327,7 +333,7 @@ async function lockRegistration(tx: Tx, id: string) {
 
 function assertVersion(current: number, expected?: number) {
   if (expected !== undefined && current !== expected) {
-    throw new CustomError('BEL request was updated elsewhere; refresh and retry', 409)
+    throw new CustomError(t('bel.bel_request_was_updated_elsewhere'), 409)
   }
 }
 
@@ -639,14 +645,14 @@ export default {
       const existing = input.id ? await findScoped(tx, input.id, input.scope) : null
 
       if (input.id && !existing) {
-        throw new CustomError('BEL request was not found', 404)
+        throw new CustomError(t('bel.bel_request_was_not_found'), 404)
       }
 
       if (existing) {
         assertVersion(existing.version, input.version)
 
         if (!['DRAFT', 'REJECTED'].includes(existing.status)) {
-          throw new CustomError('Only draft or rejected BEL requests can be edited', 409)
+          throw new CustomError(t('bel.only_draft_or_rejected_bel'), 409)
         }
       }
 
@@ -757,13 +763,13 @@ export default {
       const existing = await findScoped(tx, input.id, input.scope)
 
       if (!existing) {
-        throw new CustomError('BEL request was not found', 404)
+        throw new CustomError(t('bel.bel_request_was_not_found'), 404)
       }
 
       assertVersion(existing.version, input.version)
 
       if (!['DRAFT', 'REJECTED'].includes(existing.status)) {
-        throw new CustomError('Only draft or rejected BEL requests can be submitted', 409)
+        throw new CustomError(t('bel.only_draft_or_rejected_bel_requests'), 409)
       }
 
       await assertPoCapacity(tx, existing.vendorId, input.prepared, existing.id)
@@ -819,13 +825,13 @@ export default {
       const existing = await findScoped(tx, input.id, input.scope)
 
       if (!existing) {
-        throw new CustomError('BEL request was not found', 404)
+        throw new CustomError(t('bel.bel_request_was_not_found'), 404)
       }
 
       assertVersion(existing.version, input.version)
 
       if (existing.status !== 'SUBMITTED') {
-        throw new CustomError('Only submitted BEL requests can be approved', 409)
+        throw new CustomError(t('bel.only_submitted_bel_requests_can'), 409)
       }
 
       const submittedLines: PreparedBelLine[] = existing.lines
@@ -844,7 +850,7 @@ export default {
         }))
 
       if (!submittedLines.length) {
-        throw new CustomError('BEL request has no submitted lines to approve', 409)
+        throw new CustomError(t('bel.bel_request_has_no_submitted'), 409)
       }
 
       await assertPoCapacity(tx, existing.vendorId, submittedLines, existing.id)
@@ -917,13 +923,13 @@ export default {
       const existing = await findScoped(tx, input.id, input.scope)
 
       if (!existing) {
-        throw new CustomError('BEL request was not found', 404)
+        throw new CustomError(t('bel.bel_request_was_not_found'), 404)
       }
 
       assertVersion(existing.version, input.version)
 
       if (existing.status !== 'SUBMITTED') {
-        throw new CustomError('Only submitted BEL requests can be rejected', 409)
+        throw new CustomError(t('bel.only_submitted_bel_requests_can_be'), 409)
       }
 
       const now = new Date()
@@ -983,13 +989,13 @@ export default {
       const existing = await findScoped(tx, input.id, input.scope)
 
       if (!existing) {
-        throw new CustomError('BEL request was not found', 404)
+        throw new CustomError(t('bel.bel_request_was_not_found'), 404)
       }
 
       assertVersion(existing.version, input.version)
 
       if (!['DRAFT', 'SUBMITTED', 'APPROVED'].includes(existing.status)) {
-        throw new CustomError('BEL request cannot be cancelled in its current status', 409)
+        throw new CustomError(t('bel.bel_request_cannot_be_cancelled'), 409)
       }
 
       const now = new Date()

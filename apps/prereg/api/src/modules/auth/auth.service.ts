@@ -1,6 +1,7 @@
+import { t } from '@awb/i18n'
 import { createHash, randomBytes } from 'node:crypto'
 import { CustomError } from '@awb/server-core'
-import { sessionUser } from '@awb/contracts'
+import { sessionUser, type AccountLanguageInput } from '@awb/contracts'
 import { env } from '../../config/env'
 import { hashPassword, verifyPassword } from '../../lib/password'
 import repository from './auth.repository'
@@ -20,6 +21,7 @@ function present(user: LoadedUser): SessionUser {
     role: user.role.code,
     accountType: user.accountType,
     permissions: user.role.permissions.map((p) => p.permission.code),
+    language: user.language,
   })
 }
 
@@ -29,7 +31,7 @@ export default {
     const expiresAt = new Date((bucket + 1) * 900_000)
     const attempts = await repository.consumeRate(tokenHash(`${key}:${bucket}`), expiresAt)
 
-    if (attempts > limit) throw new CustomError('Too many requests. Try again later.', 429)
+    if (attempts > limit) throw new CustomError(t('auth.too_many_requests_try_again'), 429)
   },
   async login(input: z.infer<typeof loginSchema>, ip: string) {
     const bucket = Math.floor(Date.now() / 900_000)
@@ -44,7 +46,7 @@ export default {
     ])
 
     if (counts[0]! > 100 || counts[1]! > 20)
-      throw new CustomError('Too many login attempts. Try again later.', 429)
+      throw new CustomError(t('auth.too_many_login_attempts_try'), 429)
 
     const user = await repository.findUser(input.username)
 
@@ -53,7 +55,7 @@ export default {
     const valid = await verifyPassword(input.password, user?.passwordHash ?? (await dummyHash))
 
     if (!user || !valid || !user.isActive || !user.role.isActive)
-      throw new CustomError('Invalid username or password', 401)
+      throw new CustomError(t('auth.invalid_username_or_password'), 401)
 
     if (
       !user.passwordHash.startsWith('$2') ||
@@ -65,7 +67,7 @@ export default {
         await hashPassword(input.password),
       )
 
-      if (!upgraded.count) throw new CustomError('Account changed. Please sign in again.', 401)
+      if (!upgraded.count) throw new CustomError(t('auth.account_changed_please_sign'), 401)
     }
 
     const token = randomBytes(32).toString('base64url')
@@ -104,6 +106,9 @@ export default {
     if (session.lastSeenAt.getTime() < Date.now() - 60_000) await repository.touch(session.id)
 
     return present(session.user)
+  },
+  async setLanguage(userId: string, { language }: AccountLanguageInput) {
+    await repository.setLanguage(userId, language)
   },
   async logout(token: string) {
     await repository.removeSession(tokenHash(token))

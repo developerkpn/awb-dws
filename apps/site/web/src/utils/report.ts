@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import type { WeighingListReportRow, WeighingListReportTotals } from '@awb/contracts'
 import type {
   ReportDirection,
@@ -50,42 +51,42 @@ export const WEIGHING_OPTIONS: WeighingOption[] = [
   // Column 1
   {
     key: 'deliveryDateTime',
-    label: 'Tanggal/Jam Pengiriman',
+    label: t('common.delivery_date_time'),
     defaultChecked: true,
   },
   {
     key: 'doNumber',
-    label: 'No DO',
+    label: t('common.do_no'),
     defaultChecked: true,
   },
   {
     key: 'contractNumber',
-    label: 'No Kontrak',
+    label: t('common.contract_no'),
     defaultChecked: true,
   },
   {
     key: 'stoNumber',
-    label: 'No STO',
+    label: t('common.sto_no'),
     defaultChecked: false,
   },
   {
     key: 'poNumber',
-    label: 'No PO',
+    label: t('common.po_no'),
     defaultChecked: false,
   },
   {
     key: 'soNumber',
-    label: 'SO No.',
+    label: t('common.so_no'),
     defaultChecked: false,
   },
   {
     key: 'commodityConversion',
-    label: 'Konversi Komoditi',
+    label: t('common.commodity_conversion'),
     defaultChecked: false,
   },
   {
     key: 'otherPartyRef',
-    label: 'Ref WB Kebun',
+    label: t('common.estate_wb_ref'),
     defaultChecked: false,
   },
   {
@@ -96,149 +97,149 @@ export const WEIGHING_OPTIONS: WeighingOption[] = [
   // Column 2
   {
     key: 'relation',
-    label: 'Relasi',
+    label: t('common.relation'),
     defaultChecked: true,
   },
   {
     key: 'relationName',
-    label: 'Nama Relasi',
+    label: t('common.relation_name'),
     defaultChecked: false,
   },
   {
     key: 'estate',
-    label: 'kebun',
+    label: t('common.kebun_2'),
     defaultChecked: false,
   },
   {
     key: 'licenseNumber',
-    label: 'No SIM',
+    label: t('common.driver_licence_no_2'),
     defaultChecked: true,
   },
   {
     key: 'driverName',
-    label: 'Nama Supir',
+    label: t('common.driver_name'),
     defaultChecked: true,
   },
   {
     key: 'deliveryNote',
-    label: 'Delivery Note',
+    label: t('common.delivery_note_2'),
     defaultChecked: false,
   },
   {
     key: 'transporter',
-    label: 'Pengangkutan',
+    label: t('common.transporter_2'),
     defaultChecked: false,
   },
   {
     key: 'transporterName',
-    label: 'Nama Pengangkutan',
+    label: t('common.transporter_name'),
     defaultChecked: false,
   },
   {
     key: 'gunny',
-    label: 'Goni',
+    label: t('common.gunny'),
     defaultChecked: false,
   },
   {
     key: 'copraCount',
-    label: 'Jlh Kopra',
+    label: t('common.copra_count'),
     defaultChecked: false,
   },
   {
     key: 'createdBy',
-    label: 'Create By',
+    label: t('common.create_by'),
     defaultChecked: false,
   },
   // Column 3
   {
     key: 'commodityName',
-    label: 'Nama Komoditi',
+    label: t('common.commodity_name'),
     defaultChecked: false,
   },
   {
     key: 'otherPartyQty',
-    label: 'Kuantiti Other(kebun Qty)',
+    label: t('common.other_party_quantity_estate_qty'),
     defaultChecked: true,
   },
   {
     key: 'grossTare',
-    label: 'Berat Kotor/Tara',
+    label: t('common.gross_tare'),
     defaultChecked: true,
   },
   {
     key: 'diff',
-    label: 'Selisih',
+    label: t('common.difference'),
     defaultChecked: true,
   },
   {
     key: 'differentHour',
-    label: 'Different hour',
+    label: t('common.different_hour'),
     defaultChecked: false,
   },
   {
     key: 'sealNumber',
-    label: 'Segel',
+    label: t('common.seal'),
     defaultChecked: false,
   },
   {
     key: 'deduction',
-    label: 'Potongan',
+    label: t('common.deduction_2'),
     defaultChecked: false,
   },
   {
     key: 'changedBy',
-    label: 'Change By',
+    label: t('common.change_by'),
     defaultChecked: false,
   },
   {
     key: 'lossKg',
-    label: 'Loss in KG',
+    label: t('common.loss_in_kg'),
     defaultChecked: false,
   },
   // Column 4
   {
     key: 'loadingQty',
-    label: 'Loading Quantity',
+    label: t('common.loading_quantity'),
     defaultChecked: false,
   },
   {
     key: 'materialStuffing',
-    label: 'Material Stuffing',
+    label: t('common.material_stuffing'),
     defaultChecked: false,
   },
   {
     key: 'additionalInfo',
-    label: 'Additional Info',
+    label: t('common.additional_info_2'),
     defaultChecked: false,
   },
   {
     key: 'piSiNo',
-    label: 'PI / SI No',
+    label: t('common.pi_si_no'),
     defaultChecked: false,
   },
   {
     key: 'wbCode',
-    label: 'WB Code',
+    label: t('common.wb_code'),
     defaultChecked: false,
   },
   {
     key: 'doSap',
-    label: 'DO SAP',
+    label: t('common.sap_do'),
     defaultChecked: false,
   },
   {
     key: 'internalNo',
-    label: 'Internal No',
+    label: t('common.internal_no'),
     defaultChecked: false,
   },
   {
     key: 'ticketRemark',
-    label: 'Keterangan Untuk Tiket',
+    label: t('common.remark_for_ticket'),
     defaultChecked: true,
   },
   {
     key: 'reportRemark',
-    label: 'Keterangan Untuk Laporan',
+    label: t('common.remark_for_report'),
     defaultChecked: true,
   },
 ]
@@ -248,9 +249,9 @@ export const DEFAULT_WEIGHING_OPTIONS: WeighingOptionKey[] = WEIGHING_OPTIONS.fi
 ).map((option) => option.key)
 
 const REPORT_DATE_LABELS: Record<ReportDirection, string> = {
-  ALL: 'Tanggal Laporan',
-  INBOUND: 'Tanggal Penerimaan',
-  OUTBOUND: 'Tanggal Pengeluaran',
+  ALL: t('common.report_date_2'),
+  INBOUND: t('common.receive_date'),
+  OUTBOUND: t('common.issue_date'),
 }
 
 export function getWeighingColumns(direction: ReportDirection): WeighingColumn[] {
@@ -275,119 +276,119 @@ export const WEIGHING_COLUMNS: WeighingColumn[] = [
   },
   {
     key: 'referenceNumber',
-    label: 'No Ref',
+    label: t('common.ref_no'),
     visible: always,
     value: (row) => row.referenceNumber,
   },
   {
     key: 'reportDate',
-    label: 'Tanggal Penerimaan',
+    label: t('common.receive_date'),
     visible: always,
     value: (row) => formatReportDate(row.reportDate),
   },
   {
     key: 'vendorSentDate',
-    label: 'Tanggal Pengiriman Vendor',
+    label: t('common.vendor_delivery_date'),
     visible: has('deliveryDateTime'),
     value: (row) => formatReportDate(row.vendorSentAt),
   },
   {
     key: 'vendorSentTime',
-    label: 'Waktu Pengiriman Vendor',
+    label: t('common.vendor_delivery_time'),
     visible: has('deliveryDateTime'),
     value: (row) => formatReportTime(row.vendorSentAt),
   },
   {
     key: 'firstDate',
-    label: 'Tanggal 1st',
+    label: t('common.1st_date'),
     group: 'weighing',
     visible: always,
     value: (row) => formatReportDate(row.firstWeighedAt),
   },
   {
     key: 'firstTime',
-    label: 'Jam 1st',
+    label: t('common.1st_time'),
     group: 'weighing',
     visible: always,
     value: (row) => formatReportTime(row.firstWeighedAt),
   },
   {
     key: 'secondDate',
-    label: 'Tanggal 2nd',
+    label: t('common.2nd_date'),
     group: 'weighing',
     visible: always,
     value: (row) => formatReportDate(row.secondWeighedAt),
   },
   {
     key: 'secondTime',
-    label: 'Jam 2nd',
+    label: t('common.2nd_time'),
     group: 'weighing',
     visible: always,
     value: (row) => formatReportTime(row.secondWeighedAt),
   },
   {
     key: 'differentHour',
-    label: 'Different hour',
+    label: t('common.different_hour'),
     visible: has('differentHour'),
     value: (row) => text(row.differentHour),
   },
   {
     key: 'doNumber',
-    label: 'Nomor DO',
+    label: t('common.do_number'),
     visible: has('doNumber'),
     value: (row) => row.doNumber,
   },
   {
     key: 'contractNumber',
-    label: 'Nomor Kontrak',
+    label: t('common.contract_number'),
     visible: has('contractNumber'),
     value: (row) => text(row.contractNumber),
   },
   {
     key: 'piNumber',
-    label: 'PI / SI No',
+    label: t('common.pi_si_no'),
     visible: has('piSiNo'),
     value: (row) => text(row.piNumber),
   },
   {
     key: 'stoNumber',
-    label: 'No STO',
+    label: t('common.sto_no'),
     visible: has('stoNumber'),
     value: (row) => text(row.stoNumber),
   },
   {
     key: 'poNumber',
-    label: 'No PO',
+    label: t('common.po_no'),
     visible: has('poNumber'),
     value: (row) => text(row.poNumber),
   },
   {
     key: 'soItem',
-    label: 'SO No.',
+    label: t('common.so_no'),
     visible: has('soNumber'),
     value: (row) => text(row.soItem),
   },
   {
     key: 'doSapNumber',
-    label: 'DO SAP',
+    label: t('common.sap_do'),
     visible: has('doSap'),
     value: (row) => text(row.doSapNumber),
   },
   {
     key: 'firstWeighbridge',
-    label: 'WB Code 1st',
+    label: t('common.wb_code_1st'),
     visible: has('wbCode'),
     value: (row) => text(row.firstWeighbridge),
   },
   {
     key: 'secondWeighbridge',
-    label: 'WB Code 2nd',
+    label: t('common.wb_code_2nd'),
     visible: has('wbCode'),
     value: (row) => text(row.secondWeighbridge),
   },
   {
     key: 'internalNumber',
-    label: 'Internal No',
+    label: t('common.internal_no'),
     visible: has('internalNo'),
     value: (row) => text(row.internalNumber),
   },
@@ -399,7 +400,7 @@ export const WEIGHING_COLUMNS: WeighingColumn[] = [
   },
   {
     key: 'conversion',
-    label: 'Konversi Komoditi',
+    label: t('common.commodity_conversion'),
     align: 'right',
     visible: has('commodityConversion'),
     value: (row) => {
@@ -412,119 +413,119 @@ export const WEIGHING_COLUMNS: WeighingColumn[] = [
   },
   {
     key: 'loadingQuantityKg',
-    label: 'Loading Quantity',
+    label: t('common.loading_quantity'),
     align: 'right',
     visible: has('loadingQty'),
     value: weight((row) => row.loadingQuantityKg),
   },
   {
     key: 'materialStuffingKg',
-    label: 'Material Stuffing',
+    label: t('common.material_stuffing'),
     align: 'right',
     visible: has('materialStuffing'),
     value: weight((row) => row.materialStuffingKg),
   },
   {
     key: 'gunnyCount',
-    label: 'Goni',
+    label: t('common.gunny'),
     align: 'right',
     visible: has('gunny'),
     value: weight((row) => row.gunnyCount),
   },
   {
     key: 'copraCount',
-    label: 'Jlh Kopra',
+    label: t('common.copra_count'),
     align: 'right',
     visible: has('copraCount'),
     value: weight((row) => row.copraCount),
   },
   {
     key: 'otherPartyReference',
-    label: 'Ref WB Kebun',
+    label: t('common.estate_wb_ref'),
     visible: has('otherPartyRef'),
     value: (row) => text(row.otherPartyReference),
   },
   {
     key: 'additionalInfo',
-    label: 'Additional Info',
+    label: t('common.additional_info_2'),
     visible: has('additionalInfo'),
     value: (row) => text(row.additionalInfo),
   },
   {
     key: 'commodity',
-    label: 'Komoditi',
+    label: t('common.commodity_2'),
     visible: always,
     value: (row) => text(row.commodityCode),
   },
   {
     key: 'commodityName',
-    label: 'Nama Komoditi',
+    label: t('common.commodity_name'),
     visible: has('commodityName'),
     value: (row) => text(row.commodityName),
   },
   {
     key: 'relation',
-    label: 'Relasi',
+    label: t('common.relation'),
     visible: has('relation'),
     value: (row) => text(row.relationCode),
   },
   {
     key: 'relationName',
-    label: 'Nama Relasi',
+    label: t('common.relation_name'),
     visible: has('relationName'),
     value: (row) => text(row.relationName),
   },
   {
     key: 'estate',
-    label: 'Kebun',
+    label: t('common.estate_2'),
     visible: has('estate'),
     value: (row) => text(row.estate),
   },
   {
     key: 'transporterCode',
-    label: 'Pengangkutan',
+    label: t('common.transporter_2'),
     visible: has('transporter'),
     value: (row) => text(row.transporterCode),
   },
   {
     key: 'transporterName',
-    label: 'Nama Pengangkutan',
+    label: t('common.transporter_name'),
     visible: has('transporterName'),
     value: (row) => text(row.transporterName),
   },
   {
     key: 'licenseNumber',
-    label: 'Nomor SIM',
+    label: t('common.driver_licence_no'),
     visible: has('licenseNumber'),
     value: (row) => text(row.licenseNumber),
   },
   {
     key: 'driverName',
-    label: 'Nama Supir',
+    label: t('common.driver_name'),
     visible: has('driverName'),
     value: (row) => text(row.driverName),
   },
   {
     key: 'plateNumber',
-    label: 'Nomor Truck',
+    label: t('common.truck_number'),
     visible: always,
     value: (row) => row.plateNumber,
   },
   {
     key: 'deliveryNote',
-    label: 'Delivery Note',
+    label: t('common.delivery_note_2'),
     visible: has('deliveryNote'),
     value: (row) => text(row.deliveryNote),
   },
   {
     key: 'sealNumber',
-    label: 'Segel',
+    label: t('common.seal'),
     visible: has('sealNumber'),
     value: (row) => text(row.sealNumber),
   },
   {
     key: 'otherPartyGross',
-    label: 'Berat Kotor (Pihak Ketiga)',
+    label: t('common.gross_third_party'),
     align: 'right',
     visible: (selected) => selected.has('otherPartyQty') && selected.has('grossTare'),
     value: weight((row) => row.otherPartyGrossKg),
@@ -532,7 +533,7 @@ export const WEIGHING_COLUMNS: WeighingColumn[] = [
   },
   {
     key: 'otherPartyTare',
-    label: 'Tare (Pihak Ketiga)',
+    label: t('common.tare_third_party'),
     align: 'right',
     visible: (selected) => selected.has('otherPartyQty') && selected.has('grossTare'),
     value: weight((row) => row.otherPartyTareKg),
@@ -540,7 +541,7 @@ export const WEIGHING_COLUMNS: WeighingColumn[] = [
   },
   {
     key: 'otherPartyNet',
-    label: 'NETT (Pihak Ketiga)',
+    label: t('common.nett_third_party'),
     align: 'right',
     visible: has('otherPartyQty'),
     value: weight((row) => row.otherPartyNetKg),
@@ -548,7 +549,7 @@ export const WEIGHING_COLUMNS: WeighingColumn[] = [
   },
   {
     key: 'factoryGross',
-    label: 'Berat Kotor (Pabrik)',
+    label: t('common.gross_factory'),
     align: 'right',
     visible: has('grossTare'),
     value: weight((row) => row.factoryGrossKg),
@@ -556,7 +557,7 @@ export const WEIGHING_COLUMNS: WeighingColumn[] = [
   },
   {
     key: 'factoryTare',
-    label: 'Tare (Pabrik)',
+    label: t('common.tare_factory'),
     align: 'right',
     visible: has('grossTare'),
     value: weight((row) => row.factoryTareKg),
@@ -564,7 +565,7 @@ export const WEIGHING_COLUMNS: WeighingColumn[] = [
   },
   {
     key: 'factoryDeduction',
-    label: 'Potongan',
+    label: t('common.deduction_2'),
     align: 'right',
     visible: has('deduction'),
     value: weight((row) => row.factoryDeductionKg),
@@ -572,7 +573,7 @@ export const WEIGHING_COLUMNS: WeighingColumn[] = [
   },
   {
     key: 'factoryNet',
-    label: 'NETT (Pabrik)',
+    label: t('common.nett_factory'),
     align: 'right',
     visible: always,
     value: weight((row) => row.factoryNetKg),
@@ -588,7 +589,7 @@ export const WEIGHING_COLUMNS: WeighingColumn[] = [
   },
   {
     key: 'diffPercent',
-    label: 'DIFF %',
+    label: t('common.diff'),
     align: 'right',
     visible: has('diff'),
     value: (row) => text(row.diffPercent),
@@ -596,7 +597,7 @@ export const WEIGHING_COLUMNS: WeighingColumn[] = [
   },
   {
     key: 'lossKg',
-    label: 'Loss in KG',
+    label: t('common.loss_in_kg'),
     align: 'right',
     visible: has('lossKg'),
     value: weight((row) => row.lossKg),
@@ -604,25 +605,25 @@ export const WEIGHING_COLUMNS: WeighingColumn[] = [
   },
   {
     key: 'ticketRemark',
-    label: 'Keterangan Untuk Tiket',
+    label: t('common.remark_for_ticket'),
     visible: has('ticketRemark'),
     value: (row) => text(row.ticketRemark),
   },
   {
     key: 'reportRemark',
-    label: 'Keterangan Untuk Laporan',
+    label: t('common.remark_for_report'),
     visible: has('reportRemark'),
     value: (row) => text(row.reportRemark),
   },
   {
     key: 'createdByName',
-    label: 'Create By',
+    label: t('common.create_by'),
     visible: has('createdBy'),
     value: (row) => text(row.createdByName),
   },
   {
     key: 'revisedByName',
-    label: 'Change By',
+    label: t('common.change_by'),
     visible: has('changedBy'),
     value: (row) => text(row.revisedByName),
   },
@@ -673,7 +674,7 @@ export function weighingCsv(
   totals: WeighingListReportTotals,
   groupBy: WeighingGroupBy = 'NONE',
 ) {
-  const lines: string[][] = [['No', ...columns.map((column) => column.label)]]
+  const lines: string[][] = [[t('report.no_2'), ...columns.map((column) => column.label)]]
 
   for (const group of groupWeighingRows(rows, groupBy)) {
     if (group.title) lines.push([group.title])
@@ -682,7 +683,7 @@ export function weighingCsv(
       lines.push([String(index + 1), ...columns.map((column) => column.value(row))])
     })
 
-    if (group.title) lines.push(csvTotalLine('Subtotal', columns, sumRows(group.rows)))
+    if (group.title) lines.push(csvTotalLine(t('common.subtotal'), columns, sumRows(group.rows)))
   }
 
   if (rows.length > 0) lines.push(csvTotalLine('TOTAL', columns, totals))
@@ -829,35 +830,32 @@ export function sumRows(rows: WeighingListReportRow[]): WeighingListReportTotals
 export const REPORT_LIST = [
   {
     to: '/reports/weighing-list',
-    label: 'Weighing list',
-    description:
-      'Weighings of goods received and issued, with the other party weights and the difference.',
+    label: t('common.weighing_list'),
+    description: t('common.weighings_of_goods_received'),
   },
   {
     to: '/reports/la1',
-    label: 'Receiving per supplier (LA1)',
-    description: 'Truck-level receiving / issue details per commodity and supplier.',
+    label: t('common.receiving_per_supplier_la1'),
+    description: t('common.truck_level_receiving_issue_details'),
   },
   {
     to: '/reports/outstanding-do',
-    label: 'Outstanding DO',
-    description: 'Report Outstanding DO/Contract (Good Receive / Good Issue).',
+    label: t('common.outstanding_do'),
+    description: t('common.outstanding_do_contract_report_goods'),
   },
   {
     to: '/reports/goods',
-    label: 'Goods receive/issue',
-    description:
-      'Laporan Barang WB Sistem: harian, kumulatif harian/bulanan, dan rincian party/DO.',
+    label: t('common.goods_receive_issue'),
+    description: t('common.wb_system_goods_report_daily'),
   },
   {
     to: '/reports/qc',
-    label: 'QC Report',
-    description: 'Daftar QC: perbandingan nilai kualitas kebun dan pabrik per komoditi.',
+    label: t('common.qc_report'),
+    description: t('common.qc_list_estate_and_factory'),
   },
   {
     to: '/reports/driver-blacklist',
-    label: 'Driver Blacklist Report',
-    description:
-      'Report Blacklist Driver: daftar supir yang diblacklist per perusahaan dan lokasi.',
+    label: t('common.driver_blacklist_report'),
+    description: t('common.driver_blacklist_report_drivers_blacklisted'),
   },
 ]

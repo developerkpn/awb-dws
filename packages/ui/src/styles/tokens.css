@@ -1,11 +1,3 @@
-@font-face {
-  font-family: 'Inter Variable';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 100 900;
-  src: url('@fontsource-variable/inter/files/inter-latin-standard-normal.woff2') format('woff2');
-}
-
 :root {
   --ui-font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --ui-canvas: #f4f5f7;

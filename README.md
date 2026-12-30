@@ -24,6 +24,7 @@ packages/
   contracts/     zod schemas shared across apps (sync events, kiosk lane events)
   server-core/   errors, success(), env loading for the Express apps
   ui/            shared React components
+  i18n/          screen texts in Indonesian and English
 docs/            BRD/PRD and the source that builds them
 infra/           deployment (ECS for prereg, on-prem compose for site)
 ```
@@ -53,6 +54,15 @@ Apps never import each other (rule 1), so anything two apps need goes in `packag
 | `@awb/contracts`   | The **shape** of data that travels between apps: zod schemas, no logic      | all apps                               |
 | `@awb/server-core` | Shared **behaviour** for the Express APIs: errors, `success()`, env loading | `prereg/api`, `site/api`               |
 | `@awb/ui`          | Shared **React components**                                                 | `prereg/web`, `site/web`, `site/kiosk` |
+| `@awb/i18n`        | Screen **texts** in Indonesian and English, `t()`                           | both APIs, `prereg/web`, `site/web`    |
+
+### `@awb/i18n`
+
+Screens and API messages use `t('<area>.<name>')`; the words live in `mst_translation` of each system's database. `packages/i18n/texts/*.json` holds the starting text of both languages:
+
+- **New text:** add the key with `id` and `en` to `site.json`, `prereg.json`, or `shared.json` when both systems use it, then use the key. `npm run check:translations` fails on a missing, unused or hard-coded text.
+- **New wording:** change it in the JSON file. Each API updates its table when it starts and leaves rows alone that were edited in the database.
+- Text saved for other people to read (hold messages, SAP errors) uses `savedText()`, which is always Indonesian.
 
 ### `@awb/contracts`
 
@@ -119,6 +129,7 @@ npm run dev:prereg            prereg api + web
 npm run dev -w @awb/site-api  one app only
 npm run check                 typecheck + boundary rules + blueprint coverage + tests (needs db:up)
 npm run build
+npm run check:translations    every screen text exists in both languages and is used
 npm run lint                  ESLint, including React hook checks
 npm run format                format the workspace with Prettier
 npm run format:check           check formatting without rewriting

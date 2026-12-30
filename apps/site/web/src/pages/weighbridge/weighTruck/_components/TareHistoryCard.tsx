@@ -1,3 +1,4 @@
+import { formatDate, t } from '@awb/i18n'
 import { useWatch } from 'react-hook-form'
 import type { WeighingForm } from '@awb/contracts'
 import { AlertTriangle, History } from '@/ui/icons'
@@ -24,13 +25,13 @@ export function TareHistoryCard({ data, form }: { data: WeighingForm; form: Weig
   return (
     <DetailCard
       flush
-      title="Tare history"
+      title={t('weighbridge.tare_history')}
       icon={<History className="size-4 text-stone-400" />}
       action={
         minKg !== null &&
         maxKg !== null && (
           <span className="text-sm whitespace-nowrap text-stone-500">
-            Range{' '}
+            {t('weighbridge.range')}{' '}
             <span className="font-semibold text-stone-900 tabular-nums">
               {formatKg(minKg)} – {formatKg(maxKg)} kg
             </span>
@@ -40,10 +41,12 @@ export function TareHistoryCard({ data, form }: { data: WeighingForm; form: Weig
     >
       <p className="border-b border-stone-100 px-5 py-2.5 text-sm text-stone-600">
         {!history.range
-          ? 'Fewer than 5 earlier tares: this trip’s tare is not checked, only recorded.'
+          ? t('weighbridge.fewer_than_5_earlier_tares')
           : history.isChecked
-            ? `This JUL truck weighs in empty: its tare must lie between the lowest and highest of its last 5 tares${margin ? `, ± ${formatKg(margin)} kg` : ''}.`
-            : 'Only a JUL truck’s weigh-in is checked against this range.'}
+            ? t('weighbridge.this_jul_truck_weighs', {
+                margin: margin ? `, ± ${formatKg(margin)} kg` : '',
+              })
+            : t('weighbridge.only_a_jul_trucks_weigh')}
       </p>
       {isOverTare && (
         <p
@@ -51,12 +54,13 @@ export function TareHistoryCard({ data, form }: { data: WeighingForm; form: Weig
           className="flex items-start gap-2 border-b border-stone-100 bg-amber-50 px-5 py-2.5 text-sm text-amber-900"
         >
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-          Over tare: {formatKg(tare)} kg is outside the range. Saving holds the truck until a
-          manager decides in the manager app.
+          {t('weighbridge.over_tare_kg_is_outside', {
+            tare: formatKg(tare),
+          })}
         </p>
       )}
       {history.records.length === 0 ? (
-        <p className="px-5 py-4 text-sm text-stone-500">No earlier tare for this plate.</p>
+        <p className="px-5 py-4 text-sm text-stone-500">{t('weighbridge.no_earlier_tare')}</p>
       ) : (
         <ul className="grid grid-cols-2 gap-x-6 gap-y-1.5 px-5 py-3 text-sm">
           {history.records.map((record) => (
@@ -66,7 +70,7 @@ export function TareHistoryCard({ data, form }: { data: WeighingForm; form: Weig
               className="flex items-baseline justify-between gap-2"
             >
               <span className="text-xs text-stone-500">
-                {new Date(record.weighedAt).toLocaleDateString('en-GB', {
+                {formatDate(new Date(record.weighedAt), {
                   day: '2-digit',
                   month: 'short',
                 })}

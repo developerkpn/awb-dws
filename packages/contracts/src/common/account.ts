@@ -1,4 +1,11 @@
 import { z } from 'zod'
+import { LANGUAGES } from '@awb/i18n'
+
+/** The language an account sees its web app in. */
+export const accountLanguageInput = z.object({
+  language: z.enum(LANGUAGES),
+})
+export type AccountLanguageInput = z.infer<typeof accountLanguageInput>
 
 export const sessionUser = z.object({
   id: z.uuid(),
@@ -7,6 +14,7 @@ export const sessionUser = z.object({
   role: z.string(),
   accountType: z.enum(['INTERNAL', 'PARTNER']),
   permissions: z.array(z.string()),
+  language: z.enum(LANGUAGES),
 })
 
 export const accountChoice = z.object({

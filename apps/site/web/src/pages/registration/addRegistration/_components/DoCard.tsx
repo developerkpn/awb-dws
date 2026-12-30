@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useWatch } from 'react-hook-form'
 import type { ContractMaster } from '@awb/contracts'
 import { DecimalInput } from '@/components/DecimalInput'
@@ -116,25 +117,37 @@ export function DoCard({
                 {code}
               </span>
             )}
-            <span>{value?.commodityName || value?.commodityCode || 'No commodity'}</span>
+            <span>{value?.commodityName || value?.commodityCode || t('common.no_commodity')}</span>
             {value?.relationName && <span>· {value.relationName}</span>}
-            {value?.factoryNet && <span>· mill net {formatKg(Number(value.factoryNet))} kg</span>}
-            {needsNote && value?.overDeliveryPercent && (
-              <span>· tolerance {value.overDeliveryPercent}%</span>
+            {value?.factoryNet && (
+              <span>
+                {t('registration.mill_net_kg_with_factory_net', {
+                  factoryNet: formatKg(Number(value.factoryNet)),
+                })}
+              </span>
             )}
-            {deduction && <span>· deduction {deduction}</span>}
+            {needsNote && value?.overDeliveryPercent && (
+              <span>
+                {t('registration.tolerance', { overDeliveryPercent: value.overDeliveryPercent })}
+              </span>
+            )}
+            {deduction && <span>{t('registration.deduction_with_deduction', { deduction })}</span>}
           </p>
-          {errors && <p className="mt-1 text-xs text-brand-700">Some fields need fixing.</p>}
+          {errors && (
+            <p className="mt-1 text-xs text-brand-700">
+              {t('registration.some_fields_need_fixing')}
+            </p>
+          )}
         </div>
         <Button type="button" variant="ghost" size="sm" onClick={onExpand}>
           <Pencil className="size-4" />
-          Edit
+          {t('common.edit')}
         </Button>
         <Button
           type="button"
           variant="ghost"
           size="sm"
-          aria-label={`Remove ${title}`}
+          aria-label={t('registration.remove_with_title', { title })}
           onClick={onRemove}
         >
           <Trash className="size-4 text-rose-600" />
@@ -149,14 +162,14 @@ export function DoCard({
 
   // Label, value, code and whether the row spans both columns; long names get the full width.
   const details: [string, string | null | undefined, string | null | undefined, boolean][] = [
-    ['Commodity', value?.commodityName, value?.commodityCode, true],
+    [t('common.commodity'), value?.commodityName, value?.commodityCode, true],
     ['Buyer/seller', value?.relationName, value?.relationCode, true],
     ['PO', poText, null, false],
     ['DO', doNumber, null, false],
-    ['Contract', value?.contractNumber, null, false],
-    ['Estate', value?.estate, null, false],
-    ['Transporter', value?.transporterCode, null, false],
-    ['Quantity', quantity, null, false],
+    [t('common.contract'), value?.contractNumber, null, false],
+    [t('common.estate'), value?.estate, null, false],
+    [t('common.transporter'), value?.transporterCode, null, false],
+    [t('common.quantity'), quantity, null, false],
   ]
 
   return (
@@ -167,7 +180,7 @@ export function DoCard({
           type="button"
           variant="ghost"
           size="sm"
-          aria-label={`Remove PO / DO ${index + 1}`}
+          aria-label={t('registration.remove_po_do', { index: index + 1 })}
           onClick={onRemove}
         >
           <Trash className="size-4 text-rose-600" />
@@ -176,14 +189,14 @@ export function DoCard({
 
       <LookupField
         kind="contract"
-        label="PO / DO number"
+        label={t('registration.po_do_number')}
         required
         value={doNumber}
         display={display || undefined}
         placeholder={
           sharedType
-            ? `Search a ${sharedType} PO, DO, contract or PI number`
-            : 'Search a PO, DO, contract or PI number'
+            ? t('registration.search_a_po_do_contract_or_pi', { sharedType })
+            : t('registration.search_a_po_do_contract')
         }
         error={errors?.doNumber?.message ?? errors?.transactionCode?.message}
         filter={(row) =>
@@ -207,7 +220,10 @@ export function DoCard({
       />
 
       {doNumber && (
-        <section aria-label="PO / DO details" className="rounded-lg border border-stone-200">
+        <section
+          aria-label={t('registration.po_do_details')}
+          className="rounded-lg border border-stone-200"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 px-4 py-2.5">
             <p className="flex items-center gap-2 text-sm">
               {code && (
@@ -219,7 +235,7 @@ export function DoCard({
             </p>
             <p className="flex items-center gap-1 text-xs text-stone-500">
               <Lock className="size-3" />
-              From the PO / DO register
+              {t('registration.from_the_po_do_register')}
             </p>
           </div>
           <dl className="grid gap-x-8 gap-y-2.5 px-4 py-3 text-sm sm:grid-cols-2">
@@ -245,20 +261,20 @@ export function DoCard({
         <div className="grid items-start gap-4 sm:grid-cols-2">
           <Field
             label="PI/SI"
-            hint="From the DO; change it if the paper says otherwise."
+            hint={t('registration.from_the_do_change')}
             error={errors?.piNumber?.message}
           >
             <Input
               className="uppercase placeholder:normal-case"
-              placeholder="Enter the PI/SI number"
+              placeholder={t('registration.enter_the_pi_si_number')}
               {...register(`dos.${index}.piNumber`)}
             />
           </Field>
-          <Field label="Mill net (kg)" error={errors?.factoryNet?.message}>
+          <Field label={t('registration.mill_net_kg')} error={errors?.factoryNet?.message}>
             <DecimalInput
               form={form}
               name={`dos.${index}.factoryNet`}
-              placeholder="Enter the mill net in kg"
+              placeholder={t('registration.enter_the_mill_net')}
             />
           </Field>
         </div>
@@ -271,30 +287,33 @@ export function DoCard({
             <ToleranceField form={form} index={index} doNumber={doNumber} />
           </div>
           <p className="text-xs text-amber-800">
-            Transaction type {code} must carry an open SAP loading note of this DO. The weigh-out
-            may go over the loading note plan by the tolerance.
+            {t('registration.transaction_type_must_carry', { code })}
           </p>
         </div>
       )}
 
-      <Disclosure title="Deduction" summary={deduction ?? 'None'} defaultOpen={!!deduction}>
+      <Disclosure
+        title={t('common.deduction')}
+        summary={deduction ?? t('common.none')}
+        defaultOpen={!!deduction}
+      >
         <div className="grid items-start gap-4 sm:grid-cols-2">
-          <Field label="Deduction (kg)" error={errors?.deductionKg?.message}>
+          <Field label={t('registration.deduction_kg')} error={errors?.deductionKg?.message}>
             <DecimalInput
               form={form}
               name={`dos.${index}.deductionKg`}
-              placeholder="Enter the deduction in kg"
+              placeholder={t('registration.enter_the_deduction_in_kg')}
             />
           </Field>
           <Field
-            label="Deduction (%)"
-            hint="Of gross less tare. Fill in kg or %, not both."
+            label={t('registration.deduction')}
+            hint={t('registration.of_gross_less_tare_fill')}
             error={errors?.deductionPercent?.message}
           >
             <DecimalInput
               form={form}
               name={`dos.${index}.deductionPercent`}
-              placeholder="Enter the deduction in %"
+              placeholder={t('registration.enter_the_deduction_in')}
             />
           </Field>
         </div>
@@ -302,7 +321,7 @@ export function DoCard({
 
       <div className="flex justify-end">
         <Button type="button" variant="secondary" onClick={() => void done()}>
-          Done
+          {t('common.done')}
         </Button>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { z } from 'zod'
 import { driverRequestSortFields, sortDirection } from '@awb/contracts'
 
@@ -29,7 +30,7 @@ export const listDriverRequests = z
     cursorAt: z.iso.datetime().optional(),
   })
   .refine((value) => Boolean(value.cursorId) === Boolean(value.cursorAt), {
-    message: 'Supply both cursorId and cursorAt',
+    error: () => t('driver_request.supply_both_cursor_id'),
     path: ['cursorId'],
   })
   .refine(
@@ -37,7 +38,7 @@ export const listDriverRequests = z
       !value.cursorId ||
       (value.page === 1 && value.sortBy === 'createdAt' && value.sortDirection === 'desc'),
     {
-      message: 'Cursor pagination requires page 1 and descending creation order',
+      error: () => t('driver_request.cursor_pagination_requires_page_1'),
       path: ['cursorId'],
     },
   )
@@ -72,5 +73,11 @@ export const approveDriverRequestSchema = z.strictObject({
 })
 
 export const rejectDriverRequestSchema = z.strictObject({
-  rejectionReason: z.string().trim().min(1, 'Enter a rejection reason').max(500),
+  rejectionReason: z
+    .string()
+    .trim()
+    .min(1, {
+      error: () => t('driver_request.enter_a_rejection_reason_2'),
+    })
+    .max(500),
 })

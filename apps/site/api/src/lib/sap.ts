@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { CustomError } from '@awb/server-core'
 import { env } from '../config/env'
 import type { SapPaging, SapRow } from '../types/master'
@@ -17,7 +18,7 @@ const READ_SETS = new Set([
 export const isSapConfigured = () => Boolean(env.SAP_SERVICE_USERNAME && env.SAP_SERVICE_PASSWORD)
 
 export function sapUrl(entity: string, filter?: string, paging?: SapPaging) {
-  if (!READ_SETS.has(entity)) throw new Error(`SAP set ${entity} is not on the read list`)
+  if (!READ_SETS.has(entity)) throw new Error(t('common.sap_set_is_not', { entity }))
 
   const url = new URL('/sap/opu/odata/sap/ZGW_REGISTRA_SRV/' + entity, env.SAP_ODATA_BASE_URL)
 
@@ -40,7 +41,7 @@ function isRowList(value: unknown): value is SapRow[] {
 /** One OData collection read with the service account. */
 export async function sapCollection(url: URL): Promise<SapRow[]> {
   if (!env.SAP_SERVICE_USERNAME || !env.SAP_SERVICE_PASSWORD)
-    throw new CustomError('SAP service credentials are not configured', 503)
+    throw new CustomError(t('common.sap_service_credentials_are_not'), 503)
 
   const response = await fetch(url, {
     headers: {
@@ -52,10 +53,10 @@ export async function sapCollection(url: URL): Promise<SapRow[]> {
     signal: AbortSignal.timeout(env.SAP_REQUEST_TIMEOUT_MS),
     redirect: 'error',
   }).catch(() => {
-    throw new CustomError('SAP is unavailable', 502)
+    throw new CustomError(t('common.sap_is_unavailable'), 502)
   })
 
-  if (!response.ok) throw new CustomError('SAP request failed (HTTP ' + response.status + ')', 502)
+  if (!response.ok) throw new CustomError(t('sap.request_failed', { status: response.status }), 502)
 
   const body: unknown = await response.json().catch(() => null)
 
@@ -64,7 +65,8 @@ export async function sapCollection(url: URL): Promise<SapRow[]> {
       ? (body.d as { results?: unknown }).results
       : undefined
 
-  if (!isRowList(results)) throw new CustomError('SAP returned an unsupported collection', 502)
+  if (!isRowList(results))
+    throw new CustomError(t('common.sap_returned_an_unsupported_collection'), 502)
 
   return results
 }

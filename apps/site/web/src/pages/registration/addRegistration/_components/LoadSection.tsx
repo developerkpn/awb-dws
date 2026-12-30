@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useState } from 'react'
 import { useFieldArray, useWatch } from 'react-hook-form'
 import { Button } from '@/ui/Button'
@@ -46,13 +47,18 @@ export function LoadSection({ form, ticket }: LoadSectionProps) {
     <Section
       id="load"
       step={3}
-      title="Load"
-      description="The POs (BEL) or DOs (JUL) the truck carries. One truck can carry several."
+      title={t('common.load')}
+      description={t('registration.the_pos_bel_or_dos')}
       invalid={!!form.formState.errors.dos || !!form.formState.errors.qualities}
       action={
         selectedDos.length > 0 ? (
           <span className="rounded-full bg-stone-100 px-3 py-1 text-xs font-medium text-stone-700">
-            {selectedDos.length} PO/DO{total > 0 ? ` · mill net ${formatKg(total)} kg` : ''}
+            {selectedDos.length} PO/DO
+            {total > 0
+              ? ` · ${t('registration.mill_net_of', {
+                  kg: formatKg(total),
+                })}`
+              : ''}
           </span>
         ) : undefined
       }
@@ -79,7 +85,7 @@ export function LoadSection({ form, ticket }: LoadSectionProps) {
 
         <Button type="button" variant={dos.fields.length ? 'ghost' : 'secondary'} onClick={add}>
           <Plus className="size-4" />
-          {dos.fields.length ? 'Add another PO / DO' : 'Add PO / DO'}
+          {dos.fields.length ? t('registration.add_another_po_do') : t('registration.add_po_do')}
         </Button>
 
         {firstDo ? (
@@ -88,11 +94,10 @@ export function LoadSection({ form, ticket }: LoadSectionProps) {
           ticket &&
           ticket.qualities.length > 0 && (
             <div className="rounded-lg border border-stone-200 p-4">
-              <h3 className="text-sm font-semibold text-stone-900">Quality (QC) on the ticket</h3>
-              <p className="mt-0.5 text-xs text-stone-500">
-                Add the PO/DO; the QC items its commodity needs are then filled in from these
-                values.
-              </p>
+              <h3 className="text-sm font-semibold text-stone-900">
+                {t('registration.quality_qc_on_the_ticket')}
+              </h3>
+              <p className="mt-0.5 text-xs text-stone-500">{t('registration.add_the_po_do')}</p>
               <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-2">
                 {ticket.qualities.map((row) => (
                   <div key={row.code}>

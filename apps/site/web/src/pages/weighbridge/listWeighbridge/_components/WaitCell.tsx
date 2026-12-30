@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { formatClock, formatDuration } from '@/utils/date'
 import type { QueueCellProps } from '@/types/weighbridge'
 
@@ -11,7 +12,8 @@ export function WaitCell({ row, now }: QueueCellProps) {
         {formatDuration(now - new Date(since).getTime())}
       </p>
       <p className="mt-0.5 text-xs whitespace-nowrap text-stone-500">
-        {since === row.registeredAt ? 'In' : 'Weighed in'} {formatClock(since, now)}
+        {since === row.registeredAt ? t('weighbridge.entered') : t('weighbridge.weighed_in')}{' '}
+        {formatClock(since, now)}
       </p>
     </div>
   )

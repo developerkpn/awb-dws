@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import type { SessionUser } from '@awb/contracts'
 import { CustomError } from '@awb/server-core'
 import { licenseKey, plateKey } from '../../lib/master-data'
@@ -19,10 +20,7 @@ const BEL_ROLES = ['VENDOR', 'ADMIN', 'LOGISTIC', 'COMMERCIAL']
 
 function assertBelUser(user: SessionUser) {
   if (!BEL_ROLES.includes(user.role)) {
-    throw new CustomError(
-      'BEL pre-registration is only available for vendors and internal operators',
-      403,
-    )
+    throw new CustomError(t('bel.bel_pre_registration_is_only'), 403)
   }
 }
 
@@ -32,7 +30,7 @@ function assertReviewer(user: SessionUser) {
     (user.role === 'LOGISTIC' && user.permissions.includes('prereg:approve'))
 
   if (!allowed) {
-    throw new CustomError('Logistics approval permission is required', 403)
+    throw new CustomError(t('bel.logistics_approval_permission_is_required'), 403)
   }
 }
 
@@ -56,17 +54,17 @@ async function resolveVendor(user: SessionUser, requestedVendorId?: string) {
   const targetId = user.role === 'VENDOR' ? user.id : requestedVendorId
 
   if (user.role === 'VENDOR' && requestedVendorId && requestedVendorId !== user.id) {
-    throw new CustomError('Vendors can only access their own registrations', 403)
+    throw new CustomError(t('bel.vendors_can_only_access_their'), 403)
   }
 
   if (!targetId) {
-    throw new CustomError('Select a vendor account', 422)
+    throw new CustomError(t('bel.select_a_vendor_account'), 422)
   }
 
   const vendor = await repository.findVendor(targetId)
 
   if (!vendor || !vendor.isActive || vendor.role.code !== 'VENDOR') {
-    throw new CustomError('Selected vendor account is not active', 422)
+    throw new CustomError(t('bel.selected_vendor_account_is_not'), 422)
   }
 
   return vendor
@@ -90,18 +88,21 @@ async function prepareLines(
     const doc = await repository.documentForVendor(vendorId, line.documentId)
 
     if (!doc) {
-      throw new CustomError('PO item does not belong to this vendor', 422)
+      throw new CustomError(t('bel.po_item_does_not_belong'), 422)
     }
 
     if (logisticPlantIds && !logisticPlantIds.includes(doc.plantId)) {
-      throw new CustomError('You are not assigned to plant ' + doc.plant.name, 403)
+      throw new CustomError(t('bel.not_assigned_to_plant', { plant: doc.plant.name }), 403)
     }
 
     const snapshot = repository.parseSnapshot(doc.snapshot)
 
     if (snapshot.completed) {
       throw new CustomError(
-        `PO ${snapshot.poNumber}/${snapshot.poItem} is marked completed in SAP`,
+        t('bel.po_is_marked_completed', {
+          poNumber: snapshot.poNumber,
+          poItem: snapshot.poItem,
+        }),
         422,
       )
     }
@@ -110,7 +111,7 @@ async function prepareLines(
     const rawPlate = line.vehiclePlateNumber?.trim()
 
     if (requireMaster && (!rawLicense || !rawPlate)) {
-      throw new CustomError('Select both a registered driver and vehicle before submitting', 422)
+      throw new CustomError(t('bel.select_both_a_registered_driver'), 422)
     }
 
     let driverLicenseNumber: string | null = null
@@ -121,7 +122,7 @@ async function prepareLines(
       const driver = await sapMaster.driver(owner, normalizedLicense)
 
       if (!driver) {
-        throw new CustomError('Driver ' + normalizedLicense + ' was not found in SAP master', 422)
+        throw new CustomError(t('bel.driver_not_in_sap', { license: normalizedLicense }), 422)
       }
 
       driverLicenseNumber = driver.licenseNumber
@@ -135,7 +136,7 @@ async function prepareLines(
       const vehicle = await sapMaster.vehicle(owner, normalizedPlate)
 
       if (!vehicle) {
-        throw new CustomError('Vehicle ' + normalizedPlate + ' was not found in SAP master', 422)
+        throw new CustomError(t('bel.vehicle_not_in_sap', { plate: normalizedPlate }), 422)
       }
 
       vehiclePlateNumber = vehicle
@@ -272,7 +273,7 @@ export default {
     const row = await repository.find(id, await scopeFor(user))
 
     if (!row) {
-      throw new CustomError('BEL request was not found', 404)
+      throw new CustomError(t('bel.bel_request_was_not_found'), 404)
     }
 
     return mapBelDetail(row)
@@ -308,7 +309,7 @@ export default {
     const existing = await repository.find(id, scope)
 
     if (!existing) {
-      throw new CustomError('BEL request was not found', 404)
+      throw new CustomError(t('bel.bel_request_was_not_found'), 404)
     }
 
     const vendor = await resolveVendor(user, existing.vendorId)
@@ -340,7 +341,7 @@ export default {
     const existing = await repository.find(id, scope)
 
     if (!existing) {
-      throw new CustomError('BEL request was not found', 404)
+      throw new CustomError(t('bel.bel_request_was_not_found'), 404)
     }
 
     const vendor = await resolveVendor(user, existing.vendorId)

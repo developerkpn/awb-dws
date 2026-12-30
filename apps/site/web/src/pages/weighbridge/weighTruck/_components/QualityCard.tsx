@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import type { WeighingForm } from '@awb/contracts'
 import { Input } from '@/ui/Field'
 import { Flask } from '@/ui/icons'
@@ -17,11 +18,13 @@ export function QualityCard({ data, form }: { data: WeighingForm; form: WeighFor
   return (
     <DetailCard
       flush
-      title="Quality"
+      title={t('weighbridge.quality')}
       icon={<Flask className="size-4 text-stone-400" />}
       action={
         <span className="text-xs text-stone-500">
-          {second ? 'Type the factory values from the lab' : 'Factory values come at weigh-out'}
+          {second
+            ? t('weighbridge.type_the_factory_values')
+            : t('weighbridge.factory_values_come_at_weigh')}
         </span>
       }
     >
@@ -29,11 +32,11 @@ export function QualityCard({ data, form }: { data: WeighingForm; form: WeighFor
         <table className="w-full text-sm">
           <thead>
             <tr>
-              <th className={TH}>Quality</th>
-              <th className={`${TH} text-right`}>Contract spec</th>
-              <th className={`${TH} text-right`}>Estate</th>
-              <th className={`${TH} ${second ? '' : 'text-right'}`}>Factory</th>
-              <th className={TH}>Deducts net</th>
+              <th className={TH}>{t('weighbridge.quality')}</th>
+              <th className={`${TH} text-right`}>{t('weighbridge.contract_spec')}</th>
+              <th className={`${TH} text-right`}>{t('common.estate')}</th>
+              <th className={`${TH} ${second ? '' : 'text-right'}`}>{t('weighbridge.factory')}</th>
+              <th className={TH}>{t('weighbridge.deducts_net')}</th>
             </tr>
           </thead>
           <tbody>
@@ -55,7 +58,7 @@ export function QualityCard({ data, form }: { data: WeighingForm; form: WeighFor
                   {second ? (
                     <>
                       <Input
-                        aria-label={`Factory value ${quality.code}`}
+                        aria-label={t('weighbridge.factory_value', { code: quality.code })}
                         inputMode="decimal"
                         className="w-28 text-right tabular-nums"
                         {...form.register(`qualities.${index}.factoryValue`)}
@@ -73,10 +76,10 @@ export function QualityCard({ data, form }: { data: WeighingForm; form: WeighFor
                 <td className={TD}>
                   {quality.isNetDeduction ? (
                     <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-amber-200">
-                      Yes
+                      {t('common.yes')}
                     </span>
                   ) : (
-                    <span className="text-stone-400">No</span>
+                    <span className="text-stone-400">{t('common.no')}</span>
                   )}
                 </td>
               </tr>

@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useWatch } from 'react-hook-form'
 import { registrationCreateInput } from '@awb/contracts'
 import { DETAIL_CARD } from '@/components/DetailPage'
@@ -54,10 +55,10 @@ export function SummaryPanel({ form, submitted, isSaving, onSave, onCancel }: Su
       : [
           {
             section: 'card',
-            label: 'Queue ticket',
+            label: t('registration.queue_ticket'),
             value:
               queueTicket?.trim().toUpperCase() ||
-              (queueMode === 'required' ? 'Required' : 'Optional'),
+              (queueMode === 'required' ? t('registration.required') : t('common.optional')),
             state: invalidFields.has('queueTicketNumber')
               ? 'missing'
               : queueTicket?.trim()
@@ -73,20 +74,20 @@ export function SummaryPanel({ form, submitted, isSaving, onSave, onCancel }: Su
     ...queueRow,
     {
       section: 'card',
-      label: 'RFID card',
-      value: cardNumber?.trim().toUpperCase() || 'Required',
+      label: t('common.rfid_card'),
+      value: cardNumber?.trim().toUpperCase() || t('registration.required'),
       state: cardNumber?.trim() && !invalidFields.has('cardNumber') ? 'done' : 'missing',
     },
     {
       section: 'truck',
-      label: 'Truck plate',
-      value: plate?.toUpperCase() || 'Required',
+      label: t('registration.truck_plate'),
+      value: plate?.toUpperCase() || t('registration.required'),
       state: plate?.trim() && !invalidFields.has('plateNumber') ? 'done' : 'missing',
     },
     {
       section: 'truck',
-      label: 'Driver',
-      value: driver || license || 'Required',
+      label: t('common.driver'),
+      value: driver || license || t('registration.required'),
       state:
         license?.trim() && !invalidFields.has('licenseNumber') && !invalidFields.has('driverName')
           ? 'done'
@@ -94,29 +95,40 @@ export function SummaryPanel({ form, submitted, isSaving, onSave, onCancel }: Su
     },
     {
       section: 'truck',
-      label: 'Driver photo',
-      value: driverPhoto ? 'Taken' : 'Required',
+      label: t('common.driver_photo'),
+      value: driverPhoto ? t('registration.taken') : t('registration.required'),
       state: driverPhoto && !invalidFields.has('driverPhoto') ? 'done' : 'missing',
     },
     {
       section: 'load',
-      label: 'Load',
+      label: t('common.load'),
       value: doCount
-        ? `${doCount} PO/DO${quantity > 0 ? ` · mill net ${formatKg(quantity)} kg` : ''}${loadComplete ? '' : ' · incomplete'}`
-        : 'At least 1 PO/DO',
+        ? [
+            `${doCount} PO/DO`,
+            quantity > 0 &&
+              t('registration.mill_net_of', {
+                kg: formatKg(quantity),
+              }),
+            !loadComplete && t('registration.incomplete'),
+          ]
+            .filter(Boolean)
+            .join(' · ')
+        : t('registration.at_least_1_po_do'),
       state: loadComplete ? 'done' : 'missing',
     },
     {
       section: 'otherParty',
-      label: 'Origin WB ticket',
+      label: t('registration.origin_wb_ticket'),
       value:
         hasOtherParty === undefined
-          ? 'Not answered'
+          ? t('registration.not_answered')
           : hasOtherParty
             ? weightInvalid
-              ? 'Yes · check ticket details'
-              : `Yes · net ${formatKg(net)} kg`
-            : 'None',
+              ? t('registration.yes_check_ticket_details')
+              : t('registration.yes_net_kg', {
+                  net: formatKg(net),
+                })
+            : t('common.none'),
       state:
         hasOtherParty === undefined ||
         invalidFields.has('hasOtherPartyWeight') ||
@@ -130,11 +142,17 @@ export function SummaryPanel({ form, submitted, isSaving, onSave, onCancel }: Su
   const done = required.filter((row) => row.state === 'done').length
 
   return (
-    <aside aria-label="Registration summary" className={`space-y-5 p-5 ${DETAIL_CARD}`}>
+    <aside
+      aria-label={t('registration.registration_summary')}
+      className={`space-y-5 p-5 ${DETAIL_CARD}`}
+    >
       <div>
-        <h2 className="text-base font-semibold text-stone-900">Summary</h2>
+        <h2 className="text-base font-semibold text-stone-900">{t('common.summary')}</h2>
         <p className="mt-0.5 text-sm text-stone-500">
-          {done} of {required.length} required items complete
+          {t('registration.of_required_items_complete', {
+            done,
+            count: required.length,
+          })}
         </p>
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-stone-100">
           <div
@@ -180,13 +198,13 @@ export function SummaryPanel({ form, submitted, isSaving, onSave, onCancel }: Su
       <div className="space-y-2">
         <Button className="w-full" isLoading={isSaving} onClick={onSave}>
           <Save className="size-4" />
-          Save registration
+          {t('registration.save_registration')}
         </Button>
         <Button className="w-full" variant="ghost" onClick={onCancel}>
-          Cancel
+          {t('common.cancel')}
         </Button>
         <p className="text-center text-xs text-stone-500">
-          The registration number is assigned when saved.
+          {t('registration.the_registration_number_is_assigned')}
         </p>
       </div>
     </aside>

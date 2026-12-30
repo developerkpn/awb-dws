@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { z } from 'zod'
 import { sortDirection } from '../common/sorting'
 
@@ -94,8 +95,8 @@ export interface RegistrationSettings {
 const text = (max: number) => z.string().trim().max(max).default('')
 const code = (max: number) => z.string().trim().toUpperCase().max(max).default('')
 
-const requiredCode = (max: number, message: string) =>
-  z.string().trim().toUpperCase().min(1, message).max(max)
+const requiredCode = (max: number, message: () => string) =>
+  z.string().trim().toUpperCase().min(1, { error: message }).max(max)
 
 /** Photos come from the camera only, as a JPEG of at most 960 px, well under this limit. */
 export const registrationPhotoMaxLength = 1_500_000
@@ -104,27 +105,31 @@ export const registrationPhotoPattern = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+
 const decimal = z
   .string()
   .trim()
-  .regex(/^(\d{1,12}(\.\d{1,3})?)?$/, 'Enter a number (up to 3 decimals)')
+  .regex(/^(\d{1,12}(\.\d{1,3})?)?$/, {
+    error: () => t('validation.enter_a_number_up'),
+  })
   .default('')
 
 /** QC values are short numbers in WB.NET (at most 10 characters). */
 const qcValue = z
   .string()
   .trim()
-  .regex(/^(\d{1,6}(\.\d{1,3})?)?$/, 'Enter a number (up to 3 decimals)')
+  .regex(/^(\d{1,6}(\.\d{1,3})?)?$/, {
+    error: () => t('validation.enter_a_number_up'),
+  })
   .default('')
 
 /** The estate's value for one QC item of the truck. The mill value is typed at weigh-out. */
 export const registrationQualityInput = z.object({
-  code: requiredCode(20, 'Enter the QC code'),
+  code: requiredCode(20, () => t('validation.enter_the_qc_code')),
   estateValue: qcValue,
 })
 
 export const registrationDoInput = z
   .object({
-    transactionCode: requiredCode(10, 'Choose the transaction type'),
+    transactionCode: requiredCode(10, () => t('validation.choose_the_transaction_type')),
     transactionName: text(100),
-    doNumber: requiredCode(50, 'Choose a PO/DO number'),
+    doNumber: requiredCode(50, () => t('validation.choose_a_po_do_number')),
     poNumber: code(20),
     poItem: text(10),
     piNumber: text(50),
@@ -147,13 +152,13 @@ export const registrationDoInput = z
     if (value.deductionKg && value.deductionPercent) {
       ctx.addIssue({
         code: 'custom',
-        message: 'Enter the deduction in kg or in %, not both',
+        message: t('validation.enter_the_deduction_in_kg'),
         path: ['deductionPercent'],
       })
     } else if (Number(value.deductionPercent || 0) > 100) {
       ctx.addIssue({
         code: 'custom',
-        message: 'The deduction cannot be more than 100%',
+        message: t('validation.the_deduction_cannot_be_more'),
         path: ['deductionPercent'],
       })
     }
@@ -161,7 +166,7 @@ export const registrationDoInput = z
     if (Number(value.overDeliveryPercent || 0) > 100) {
       ctx.addIssue({
         code: 'custom',
-        message: 'The tolerance cannot be more than 100%',
+        message: t('validation.the_tolerance_cannot_be_more'),
         path: ['overDeliveryPercent'],
       })
     }
@@ -170,7 +175,7 @@ export const registrationDoInput = z
     if (value.transactionCode.toUpperCase() === 'JUL' && !value.loadingNoteNumber) {
       ctx.addIssue({
         code: 'custom',
-        message: 'Enter the loading note for a sale (JUL)',
+        message: t('common.enter_the_loading_note'),
         path: ['loadingNoteNumber'],
       })
     }
@@ -190,7 +195,9 @@ export const registrationCreateInput = z
     queueTicketNumber: code(30),
     driverPhoto: z
       .string()
-      .max(registrationPhotoMaxLength, 'The photo is too large; take it again')
+      .max(registrationPhotoMaxLength, {
+        error: () => t('validation.the_photo_is_too_large'),
+      })
       .default(''),
     weighingType: weighingType.default('2X'),
     plateNumber: code(20),
@@ -228,7 +235,7 @@ export const registrationCreateInput = z
     if (value.source !== 'MANUAL' && !value.sourceCode) {
       ctx.addIssue({
         code: 'custom',
-        message: 'Scan or type the code again',
+        message: t('validation.scan_or_type_the_code'),
         path: ['sourceCode'],
       })
     }
@@ -237,7 +244,7 @@ export const registrationCreateInput = z
     if (!value.plateNumber) {
       ctx.addIssue({
         code: 'custom',
-        message: 'Enter the truck plate',
+        message: t('validation.enter_the_truck_plate'),
         path: ['plateNumber'],
       })
     }
@@ -245,7 +252,7 @@ export const registrationCreateInput = z
     if (!value.licenseNumber) {
       ctx.addIssue({
         code: 'custom',
-        message: 'Pick the driver',
+        message: t('validation.pick_the_driver'),
         path: ['licenseNumber'],
       })
     }
@@ -253,7 +260,7 @@ export const registrationCreateInput = z
     if (!value.dos.length) {
       ctx.addIssue({
         code: 'custom',
-        message: 'Add at least one PO/DO',
+        message: t('validation.add_at_least_one_po'),
         path: ['dos'],
       })
     }
@@ -262,7 +269,7 @@ export const registrationCreateInput = z
     if (new Set(value.dos.map((line) => line.transactionCode).filter(Boolean)).size > 1) {
       ctx.addIssue({
         code: 'custom',
-        message: 'All PO/DO entries on one truck must have the same transaction type',
+        message: t('common.all_po_do_entries'),
         path: ['dos'],
       })
     }
@@ -271,7 +278,7 @@ export const registrationCreateInput = z
       if (value.dos.slice(0, index).some((other) => other.doNumber === line.doNumber)) {
         ctx.addIssue({
           code: 'custom',
-          message: 'This PO/DO is already on the truck',
+          message: t('validation.this_po_do_is_already'),
           path: ['dos', index, 'doNumber'],
         })
       }
@@ -280,7 +287,7 @@ export const registrationCreateInput = z
     if (value.containerSealNumber && !value.containerNumber) {
       ctx.addIssue({
         code: 'custom',
-        message: 'Enter the container number of this seal',
+        message: t('validation.enter_the_container_number'),
         path: ['containerNumber'],
       })
     }
@@ -288,13 +295,13 @@ export const registrationCreateInput = z
     if (!value.driverPhoto) {
       ctx.addIssue({
         code: 'custom',
-        message: 'Take a photo of the driver',
+        message: t('validation.take_a_photo'),
         path: ['driverPhoto'],
       })
     } else if (!registrationPhotoPattern.test(value.driverPhoto)) {
       ctx.addIssue({
         code: 'custom',
-        message: 'Take the driver photo with the camera',
+        message: t('validation.take_the_driver_photo'),
         path: ['driverPhoto'],
       })
     }
@@ -303,7 +310,7 @@ export const registrationCreateInput = z
     if (!value.cardNumber) {
       ctx.addIssue({
         code: 'custom',
-        message: 'Tap the RFID card on the reader or type its number',
+        message: t('validation.tap_the_rfid_card'),
         path: ['cardNumber'],
       })
     }
@@ -313,9 +320,9 @@ export const registrationCreateInput = z
       const gross = Number(value.otherPartyGross || 0)
 
       const missing = [
-        ['otherPartyReference', 'Enter the ticket number'],
-        ['otherPartyWeighedAt', 'Enter when the other party weighed the truck'],
-        ['otherPartyTare', 'Enter the tare weight from the ticket'],
+        ['otherPartyReference', t('common.enter_the_ticket_number')],
+        ['otherPartyWeighedAt', t('validation.enter_when_the_other_party')],
+        ['otherPartyTare', t('validation.enter_the_tare_weight')],
       ] as const
 
       for (const [field, message] of missing) {
@@ -330,13 +337,13 @@ export const registrationCreateInput = z
       if (gross <= 0) {
         ctx.addIssue({
           code: 'custom',
-          message: 'Enter the gross weight from the ticket',
+          message: t('validation.enter_the_gross_weight'),
           path: ['otherPartyGross'],
         })
       } else if (value.otherPartyTare && Number(value.otherPartyTare) >= gross) {
         ctx.addIssue({
           code: 'custom',
-          message: 'Tare must be less than gross',
+          message: t('validation.tare_must_be_less_than'),
           path: ['otherPartyTare'],
         })
       } else if (
@@ -345,7 +352,7 @@ export const registrationCreateInput = z
       ) {
         ctx.addIssue({
           code: 'custom',
-          message: 'Deduction must be less than gross minus tare',
+          message: t('validation.deduction_must_be_less_than'),
           path: ['otherPartyDeduction'],
         })
       }
@@ -378,7 +385,7 @@ export const registrationListQuery = z.object({
 })
 export type RegistrationListQuery = z.input<typeof registrationListQuery>
 
-export const registrationCardNumber = requiredCode(30, 'Enter the card number')
+export const registrationCardNumber = requiredCode(30, () => t('validation.enter_the_card_number'))
 
 /** A code the driver brings: scanning its QR types the same text. */
 export const registrationLookupQuery = z.object({
@@ -386,8 +393,12 @@ export const registrationLookupQuery = z.object({
     .string()
     .trim()
     .toUpperCase()
-    .min(3, 'Scan or type the code')
-    .max(40, 'The code is too long'),
+    .min(3, {
+      error: () => t('validation.scan_or_type_the_code_2'),
+    })
+    .max(40, {
+      error: () => t('validation.the_code_is_too_long'),
+    }),
 })
 export type RegistrationLookupQuery = z.input<typeof registrationLookupQuery>
 
@@ -454,7 +465,7 @@ export interface RegistrationTruckChoices {
 export type RegistrationLookup = RegistrationPrefill | RegistrationTruckChoices
 
 export const loadingNoteListQuery = z.object({
-  doNumber: requiredCode(100, 'Enter the DO number'),
+  doNumber: requiredCode(100, () => t('validation.enter_the_do_number')),
 })
 export type LoadingNoteListQuery = z.input<typeof loadingNoteListQuery>
 
@@ -482,7 +493,7 @@ export interface LoadingNoteList {
 }
 
 export const doQualityListQuery = z.object({
-  doNumber: requiredCode(100, 'Enter the DO number'),
+  doNumber: requiredCode(100, () => t('validation.enter_the_do_number')),
 })
 export type DoQualityListQuery = z.input<typeof doQualityListQuery>
 

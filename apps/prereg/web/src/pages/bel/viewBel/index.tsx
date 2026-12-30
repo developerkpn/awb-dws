@@ -1,3 +1,5 @@
+import { formatDate, t } from '@awb/i18n'
+import { historyLabel } from '@/utils/history'
 import { useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { Button, Card, CardBody, CardHeader, Field, Input, PageHeader, useConfirm } from '@awb/ui'
@@ -34,7 +36,7 @@ export default function BelDetail() {
   const [reasonText, setReasonText] = useState('')
   const [actionError, setActionError] = useState<string | null>(null)
 
-  useDocumentTitle(detailQuery.data?.number ?? 'BEL detail')
+  useDocumentTitle(detailQuery.data?.number ?? t('bel.bel_detail'))
 
   if (user?.role === 'CUSTOMER') {
     return <Navigate to="/forbidden" replace />
@@ -47,9 +49,9 @@ export default function BelDetail() {
   if (detailQuery.isError || !detailQuery.data) {
     return (
       <div className="space-y-6">
-        <PageHeader title="BEL registration" />
+        <PageHeader title={t('bel.bel_registration')} />
         <ErrorState
-          message={getErrorMessage(detailQuery.error, 'Could not load BEL registration.')}
+          message={getErrorMessage(detailQuery.error, t('bel.could_not_load_bel_registration'))}
           onRetry={() => void detailQuery.refetch()}
         />
       </div>
@@ -66,10 +68,9 @@ export default function BelDetail() {
 
   const handleSubmit = async () => {
     const ok = await confirm({
-      title: `Submit ${detail.number}?`,
-      description:
-        'This reserves the PO quota and sends the registration to Logistics for approval.',
-      confirmLabel: 'Submit BEL',
+      title: t('common.submit_with_number', { number: detail.number }),
+      description: t('bel.this_reserves_the_po_quota'),
+      confirmLabel: t('bel.submit_bel'),
       variant: 'primary',
     })
 
@@ -80,15 +81,15 @@ export default function BelDetail() {
     try {
       await submitMutation.mutateAsync(detail.version)
     } catch (error) {
-      setActionError(getErrorMessage(error, 'Could not submit BEL registration.'))
+      setActionError(getErrorMessage(error, t('bel.could_not_submit_bel_registration')))
     }
   }
 
   const handleApprove = async () => {
     const ok = await confirm({
-      title: `Approve ${detail.number}?`,
-      description: 'The allocations are approved and passed on to SAP for gate processing.',
-      confirmLabel: 'Approve & stage',
+      title: t('bel.approve', { number: detail.number }),
+      description: t('bel.the_allocations_are_approved'),
+      confirmLabel: t('bel.approve_stage'),
       variant: 'primary',
     })
 
@@ -101,7 +102,7 @@ export default function BelDetail() {
         version: detail.version,
       })
     } catch (error) {
-      setActionError(getErrorMessage(error, 'Could not approve BEL registration.'))
+      setActionError(getErrorMessage(error, t('bel.could_not_approve_bel_registration')))
     }
   }
 
@@ -109,7 +110,7 @@ export default function BelDetail() {
     const trimmed = reasonText.trim()
 
     if (trimmed.length < 3) {
-      setActionError('Enter a reason of at least 3 characters.')
+      setActionError(t('common.enter_a_reason_of_at'))
 
       return
     }
@@ -125,7 +126,7 @@ export default function BelDetail() {
       setRejectOpen(false)
       setReasonText('')
     } catch (error) {
-      setActionError(getErrorMessage(error, 'Could not reject BEL registration.'))
+      setActionError(getErrorMessage(error, t('bel.could_not_reject_bel_registration')))
     }
   }
 
@@ -139,7 +140,7 @@ export default function BelDetail() {
           className="inline-flex items-center gap-1.5 text-sm font-medium text-stone-600 hover:text-stone-900"
         >
           <ArrowLeft className="size-4" />
-          {isStaff(user) ? 'Back to registrations' : 'Back to BEL list'}
+          {isStaff(user) ? t('common.back_to_registrations') : t('bel.back_to_bel_list')}
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -151,7 +152,7 @@ export default function BelDetail() {
                 icon={<Pencil className="size-3.5" />}
                 onClick={() => navigate(`/bel/${detail.id}/edit`)}
               >
-                Edit
+                {t('common.edit')}
               </Button>
               <Button
                 variant="primary"
@@ -159,7 +160,7 @@ export default function BelDetail() {
                 isLoading={busy}
                 onClick={() => void handleSubmit()}
               >
-                Submit
+                {t('common.submit')}
               </Button>
             </>
           )}
@@ -173,7 +174,7 @@ export default function BelDetail() {
                 isLoading={busy}
                 onClick={() => void handleApprove()}
               >
-                Approve
+                {t('common.approve')}
               </Button>
               <Button
                 variant="danger"
@@ -186,7 +187,7 @@ export default function BelDetail() {
                   setRejectOpen(true)
                 }}
               >
-                Reject
+                {t('common.reject')}
               </Button>
             </>
           )}
@@ -201,7 +202,7 @@ export default function BelDetail() {
                 setCancelOpen(true)
               }}
             >
-              Cancel BEL
+              {t('bel.cancel_bel')}
             </Button>
           )}
         </div>
@@ -224,20 +225,20 @@ export default function BelDetail() {
           <CardBody>
             <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
               <div>
-                <p className="text-xs text-stone-500">Vendor</p>
+                <p className="text-xs text-stone-500">{t('bel.vendor')}</p>
                 <p className="mt-1 font-medium text-stone-900">{detail.vendor.name}</p>
                 <p className="text-stone-500">{detail.vendor.username}</p>
               </div>
               <div>
-                <p className="text-xs text-stone-500">Allocations approved</p>
+                <p className="text-xs text-stone-500">{t('bel.allocations_approved')}</p>
                 <p className="mt-1 font-medium text-stone-900">
                   {detail.approvedCount} / {detail.lineCount}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-stone-500">Created at</p>
+                <p className="text-xs text-stone-500">{t('common.created_at')}</p>
                 <p className="mt-1 text-stone-800">
-                  {new Date(detail.createdAt).toLocaleString('en-GB', {
+                  {formatDate(new Date(detail.createdAt), {
                     timeZone: 'Asia/Jakarta',
                     dateStyle: 'medium',
                     timeStyle: 'short',
@@ -250,7 +251,9 @@ export default function BelDetail() {
 
         <Card>
           <CardHeader>
-            <h2 className="text-base font-semibold text-stone-900">PO allocation lines</h2>
+            <h2 className="text-base font-semibold text-stone-900">
+              {t('bel.po_allocation_lines')}
+            </h2>
           </CardHeader>
           <CardBody className="space-y-4">
             {detail.lines.map((line) => {
@@ -270,7 +273,7 @@ export default function BelDetail() {
 
                   <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                     <div>
-                      <p className="text-stone-500">Material & plant</p>
+                      <p className="text-stone-500">{t('common.material_plant')}</p>
                       <p className="mt-0.5 font-medium text-stone-900">
                         {line.material} · {line.description}
                       </p>
@@ -280,18 +283,21 @@ export default function BelDetail() {
                     </div>
 
                     <div>
-                      <p className="text-stone-500">Allocated / PO qty</p>
+                      <p className="text-stone-500">{t('bel.allocated_po_qty')}</p>
                       <p className="mt-0.5 font-mono font-semibold text-stone-900">
                         {unitsText(quantityUnits(line.quantity))} {line.uom}
                       </p>
                       <p className="text-stone-500">
-                        Ordered {unitsText(quantityUnits(line.orderedQuantity))} · GR{' '}
-                        {unitsText(quantityUnits(line.sapReceivedQuantity))} {line.uom}
+                        {t('bel.ordered_gr', {
+                          orderedQuantity: unitsText(quantityUnits(line.orderedQuantity)),
+                          sapReceivedQuantity: unitsText(quantityUnits(line.sapReceivedQuantity)),
+                          uom: line.uom,
+                        })}
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-stone-500">Driver & vehicle</p>
+                      <p className="text-stone-500">{t('common.driver_vehicle')}</p>
                       <p className="mt-0.5 font-medium text-stone-900">
                         {line.driverName ?? '—'} ({line.driverLicenseNumber ?? '—'})
                       </p>
@@ -299,7 +305,7 @@ export default function BelDetail() {
                     </div>
 
                     <div>
-                      <p className="text-stone-500">Schedule</p>
+                      <p className="text-stone-500">{t('common.schedule')}</p>
                       <p className="mt-0.5 font-medium text-stone-900">
                         {line.loadingDate ?? '—'} · {transportLabel(line.mediaTransport)}
                       </p>
@@ -308,7 +314,7 @@ export default function BelDetail() {
 
                   {line.remark && (
                     <p className="mt-2 border-t border-stone-200/70 pt-2 text-stone-600">
-                      Remark: {line.remark}
+                      {t('common.remark_with_remark', { remark: line.remark })}
                     </p>
                   )}
 
@@ -317,14 +323,14 @@ export default function BelDetail() {
                       <TruckPass
                         code={line.truckCode}
                         details={[
-                          ['Vehicle', line.vehiclePlateNumber ?? '—'],
+                          [t('common.vehicle'), line.vehiclePlateNumber ?? '—'],
                           [
-                            'Driver',
+                            t('common.driver'),
                             `${line.driverName ?? '—'} (${line.driverLicenseNumber ?? '—'})`,
                           ],
                           ['PO', `${line.poNumber} / ${line.poItem}`],
-                          ['Plant', `${line.sapPlant} — ${line.plantName}`],
-                          ['Loading date', line.loadingDate ?? '—'],
+                          [t('common.plant'), `${line.sapPlant} — ${line.plantName}`],
+                          [t('common.loading_date'), line.loadingDate ?? '—'],
                         ]}
                       />
                     </div>
@@ -337,7 +343,9 @@ export default function BelDetail() {
 
         <Card>
           <CardHeader>
-            <h2 className="text-base font-semibold text-stone-900">Activity history</h2>
+            <h2 className="text-base font-semibold text-stone-900">
+              {t('common.activity_history')}
+            </h2>
           </CardHeader>
           <CardBody>
             <ul className="space-y-2.5 text-xs">
@@ -347,14 +355,18 @@ export default function BelDetail() {
                   className="flex flex-wrap items-baseline justify-between gap-2 border-b border-stone-100 pb-2 last:border-b-0"
                 >
                   <div>
-                    <span className="font-semibold text-stone-900">{entry.action}</span>
+                    <span className="font-semibold text-stone-900">
+                      {historyLabel(entry.action)}
+                    </span>
                     {entry.actor && <span className="text-stone-600"> · {entry.actor}</span>}
                     {entry.reason && (
-                      <p className="mt-0.5 text-stone-600">Reason: {entry.reason}</p>
+                      <p className="mt-0.5 text-stone-600">
+                        {t('common.reason_with_reason', { reason: entry.reason })}
+                      </p>
                     )}
                   </div>
                   <span className="text-stone-500">
-                    {new Date(entry.createdAt).toLocaleString('en-GB', {
+                    {formatDate(new Date(entry.createdAt), {
                       timeZone: 'Asia/Jakarta',
                       dateStyle: 'medium',
                       timeStyle: 'short',
@@ -368,25 +380,26 @@ export default function BelDetail() {
       </div>
 
       {rejectOpen && (
-        <Modal title={`Reject ${detail.number}`} onClose={() => setRejectOpen(false)}>
+        <Modal
+          title={t('bel.reject', { number: detail.number })}
+          onClose={() => setRejectOpen(false)}
+        >
           <div className="space-y-4">
-            <p className="text-sm text-stone-600">
-              Rejecting releases the reserved PO quota so the vendor can revise and resubmit.
-            </p>
-            <Field label="Reason" required>
+            <p className="text-sm text-stone-600">{t('bel.rejecting_releases_the_reserved_po')}</p>
+            <Field label={t('common.reason')} required>
               <Input
-                aria-label="Action reason"
-                placeholder="Enter reason (min 3 characters)..."
+                aria-label={t('bel.action_reason')}
+                placeholder={t('bel.enter_reason_min_3_characters')}
                 value={reasonText}
                 onChange={(event) => setReasonText(event.target.value)}
               />
             </Field>
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => setRejectOpen(false)}>
-                Close
+                {t('common.close')}
               </Button>
               <Button variant="danger" isLoading={busy} onClick={() => void handleRejectConfirm()}>
-                Confirm rejection
+                {t('bel.confirm_rejection')}
               </Button>
             </div>
           </div>

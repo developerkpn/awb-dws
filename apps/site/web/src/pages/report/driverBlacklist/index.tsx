@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useRef, useState, type SyntheticEvent } from 'react'
 import type {
   DriverBlacklistLocationOption,
@@ -27,18 +28,18 @@ const INITIAL: DriverBlacklistFormState = {
 
 function buildCsv(groups: DriverBlacklistReportGroup[]) {
   const headers = [
-    'Company Code',
-    'Company Name',
-    'Location Code',
-    'Location Name',
-    'No.',
-    'Nomor SIM',
-    'Nama Supir',
-    'Alamat',
-    'Tempat Lahir',
-    'Tanggal Lahir',
-    'Alasan Diblacklist',
-    'Nomor Truck',
+    t('report.company_code'),
+    t('report.company_name'),
+    t('report.location_code'),
+    t('report.location_name'),
+    t('report.no'),
+    t('common.driver_licence_no'),
+    t('common.driver_name'),
+    t('report.address'),
+    t('report.place_of_birth'),
+    t('report.date_of_birth'),
+    t('report.blacklist_reason'),
+    t('common.truck_number'),
   ]
 
   const rows: string[][] = []
@@ -108,12 +109,12 @@ function LocationLookupModal({
   return (
     <Modal
       onClose={onClose}
-      title={kind === 'company' ? 'Pilih Company' : 'Pilih Location'}
+      title={kind === 'company' ? t('report.choose_company') : t('report.choose_location')}
       size="lg"
     >
       <div className="space-y-3">
         <Input
-          placeholder="Cari kode atau nama..."
+          placeholder={t('report.search_code_or_name')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           autoFocus
@@ -123,16 +124,16 @@ function LocationLookupModal({
           <LoadingState />
         ) : !items.length ? (
           <div className="rounded-lg border border-dashed border-stone-200 py-6 text-center text-sm text-stone-500">
-            Data tidak ditemukan.
+            {t('report.no_data_found')}
           </div>
         ) : (
           <div className="max-h-80 overflow-y-auto rounded-lg border border-stone-200">
             <table className="w-full border-collapse text-xs">
               <thead>
                 <tr className="border-b border-stone-200 bg-stone-50 text-left text-stone-600">
-                  <th className="px-3 py-2 font-semibold">Company</th>
+                  <th className="px-3 py-2 font-semibold">{t('common.company')}</th>
                   {kind === 'location' ? (
-                    <th className="px-3 py-2 font-semibold">Location</th>
+                    <th className="px-3 py-2 font-semibold">{t('report.location')}</th>
                   ) : null}
                 </tr>
               </thead>
@@ -203,13 +204,13 @@ export default function DriverBlacklistReport() {
     const hasTo = Boolean(form.to)
 
     if (hasFrom !== hasTo) {
-      setFormError('Masukkan kedua tanggal From Date dan To Date, atau kosongkan keduanya.')
+      setFormError(t('report.enter_both_from_date'))
 
       return
     }
 
     if (hasFrom && hasTo && form.to < form.from) {
-      setFormError('To Date harus sama atau setelah From Date.')
+      setFormError(t('report.to_date_must_be'))
 
       return
     }
@@ -233,8 +234,8 @@ export default function DriverBlacklistReport() {
     return (
       <div className="space-y-6">
         <PageHeader
-          title="Driver Blacklist Report"
-          subtitle="Report Blacklist Driver — daftar supir yang diblacklist pada plant ini."
+          title={t('common.driver_blacklist_report')}
+          subtitle={t('report.drivers_blacklisted_at_this_plant')}
         />
 
         <form
@@ -242,14 +243,14 @@ export default function DriverBlacklistReport() {
           className="space-y-6 rounded-2xl border border-stone-200 bg-white p-6"
         >
           <div className="grid gap-4 md:grid-cols-2">
-            <Field label="Company">
+            <Field label={t('common.company')}>
               <div className="flex items-center gap-2">
                 <Input
                   value={form.companyCode}
                   placeholder={
                     defaultPlant
                       ? `${defaultPlant.companyCode} — ${defaultPlant.companyName}`
-                      : 'Kode company (default plant)'
+                      : t('report.company_code_default_plant')
                   }
                   onChange={(e) => {
                     const code = e.target.value
@@ -274,14 +275,14 @@ export default function DriverBlacklistReport() {
               ) : null}
             </Field>
 
-            <Field label="Location">
+            <Field label={t('report.location')}>
               <div className="flex items-center gap-2">
                 <Input
                   value={form.locationCode}
                   placeholder={
                     defaultPlant
                       ? `${defaultPlant.locationCode} — ${defaultPlant.locationName}`
-                      : 'Kode lokasi (default plant)'
+                      : t('report.location_code_default_plant')
                   }
                   onChange={(e) => {
                     const code = e.target.value
@@ -308,7 +309,7 @@ export default function DriverBlacklistReport() {
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
-            <Field label="From Date">
+            <Field label={t('report.from_date')}>
               <Input
                 type="date"
                 value={form.from}
@@ -321,7 +322,7 @@ export default function DriverBlacklistReport() {
               />
             </Field>
 
-            <Field label="To Date">
+            <Field label={t('report.to_date')}>
               <Input
                 type="date"
                 value={form.to}
@@ -339,9 +340,9 @@ export default function DriverBlacklistReport() {
 
           <div className="flex justify-end gap-2 border-t border-stone-200 pt-4">
             <Button type="button" variant="secondary" onClick={() => setForm(INITIAL)}>
-              Reset
+              {t('common.reset')}
             </Button>
-            <Button type="submit">Process</Button>
+            <Button type="submit">{t('report.process')}</Button>
           </div>
         </form>
 
@@ -368,11 +369,13 @@ export default function DriverBlacklistReport() {
             icon={<ArrowLeft />}
             onClick={() => setSubmitted(null)}
           >
-            Ubah Filter
+            {t('report.change_filter')}
           </Button>
           {data ? (
             <p className="text-xs text-stone-600">
-              <strong className="text-stone-900">{data.rowCount} records</strong>
+              <strong className="text-stone-900">
+                {t('report.records', { rowCount: data.rowCount })}
+              </strong>
             </p>
           ) : null}
         </div>
@@ -387,7 +390,7 @@ export default function DriverBlacklistReport() {
               data && downloadCsv(`driver-blacklist-${today()}.csv`, buildCsv(data.groups))
             }
           >
-            Export CSV
+            {t('report.export_csv')}
           </Button>
           <Button
             variant="secondary"
@@ -398,12 +401,12 @@ export default function DriverBlacklistReport() {
               data &&
               downloadReportHtml(
                 `driver-blacklist-${today()}.html`,
-                'DRIVER BLACKLIST REPORT',
+                t('report.driver_blacklist_report'),
                 reportRef.current,
               )
             }
           >
-            Export HTML
+            {t('report.export_html')}
           </Button>
           <Button
             variant="secondary"
@@ -412,7 +415,7 @@ export default function DriverBlacklistReport() {
             disabled={!data}
             onClick={() => window.print()}
           >
-            Print
+            {t('common.print')}
           </Button>
         </div>
       </div>
@@ -442,7 +445,7 @@ export default function DriverBlacklistReport() {
               >
                 <div className="space-y-1">
                   <h2 className="text-lg font-bold tracking-wide text-stone-900">
-                    REPORT OF BLACKLIST DRIVER
+                    {t('report.report_of_blacklist_driver')}
                   </h2>
 
                   <div className="text-sm font-medium text-stone-800">
@@ -451,18 +454,21 @@ export default function DriverBlacklistReport() {
 
                   <div className="max-w-md space-y-0.5 pt-2 text-xs text-stone-700">
                     <div className="grid grid-cols-[140px_1fr] border-b border-stone-200 pb-0.5">
-                      <span>Report Date</span>
+                      <span>{t('common.report_date')}</span>
                       <strong className="text-stone-900">
                         : {formatReportDate(data.plant.generatedAt)}
                       </strong>
                     </div>
                     <div className="grid grid-cols-[140px_1fr]">
-                      <span>Blacklist Date Between</span>
+                      <span>{t('report.blacklist_date_between')}</span>
                       <strong className="text-stone-900">
                         :{' '}
                         {data.useDateFilter && data.from && data.to
-                          ? `${formatReportDate(data.from)} And ${formatReportDate(data.to)}`
-                          : 'All Dates'}
+                          ? t('report.and', {
+                              from: formatReportDate(data.from),
+                              to: formatReportDate(data.to),
+                            })
+                          : t('report.all_dates')}
                       </strong>
                     </div>
                   </div>
@@ -473,28 +479,28 @@ export default function DriverBlacklistReport() {
                     <thead className="bg-stone-100 text-stone-700">
                       <tr>
                         <th className="border border-stone-300 px-2.5 py-1.5 text-center font-semibold">
-                          No.
+                          {t('report.no')}
                         </th>
                         <th className="border border-stone-300 px-2.5 py-1.5 text-left font-semibold">
-                          Nomor SIM
+                          {t('common.driver_licence_no')}
                         </th>
                         <th className="border border-stone-300 px-2.5 py-1.5 text-left font-semibold">
-                          Nama Supir
+                          {t('common.driver_name')}
                         </th>
                         <th className="border border-stone-300 px-2.5 py-1.5 text-left font-semibold">
-                          Alamat
+                          {t('report.address')}
                         </th>
                         <th className="border border-stone-300 px-2.5 py-1.5 text-left font-semibold">
-                          Tempat Lahir
+                          {t('report.place_of_birth')}
                         </th>
                         <th className="border border-stone-300 px-2.5 py-1.5 text-left font-semibold">
-                          Tanggal Lahir
+                          {t('report.date_of_birth')}
                         </th>
                         <th className="border border-stone-300 px-2.5 py-1.5 text-left font-semibold">
-                          Alasan Diblacklist
+                          {t('report.blacklist_reason')}
                         </th>
                         <th className="border border-stone-300 px-2.5 py-1.5 text-left font-semibold">
-                          Nomor Truck
+                          {t('common.truck_number')}
                         </th>
                       </tr>
                     </thead>
@@ -505,7 +511,7 @@ export default function DriverBlacklistReport() {
                             colSpan={8}
                             className="border border-stone-300 px-2.5 py-6 text-center text-stone-500"
                           >
-                            No data in this period.
+                            {t('report.no_data_in_this_period')}
                           </td>
                         </tr>
                       ) : (
@@ -544,18 +550,18 @@ export default function DriverBlacklistReport() {
 
                 <div className="grid grid-cols-3 gap-8 pt-6 text-center text-xs text-stone-700">
                   <div>
-                    <div className="font-semibold">Dibuat Oleh</div>
+                    <div className="font-semibold">{t('report.prepared_by')}</div>
                     <div className="mx-auto mt-14 w-40 border-b border-stone-400" />
                     <div className="mt-1 font-semibold text-stone-900">
                       {data.plant.generatedBy}
                     </div>
                   </div>
                   <div>
-                    <div className="font-semibold">Dicek Oleh</div>
+                    <div className="font-semibold">{t('report.checked_by')}</div>
                     <div className="mx-auto mt-14 w-40 border-b border-stone-400" />
                   </div>
                   <div>
-                    <div className="font-semibold">Disetujui Oleh</div>
+                    <div className="font-semibold">{t('report.approved_by')}</div>
                     <div className="mx-auto mt-14 w-40 border-b border-stone-400" />
                   </div>
                 </div>

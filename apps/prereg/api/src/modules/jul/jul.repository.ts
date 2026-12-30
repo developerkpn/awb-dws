@@ -1,5 +1,6 @@
+import { t } from '@awb/i18n'
 import { randomUUID } from 'node:crypto'
-import { CustomError } from '@awb/server-core'
+import { CustomError, savedText } from '@awb/server-core'
 import type { JulDocument } from '@awb/contracts'
 import { prisma } from '../../config/prisma'
 import type { Prisma } from '../../generated/prisma/client'
@@ -120,7 +121,7 @@ async function assertCapacity(tx: Tx, lines: PreparedLine[], excluding?: string)
     const current = await capacity(tx, selected[0]!.documentSnapshot, excluding)
 
     if (selected.reduce((sum, line) => sum + quantity(line.quantity), 0n) > current.available)
-      throw new CustomError('Quantity exceeds the available balance for ' + ref, 409)
+      throw new CustomError(t('jul.over_balance', { document: ref }), 409)
   }
 }
 
@@ -387,7 +388,8 @@ export default {
             },
           })
 
-          if (!changed.count) throw new CustomError('Draft changed; reload before saving', 409)
+          if (!changed.count)
+            throw new CustomError(t('jul.draft_changed_reload_before_saving'), 409)
         }
 
         const old = id
@@ -466,7 +468,8 @@ export default {
           },
         })
 
-        if (!updated.count) throw new CustomError('Draft changed; reload before submitting', 409)
+        if (!updated.count)
+          throw new CustomError(t('jul.draft_changed_reload_before_submitting'), 409)
 
         await lock(
           tx,
@@ -513,7 +516,8 @@ export default {
         },
       })
 
-      if (!changed.count) throw new CustomError('Request changed; reload before cancelling', 409)
+      if (!changed.count)
+        throw new CustomError(t('jul.request_changed_reload_before_cancelling'), 409)
 
       await tx.julLine.updateMany({
         where: {
@@ -559,8 +563,7 @@ export default {
           },
         })
 
-        if (busy)
-          throw new CustomError('Resolve this SAP operator’s pending loading-note job first', 409)
+        if (busy) throw new CustomError(t('jul.resolve_this_sap_operators_pending'), 409)
 
         const changed = await tx.julRegistration.updateMany({
           where: {
@@ -573,7 +576,8 @@ export default {
           },
         })
 
-        if (!changed.count) throw new CustomError('Request changed; reload before approving', 409)
+        if (!changed.count)
+          throw new CustomError(t('jul.request_changed_reload_before_approving'), 409)
 
         await lock(
           tx,
@@ -587,7 +591,7 @@ export default {
 
         for (const line of lines)
           if (!all.some((row) => row.id === line.id && reviewable.includes(row.status)))
-            throw new CustomError('Only submitted or retryable lines can be approved', 409)
+            throw new CustomError(t('jul.only_submitted_or_retryable_lines'), 409)
 
         const pending = all
           .filter((line) => {
@@ -700,7 +704,7 @@ export default {
       },
       data: {
         status: 'STAGE_FAILED',
-        error: 'Staging was interrupted; reauthorize to resume safely',
+        error: savedText('jul.staging_was_interrupted'),
       },
     })
   },
@@ -740,7 +744,7 @@ export default {
         },
         data: {
           status: 'UNKNOWN',
-          error: 'SAP trigger outcome is uncertain; reconciliation continues',
+          error: savedText('jul.sap_outcome_is_uncertain'),
         },
       })
 
@@ -823,7 +827,7 @@ export default {
           nextPollAt: new Date(Date.now() + 30000),
           error:
             status === 'RETRY'
-              ? 'SAP returned a temporary error; push the affected allocations again'
+              ? savedText('jul.sap_temporary_error')
               : ['COMPLETED', 'FAILED'].includes(status)
                 ? null
                 : job.error,
@@ -870,7 +874,7 @@ export default {
       },
       data: {
         status: 'STAGE_FAILED',
-        error: 'Staging was interrupted; reauthorize to resume safely',
+        error: savedText('jul.staging_was_interrupted'),
       },
     })
   },
@@ -939,7 +943,7 @@ export default {
       const balance = await capacity(tx, document)
 
       if (quantity(amount) > balance.available + balance.held)
-        throw new CustomError('Hold exceeds the available balance', 409)
+        throw new CustomError(t('jul.hold_exceeds_the_available_balance'), 409)
 
       await tx.julHold.upsert({
         where: {

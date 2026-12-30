@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { z } from 'zod'
 import {
   DEFAULT_PAGE_SIZE,
@@ -39,7 +40,7 @@ function validDateRange(value: { dateFrom?: string; dateTo?: string }) {
 }
 
 const dateRangeError = {
-  message: 'Start date must be on or before end date',
+  error: () => t('registration_report.start_date_must_be'),
   path: ['dateTo'],
 }
 

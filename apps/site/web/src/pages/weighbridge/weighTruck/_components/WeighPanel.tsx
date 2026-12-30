@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import type { ReactNode } from 'react'
 import { Controller, useWatch } from 'react-hook-form'
 import type { WeighingForm } from '@awb/contracts'
@@ -76,28 +77,28 @@ export function WeighPanel({
   const party = data.otherParty
   const errors = form.formState.errors
   const isFirst = data.step === 'FIRST'
-  const label = isFirst ? '1st weight' : '2nd weight'
+  const label = isFirst ? t('weighbridge.1st_weight') : t('weighbridge.2nd_weight')
 
   return (
     <section className={`overflow-hidden ${DETAIL_CARD}`}>
       <div className="grid grid-cols-[auto_auto_minmax(0,1fr)] divide-x divide-stone-100 border-b border-stone-200">
-        <Fact label="Weighbridge">
+        <Fact label={t('common.weighbridge')}>
           {data.weighbridge ? (
             <span className="text-emerald-700">{data.weighbridge}</span>
           ) : (
-            <span className="text-red-700">Not set up</span>
+            <span className="text-red-700">{t('weighbridge.not_set_up')}</span>
           )}
         </Fact>
-        <Fact label="Report date">
+        <Fact label={t('weighbridge.report_date')}>
           {new Date(`${data.reportDate}T00:00:00`).toLocaleDateString('en-GB')}
         </Fact>
-        <Fact label="Ref No.">
+        <Fact label={t('weighbridge.ref_no')}>
           {weighing ? (
             <span className="font-mono" title={formatTimestamp(weighing.firstWeighedAt)}>
               {weighing.number}
             </span>
           ) : (
-            <span className="font-normal text-stone-400">New on save</span>
+            <span className="font-normal text-stone-400">{t('weighbridge.new_on_save')}</span>
           )}
         </Fact>
       </div>
@@ -109,8 +110,9 @@ export function WeighPanel({
             className="flex items-start gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800"
           >
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-            This PC ({data.pcIp || 'unknown address'}) is not set up for a weighbridge. Ask an admin
-            to set it as the PC IP of its weighbridge controllers.
+            {t('weighbridge.pc_not_set_up', {
+              pcIp: data.pcIp || t('weighbridge.unknown_address'),
+            })}
           </p>
         )}
 
@@ -130,7 +132,7 @@ export function WeighPanel({
               className="flex items-center gap-1 rounded-md border border-stone-300 bg-white px-2 py-1 text-xs font-medium text-stone-700 hover:bg-stone-50 disabled:cursor-not-allowed disabled:border-stone-200 disabled:text-stone-400"
             >
               <Scale className="size-3.5" />
-              {indicator.isPending ? 'Reading…' : 'Read indicator'}
+              {indicator.isPending ? t('weighbridge.reading') : t('weighbridge.read_indicator')}
             </button>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
@@ -140,7 +142,7 @@ export function WeighPanel({
               render={({ field: { value, onChange, ...field } }) => (
                 <QuantityInput
                   {...field}
-                  aria-label={`${label} in kg`}
+                  aria-label={t('weighbridge.in_kg', { label })}
                   autoFocus
                   value={value ?? ''}
                   onValueChange={onChange}
@@ -153,12 +155,12 @@ export function WeighPanel({
             <span className="text-lg font-semibold text-stone-500">kg</span>
           </div>
           <p className="mt-1 text-right text-xs text-stone-500">
-            Read the indicator, or type the weight it shows
+            {t('weighbridge.read_the_indicator_or_type')}
           </p>
         </div>
         {indicator.isError && (
           <p role="alert" className="text-sm text-red-700">
-            {getErrorMessage(indicator.error, 'Unable to read the indicator.')}
+            {getErrorMessage(indicator.error, t('weighbridge.unable_to_read_the_indicator'))}
           </p>
         )}
         {errors.weightKg && (
@@ -167,17 +169,20 @@ export function WeighPanel({
           </p>
         )}
         {data.isUnmannedLane && (
-          <Field label="Reason for manual weight" error={errors.manualReason?.message}>
+          <Field
+            label={t('weighbridge.reason_for_manual_weight')}
+            error={errors.manualReason?.message}
+          >
             <Input
               {...form.register('manualReason')}
-              placeholder="This weighbridge weighs unmanned; why is the weight typed here?"
+              placeholder={t('weighbridge.this_weighbridge_weighs_unmanned_why')}
             />
           </Field>
         )}
 
         <dl className="space-y-2 text-sm">
           <div className="flex justify-between gap-3">
-            <dt className="text-stone-500">1st weight</dt>
+            <dt className="text-stone-500">{t('weighbridge.1st_weight')}</dt>
             <dd className="text-right">
               <span className="font-semibold text-stone-900 tabular-nums">
                 {isFirst ? formatKg(typed || 0) : formatKg(weighing?.firstWeightKg)} kg
@@ -185,40 +190,44 @@ export function WeighPanel({
               <span className="block text-xs text-stone-500">
                 {weighing
                   ? `${formatTimestamp(weighing.firstWeighedAt)} · ${weighing.firstWeighbridge}`
-                  : 'On save'}
+                  : t('weighbridge.on_save')}
               </span>
             </dd>
           </div>
           <div className="flex justify-between gap-3">
-            <dt className="text-stone-500">2nd weight</dt>
+            <dt className="text-stone-500">{t('weighbridge.2nd_weight')}</dt>
             <dd className="text-right">
               <span className="font-semibold text-stone-900 tabular-nums">
                 {isFirst ? '—' : `${formatKg(typed || 0)} kg`}
               </span>
               <span className="block text-xs text-stone-500">
-                {isFirst ? 'At weigh-out' : 'On save'}
+                {isFirst ? t('weighbridge.at_weigh_out') : t('weighbridge.on_save')}
               </span>
             </dd>
           </div>
           <div className="flex justify-between gap-3 border-t border-stone-100 pt-2">
-            <dt className="text-stone-500">Net</dt>
+            <dt className="text-stone-500">{t('common.net')}</dt>
             <dd className="tabular-nums">{formatKg(totals.net)} kg</dd>
           </div>
           <div className="flex justify-between gap-3">
-            <dt className="text-stone-500">Deduction</dt>
+            <dt className="text-stone-500">{t('common.deduction')}</dt>
             <dd className="tabular-nums">− {formatKg(totals.deduction)} kg</dd>
           </div>
         </dl>
 
         <div className="rounded-xl bg-stone-100 px-4 py-3">
           <div className="flex items-end justify-between gap-3">
-            <span className="text-sm font-bold tracking-wide text-stone-900">NET</span>
+            <span className="text-sm font-bold tracking-wide text-stone-900">
+              {t('weighbridge.net')}
+            </span>
             <span className="text-3xl font-bold text-stone-900 tabular-nums">
               {formatKg(totals.total)} <span className="text-base font-medium">kg</span>
             </span>
           </div>
           <div className="mt-1 flex justify-between gap-3 text-xs text-stone-500">
-            <span title="NET less the other-party net">+/- against other party</span>
+            <span title={t('weighbridge.net_less_the_other_party')}>
+              {t('weighbridge.against_other_party')}
+            </span>
             <span className="tabular-nums">
               {party?.netKg && totals.total ? formatKg(totals.total - Number(party.netKg)) : '0'} kg
             </span>
@@ -231,9 +240,10 @@ export function WeighPanel({
             className="flex items-start gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800"
           >
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-            NET is more than the {formatKg(totals.over)} kg allowed on{' '}
-            {data.dos.length > 1 ? 'its DOs' : 'the DO'}; it cannot be saved. The truck unloads the
-            extra and weighs out again.
+            {t('weighbridge.net_over_do', {
+              kg: formatKg(totals.over),
+              dos: data.dos.length > 1 ? t('weighbridge.its_dos') : t('weighbridge.the_do'),
+            })}
           </p>
         )}
 
@@ -247,10 +257,10 @@ export function WeighPanel({
             icon={<Save className="size-5" />}
             onClick={onSave}
           >
-            Save {label}
+            {t('weighbridge.save_with_label', { label })}
           </Button>
           <Button type="button" variant="ghost" fullWidth onClick={onBack}>
-            Back
+            {t('common.back')}
           </Button>
         </div>
       </div>

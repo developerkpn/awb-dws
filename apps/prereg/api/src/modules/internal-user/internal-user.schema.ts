@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { z } from 'zod'
 import {
   accountFilterSet,
@@ -27,7 +28,9 @@ export const accountSchema = z
       .trim()
       .min(3)
       .max(100)
-      .regex(/^[a-zA-Z0-9_.@-]+$/, 'Use letters, numbers, dots, underscores, @ or hyphens'),
+      .regex(/^[a-zA-Z0-9_.@-]+$/, {
+        error: () => t('common.use_letters_numbers_dots_underscores'),
+      }),
     email: z
       .union([z.email().max(254), z.literal(''), z.null()])
       .optional()
@@ -46,14 +49,14 @@ export const accountSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['role'],
-        message: 'Role does not match account type',
+        message: t('internal_user.role_does_not_match_account'),
       })
 
     if (new Set(value.plantIds).size !== value.plantIds.length)
       ctx.addIssue({
         code: 'custom',
         path: ['plantIds'],
-        message: 'Duplicate selection',
+        message: t('internal_user.duplicate_selection'),
       })
   })
 export const updateStatusSchema = z.object({
@@ -71,7 +74,7 @@ export const listUsersSchema = z.object({
       } catch {
         ctx.addIssue({
           code: 'custom',
-          message: 'Filters must contain valid JSON',
+          message: t('internal_user.filters_must_contain_valid_json'),
         })
 
         return z.NEVER

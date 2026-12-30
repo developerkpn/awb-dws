@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useState } from 'react'
 import type { WeighingForm } from '@awb/contracts'
 import { DetailCard } from '@/components/DetailPage'
@@ -5,8 +6,8 @@ import { Videocam, VideocamOff } from '@/ui/icons'
 import type { CctvTileProps } from '@/types/weighbridge'
 
 const SIDE_LABEL: Record<string, string> = {
-  side_a: 'Side A',
-  side_b: 'Side B',
+  side_a: t('weighbridge.side_a'),
+  side_b: t('weighbridge.side_b'),
 }
 
 function CctvTile({ weighbridge, camera, isTruckSide }: CctvTileProps) {
@@ -24,7 +25,10 @@ function CctvTile({ weighbridge, camera, isTruckSide }: CctvTileProps) {
         {live ? (
           <img
             src={camera.streamUrl ?? undefined}
-            alt={`${weighbridge} ${side} live`}
+            alt={t('weighbridge.live_image_of', {
+              weighbridge,
+              side,
+            })}
             className="size-full object-contain"
             onError={() => setFailedUrl(camera.streamUrl)}
           />
@@ -32,12 +36,17 @@ function CctvTile({ weighbridge, camera, isTruckSide }: CctvTileProps) {
           <div className="flex size-full flex-col items-center justify-center gap-2 px-4 text-center text-white/60">
             <VideocamOff className="size-8" />
             <p className="text-sm font-medium text-white/80">
-              {camera.streamUrl ? 'Stream not reachable' : 'No camera connected yet'}
+              {camera.streamUrl
+                ? t('weighbridge.stream_not_reachable')
+                : t('weighbridge.no_camera_connected_yet')}
             </p>
             <p className="text-xs">
               {camera.streamUrl
-                ? 'Check the camera and its stream server.'
-                : `Set the stream URL on the ${weighbridge} ${side} controller.`}
+                ? t('weighbridge.check_the_camera')
+                : t('weighbridge.set_the_stream_url', {
+                    weighbridge,
+                    side,
+                  })}
             </p>
           </div>
         )}
@@ -47,11 +56,13 @@ function CctvTile({ weighbridge, camera, isTruckSide }: CctvTileProps) {
       </div>
       <figcaption className="mt-1.5 text-xs text-stone-500">
         {isTruckSide ? (
-          <span className="font-medium text-brand-700">This truck enters here</span>
+          <span className="font-medium text-brand-700">
+            {t('weighbridge.this_truck_enters_here')}
+          </span>
         ) : camera.side === 'side_a' ? (
-          'Entry to weigh in'
+          t('weighbridge.entry_to_weigh_in')
         ) : (
-          'Entry to weigh out'
+          t('weighbridge.entry_to_weigh_out')
         )}
       </figcaption>
     </figure>
@@ -66,12 +77,14 @@ export function CctvCard({ data }: { data: WeighingForm }) {
     <DetailCard
       title="CCTV"
       description={
-        data.weighbridge ? `${data.weighbridge}, both sides of the scale` : 'No weighbridge'
+        data.weighbridge
+          ? t('weighbridge.both_sides_of_the_scale', { weighbridge: data.weighbridge })
+          : t('weighbridge.no_weighbridge')
       }
       icon={<Videocam className="size-4 text-stone-400" />}
       action={
         <span className="rounded-full bg-stone-100 px-2.5 py-1 text-xs text-stone-600">
-          Automatic checks not running yet
+          {t('weighbridge.automatic_checks_not_running_yet')}
         </span>
       }
     >
@@ -89,8 +102,8 @@ export function CctvCard({ data }: { data: WeighingForm }) {
       ) : (
         <p className="text-sm text-stone-500">
           {data.weighbridge
-            ? `No barrier controllers are set up for ${data.weighbridge}, so there are no cameras to show.`
-            : 'This PC is not set up for a weighbridge, so there are no cameras to show.'}
+            ? t('weighbridge.no_barrier_controllers_are_set', { weighbridge: data.weighbridge })
+            : t('weighbridge.this_pc_is_not_set')}
         </p>
       )}
     </DetailCard>

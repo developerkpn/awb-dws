@@ -1,3 +1,5 @@
+import { t } from '@awb/i18n'
+import { statusText } from '../../lib/status-text'
 import {
   isPreregTruckCode,
   registrationPhaseOf,
@@ -102,7 +104,7 @@ function decodePhoto(dataUrl: string): DecodedPhoto {
 
   if (content[0] !== 0xff || content[1] !== 0xd8 || content[2] !== 0xff)
     throw new ValidationError({
-      driverPhoto: ['The driver photo is not a readable JPEG; take it again'],
+      driverPhoto: [t('registration.the_driver_photo_is_not')],
     })
 
   return {
@@ -151,55 +153,73 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
       ? {
           licenseNumber: masters.driver.licenseNumber,
           driverName: masters.driver.name,
-          remarks: 'Supir berstatus blacklist di data master WB.NET.',
+          remarks: t('registration.the_driver_is_blacklisted'),
         }
       : null)
 
   if (blacklistMatch) {
-    const baseMsg = `Driver dengan SIM ${blacklistMatch.licenseNumber} (${blacklistMatch.driverName}) berada dalam daftar blacklist.`
+    const baseMsg = t('registration.the_driver_with_licence', {
+      licenseNumber: blacklistMatch.licenseNumber,
+      driverName: blacklistMatch.driverName,
+    })
 
     const message = blacklistMatch.remarks
-      ? `${baseMsg} Alasan: ${blacklistMatch.remarks}`
+      ? t('registration.reason', {
+          baseMsg,
+          remarks: blacklistMatch.remarks,
+        })
       : baseMsg
 
     fail('licenseNumber', message)
   }
 
-  if (!masters.vehicle) fail('plateNumber', 'Truck plate is not in the SAP truck master')
+  if (!masters.vehicle) fail('plateNumber', t('registration.truck_plate_is_not'))
 
   if (env.REGISTRATION_QUEUE_TICKET === 'required' && !data.queueTicketNumber)
-    fail('queueTicketNumber', 'Enter the queue ticket number')
+    fail('queueTicketNumber', t('registration.enter_the_queue_ticket_number'))
 
   if (staffCard)
     fail(
       'cardNumber',
-      `Card ${data.cardNumber} is a ${staffCard.isSecurityCard ? 'security' : 'bypass'} card; give the truck another card`,
+      staffCard.isSecurityCard
+        ? t('registration.card_is_security', { cardNumber: data.cardNumber })
+        : t('registration.card_is_bypass', { cardNumber: data.cardNumber }),
     )
 
   if (cardHolder)
     fail(
       'cardNumber',
-      `Card ${data.cardNumber} is still with ${cardHolder.number} (${cardHolder.plateNumber}); finish or cancel that registration first`,
+      t('registration.card_is_still_with_finish', {
+        cardNumber: data.cardNumber,
+        number: cardHolder.number,
+        plateNumber: cardHolder.plateNumber,
+      }),
     )
 
   if (codeHolder)
     fail(
       'sourceCode',
-      `Code ${data.sourceCode} is already on ${codeHolder.number} (${codeHolder.plateNumber})`,
+      t('registration.code_is_already_on', {
+        sourceCode: data.sourceCode,
+        number: codeHolder.number,
+        plateNumber: codeHolder.plateNumber,
+      }),
     )
 
   if (preregStatus === 'CANCELLED')
-    fail('sourceCode', `Truck ${data.sourceCode} was cancelled in pre-registration`)
+    fail(
+      'sourceCode',
+      t('registration.truck_was_cancelled_in_pre', { sourceCode: data.sourceCode }),
+    )
 
   if (data.licenseNumber && !masters.driver)
-    fail('licenseNumber', 'Driver licence is not in the SAP driver master')
+    fail('licenseNumber', t('registration.driver_licence_is_not'))
 
   // A staging ticket may carry the sending plant's own transporter code (K-154).
   if (data.transporterCode && !masters.transporter && data.source !== 'UPSTREAM')
-    fail('transporterCode', 'Transporter is not in the SAP transporter master')
+    fail('transporterCode', t('registration.transporter_is_not'))
 
-  if (data.tankerNumber && !masters.tanker)
-    fail('tankerNumber', 'Tanker is not in the SAP tanker master')
+  if (data.tankerNumber && !masters.tanker) fail('tankerNumber', t('registration.tanker_is_not'))
 
   const contracts = new Map(masters.contracts.map((row) => [row.doNumber, row]))
   const { names } = masters
@@ -211,14 +231,20 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
 
   for (const code of estateValues.keys()) {
     if (qualityList && !qualityItems.some((item) => item.code === code))
-      fail('qualities', `QC ${code} is not on the QC list of DO ${qualityList.doNumber}`)
+      fail(
+        'qualities',
+        t('common.qc_is_not', {
+          code,
+          doNumber: qualityList.doNumber,
+        }),
+      )
   }
 
   const dos = data.dos.map((line, index): ResolvedDoLine => {
     const contract = contracts.get(line.doNumber)
 
     if (!contract) {
-      fail('dos', `DO ${line.doNumber} is not in the SAP DO register`)
+      fail('dos', t('registration.do_is_not', { doNumber: line.doNumber }))
 
       return {
         ...line,
@@ -232,7 +258,7 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
       }
     }
 
-    if (contract.isClosed) fail('dos', `DO ${line.doNumber} is closed`)
+    if (contract.isClosed) fail('dos', t('registration.do_is_closed', { doNumber: line.doNumber }))
 
     const estateName = contract.estateCode ? names.estate.get(contract.estateCode) : undefined
 
@@ -270,23 +296,29 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
 
     // The contract decides the transaction type, so check the loading-note rule again.
     if (!resolved.loadingNoteNumber) {
-      if (code === 'JUL') fail('dos', 'Enter the loading note for a sale (JUL)')
+      if (code === 'JUL') fail('dos', t('common.enter_the_loading_note'))
       else if (names.transactionRule.get(code)?.requiresLoadingNote)
-        fail('dos', `Transaction type ${code} needs a loading note on DO ${line.doNumber}`)
+        fail(
+          'dos',
+          t('registration.transaction_type_needs_a_loading', {
+            code,
+            doNumber: line.doNumber,
+          }),
+        )
     }
 
     return resolved
   })
 
   if (new Set(dos.map((line) => line.transactionCode)).size > 1)
-    fail('dos', 'All PO/DO entries on one truck must have the same transaction type')
+    fail('dos', t('common.all_po_do_entries'))
 
   const tankerType = dos.find(
     (line) => names.transactionRule.get(line.transactionCode)?.requiresTanker,
   )?.transactionCode
 
   if (tankerType && !data.tankerNumber)
-    fail('tankerNumber', `Transaction type ${tankerType} needs the tanker number`)
+    fail('tankerNumber', t('registration.transaction_type_needs_the_tanker', { tankerType }))
 
   if (Object.keys(errors).length) throw new ValidationError(errors)
 
@@ -338,14 +370,14 @@ async function placeInFlow(dos: RegistrationCreateData['dos']): Promise<FlowPlac
 
   if (!flowCode)
     throw new ValidationError({
-      dos: [`No plant flow is set up for transaction type ${transactionCode}`],
+      dos: [t('registration.no_plant_flow_is_set', { transactionCode })],
     })
 
   const stages = await repository.flowStages(flowCode)
   const registIn = stages.findIndex((stage) => stage.stageCode === 'regist_in')
   const start = stages[registIn + 1] ?? stages[0]
 
-  if (!start) throw new Error(`Flow ${flowCode} has no stages`)
+  if (!start) throw new Error(t('registration.flow_has_no_stages', { flowCode }))
 
   return {
     flowCode,
@@ -430,7 +462,7 @@ async function withSapLoadingNotes(
   const numbers = sales.map((line) => line.loadingNoteNumber)
   const twice = numbers.find((number, index) => numbers.indexOf(number) !== index)
 
-  if (twice) fail('dos', `Loading note ${twice} is on two DOs of this truck`)
+  if (twice) fail('dos', t('registration.loading_note_is_on_two', { twice }))
 
   const documents = new Map<string, string>()
 
@@ -439,7 +471,7 @@ async function withSapLoadingNotes(
     const document = contract && salesDocumentOf(contract)
 
     if (document) documents.set(line.doNumber, document)
-    else fail('dos', `DO ${line.doNumber} has no SAP sales order to check its loading note`)
+    else fail('dos', t('registration.do_has_no_sap_sales', { doNumber: line.doNumber }))
   }
 
   const [holders, orders] = await Promise.all([
@@ -459,7 +491,14 @@ async function withSapLoadingNotes(
     const heldBy = holders.get(number)
 
     if (heldBy)
-      fail('dos', `Loading note ${number} is already on ${heldBy.number} (${heldBy.plateNumber})`)
+      fail(
+        'dos',
+        t('registration.loading_note_is_already_on', {
+          number,
+          number2: heldBy.number,
+          plateNumber: heldBy.plateNumber,
+        }),
+      )
 
     // Without SAP the plan is unknown; the DO remainder limits the weigh-out instead.
     const order = byDocument.get(documents.get(line.doNumber) ?? '')
@@ -472,11 +511,14 @@ async function withSapLoadingNotes(
     if (!note)
       fail(
         'dos',
-        `Loading note ${number} is not an open loading note of DO ${line.doNumber} in SAP`,
+        t('registration.loading_note_is_not', {
+          number,
+          doNumber: line.doNumber,
+        }),
       )
     else if (sapKg(note.LLfimg) > 0)
-      fail('dos', `Loading note ${number} was already weighed in SAP`)
-    else if (plannedKg <= 0) fail('dos', `Loading note ${number} has no planned quantity in SAP`)
+      fail('dos', t('registration.loading_note_was_already_weighed', { number }))
+    else if (plannedKg <= 0) fail('dos', t('registration.loading_note_has_no_planned', { number }))
 
     // The operator may change SAP's tolerance at registration; left empty, SAP's applies.
     return {
@@ -492,13 +534,16 @@ const PREREG_NUMBER = /^(JUL|BEL)-/
 
 function readyTruck(truck: PreregTruck) {
   if (truck.status === 'CANCELLED')
-    throw new CustomError(`Truck ${truck.truckCode} was cancelled in pre-registration`, 422)
+    throw new CustomError(
+      t('registration.truck_was_cancelled_in_pre_registration', { truckCode: truck.truckCode }),
+      422,
+    )
 
   if (truck.status === 'PENDING')
     throw new CustomError(
       truck.kind === 'JUL'
-        ? `Truck ${truck.truckCode} has no confirmed loading note yet`
-        : `Truck ${truck.truckCode} is not approved by Logistics yet`,
+        ? t('registration.truck_has_no_confirmed_loading', { truckCode: truck.truckCode })
+        : t('registration.truck_is_not_approved', { truckCode: truck.truckCode }),
       422,
     )
 
@@ -514,8 +559,8 @@ async function preregNumberLookup(number: string): Promise<RegistrationLookup> {
 
   if (!open.length)
     throw ready.length
-      ? new CustomError(`Every ready truck of ${number} is already registered`, 409)
-      : new NotFoundError(`No ready truck of ${number} for this plant`)
+      ? new CustomError(t('registration.every_ready_truck', { number }), 409)
+      : new NotFoundError(t('registration.no_ready_truck', { number }))
 
   if (only && open.length === 1) return preregPrefill(only)
 
@@ -558,16 +603,23 @@ export default {
   async checkOut(id: string, operatorId: string): Promise<RegistrationCheckedOut> {
     const row = await repository.checkOutSource(id)
 
-    if (!row) throw new NotFoundError('Registration not found')
+    if (!row) throw new NotFoundError(t('common.registration_not_found'))
 
     if (row.status !== 'ACTIVE' || row.stageCode !== 'regist_out')
       throw new CustomError(
-        `${row.number} is not waiting for registration out (stage ${row.stageCode}, ${row.status.toLowerCase()})`,
+        t('registration.not_waiting_for_registration_out', {
+          number: row.number,
+          stage: row.stageCode,
+          status: statusText(row.status),
+        }),
         409,
       )
 
     if (!(await repository.checkOut(row.id, operatorId)))
-      throw new CustomError(`${row.number} was checked out by someone else; reload it`, 409)
+      throw new CustomError(
+        t('registration.was_checked_out_by_someone', { number: row.number }),
+        409,
+      )
 
     await journeyService.record({
       registrationId: row.id,
@@ -598,7 +650,7 @@ export default {
   async qualities(doNumber: string): Promise<DoQualityList> {
     const list = (await masterService.qualityLists([doNumber])).get(doNumber)
 
-    if (!list) throw new NotFoundError(`DO ${doNumber} is not in the SAP DO register`)
+    if (!list) throw new NotFoundError(t('registration.do_is_not', { doNumber }))
 
     return list
   },
@@ -607,12 +659,12 @@ export default {
     const contract = await masterService.contract(doNumber)
 
     if (!contract || contract.isClosed)
-      throw new NotFoundError(`DO ${doNumber} is not an open DO in the SAP DO register`)
+      throw new NotFoundError(t('registration.do_is_not_an_open', { doNumber }))
 
     const salesDocument = salesDocumentOf(contract)
 
     if (!salesDocument)
-      throw new CustomError(`DO ${doNumber} has no SAP sales order to list loading notes for`, 422)
+      throw new CustomError(t('registration.do_has_no_sap_sales_order', { doNumber }), 422)
 
     const [found, overDeliveryPercent] = await Promise.all([
       openLoadingNotes(salesDocument),
@@ -657,34 +709,38 @@ export default {
       : typed
 
     if (code.startsWith('PR-') && !isPreregTruckCode(code))
-      throw new CustomError(`${typed} is not a pre-registration code; check the characters`, 422)
+      throw new CustomError(t('registration.is_not_a_pre_registration', { typed }), 422)
 
     const holder = await repository.holderOfCode(code)
 
     if (holder)
       throw new CustomError(
-        `Code ${code} is already on ${holder.number} (${holder.plateNumber}); open that registration instead`,
+        t('registration.code_is_already_on_open', {
+          code,
+          number: holder.number,
+          plateNumber: holder.plateNumber,
+        }),
         409,
       )
 
     if (isPreregTruckCode(code)) {
       const [truck] = await preregService.find({ code })
 
-      if (!truck) throw new NotFoundError(`No pre-registration truck ${code} for this plant`)
+      if (!truck) throw new NotFoundError(t('registration.no_pre_registration_truck', { code }))
 
       return preregPrefill(readyTruck(truck))
     }
 
     const ticket = await upstreamService.ticket(code)
 
-    if (!ticket) throw new NotFoundError(`No upstream weighbridge ticket ${code}`)
+    if (!ticket) throw new NotFoundError(t('registration.no_upstream_weighbridge_ticket', { code }))
 
     return upstreamPrefill(ticket)
   },
   async driverPhoto(registrationId: string) {
     const photo = await repository.photo(registrationId, 'DRIVER')
 
-    if (!photo) throw new NotFoundError('This registration has no driver photo')
+    if (!photo) throw new NotFoundError(t('registration.this_registration_has_no_driver'))
 
     return photo
   },

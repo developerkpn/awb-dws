@@ -1,6 +1,8 @@
+import { t } from '@awb/i18n'
 import { useId, useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router'
-import { ThemeControl } from '@awb/ui'
+import type { Language } from '@awb/i18n'
+import { LanguageControl, ThemeControl, useConfirm } from '@awb/ui'
 import {
   ChevronDown,
   ClipboardList,
@@ -14,7 +16,7 @@ import {
   Settings,
   Truck,
 } from '@/ui/icons'
-import { useAuth } from '@/hooks/auth'
+import { useAuth, useChangeLanguage } from '@/hooks/auth'
 import { getErrorMessage } from '@/utils/errorHandler'
 import { MASTER_INFO, MASTER_ORDER } from '@/utils/master'
 import { REPORT_LIST } from '@/utils/report'
@@ -78,7 +80,7 @@ function NavMenu({ item, items }: { item: NavItem; items: NavSubItem[] }) {
         </NavLink>
         <button
           type="button"
-          aria-label={`${item.label} menu`}
+          aria-label={t('nav.menu_of', { label: item.label })}
           aria-expanded={open}
           aria-controls={id}
           onClick={() => setOpen((value) => !value)}
@@ -114,21 +116,23 @@ function NavMenu({ item, items }: { item: NavItem; items: NavSubItem[] }) {
 
 export default function SideBar({ collapsed }: { collapsed: boolean }) {
   const { user, logoutMutation } = useAuth()
+  const changeLanguage = useChangeLanguage()
+  const confirm = useConfirm()
   const navigate = useNavigate()
 
   const groups: NavGroup[] = [
     {
-      label: 'Operations',
+      label: t('nav.operations'),
       items: [
         {
           to: '/registrations',
-          label: 'Truck registrations',
+          label: t('common.truck_registrations'),
           icon: <ClipboardList className="size-4.5" />,
           show: true,
         },
         {
           to: '/masters',
-          label: 'Data master',
+          label: t('common.data_master'),
           icon: <Database className="size-4.5" />,
           show: true,
           children: MASTER_ORDER.map((kind) => {
@@ -143,7 +147,7 @@ export default function SideBar({ collapsed }: { collapsed: boolean }) {
         },
         {
           to: '/weighbridge',
-          label: 'Weighbridge',
+          label: t('common.weighbridge'),
           icon: <Scale className="size-4.5" />,
           show: true,
         },
@@ -156,17 +160,17 @@ export default function SideBar({ collapsed }: { collapsed: boolean }) {
       ],
     },
     {
-      label: 'Monitoring',
+      label: t('nav.monitoring'),
       items: [
         {
           to: '/dashboard',
-          label: 'Dashboard',
+          label: t('common.dashboard'),
           icon: <LayoutDashboard className="size-4.5" />,
           show: true,
         },
         {
           to: '/reports',
-          label: 'Reports',
+          label: t('common.reports'),
           icon: <Report className="size-4.5" />,
           show: true,
           children: REPORT_LIST.map((report) => ({
@@ -177,13 +181,27 @@ export default function SideBar({ collapsed }: { collapsed: boolean }) {
         },
         {
           to: '/admin',
-          label: 'Admin',
+          label: t('nav.admin'),
           icon: <Settings className="size-4.5" />,
           show: user?.role === 'ADMIN',
         },
       ],
     },
   ]
+
+  // The page reloads in the new language, so anything typed and not saved would be lost.
+  const chooseLanguage = async (language: Language) => {
+    if (
+      await confirm({
+        title: t('nav.change_the_language'),
+        description: t('nav.the_page_reloads'),
+        confirmLabel: t('nav.change_language'),
+      })
+    )
+      changeLanguage.mutate(language)
+  }
+
+  const actionError = logoutMutation.error ?? changeLanguage.error
 
   const logout = async () => {
     try {
@@ -197,7 +215,7 @@ export default function SideBar({ collapsed }: { collapsed: boolean }) {
   return (
     <aside
       id="app-sidebar"
-      aria-label="Sidebar"
+      aria-label={t('nav.sidebar')}
       className={`relative z-30 flex h-full shrink-0 flex-col bg-[#f4f5f7] transition-[width] duration-200 ${collapsed ? 'w-[72px]' : 'w-60'}`}
     >
       <div
@@ -238,15 +256,15 @@ export default function SideBar({ collapsed }: { collapsed: boolean }) {
       </nav>
 
       <div className="mx-3 mb-4 shrink-0 border-t border-stone-200/80 pt-4 space-y-3">
-        {logoutMutation.error && !collapsed && (
+        {actionError && !collapsed && (
           <p role="alert" className="rounded-md bg-brand-50 px-3 py-2 text-xs text-brand-700">
-            {getErrorMessage(logoutMutation.error)}
+            {getErrorMessage(actionError)}
           </p>
         )}
         <div className={`flex ${collapsed ? 'flex-col' : ''} items-center gap-2`}>
           <span
             role="img"
-            aria-label="Account profile"
+            aria-label={t('nav.account_profile')}
             title={user?.name}
             className="flex size-9 shrink-0 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-500"
           >
@@ -260,14 +278,17 @@ export default function SideBar({ collapsed }: { collapsed: boolean }) {
           )}
           <button
             type="button"
-            title="Sign out"
-            aria-label="Sign out"
+            title={t('nav.sign_out')}
+            aria-label={t('nav.sign_out')}
             disabled={logoutMutation.isPending}
             onClick={() => void logout()}
             className="flex size-8 shrink-0 items-center justify-center rounded-lg text-stone-400 transition-colors hover:bg-white hover:text-brand-700 disabled:opacity-50"
           >
             <LogOut className="size-4.5 shrink-0" />
           </button>
+        </div>
+        <div className={`flex ${collapsed ? 'flex-col' : ''} items-center gap-2`}>
+          <LanguageControl onChoose={(language) => void chooseLanguage(language)} />
           <ThemeControl />
         </div>
       </div>

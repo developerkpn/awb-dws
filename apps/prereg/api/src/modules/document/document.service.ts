@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { basename } from 'node:path'
 import { CustomError } from '@awb/server-core'
 import { detectFileType, getFilePath, removeFile, storeFile } from '../../lib/storage'
@@ -12,7 +13,7 @@ export default {
       const detected = await detectFileType(file.path)
 
       if (!detected || detected.mimeType !== file.mimetype) {
-        throw new CustomError('Only matching JPEG, PNG or PDF files are accepted', 422)
+        throw new CustomError(t('document.only_matching_jpeg_png'), 422)
       }
 
       const fileKey = await storeFile(file.path, category, detected.extension)
@@ -53,7 +54,7 @@ export default {
     const reviewer = user.role === 'LOGISTIC' && user.permissions.includes('documents:read')
 
     if (!document || (document.uploadedBy !== user.id && user.role !== 'ADMIN' && !reviewer)) {
-      throw new CustomError('Document not found', 404)
+      throw new CustomError(t('common.document_not_found_2'), 404)
     }
 
     return {

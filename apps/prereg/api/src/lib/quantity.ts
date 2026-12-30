@@ -1,10 +1,11 @@
+import { t } from '@awb/i18n'
 import { CustomError } from '@awb/server-core'
 
 const scale = 1_000_000n
 
 export function quantity(value: string): bigint {
   if (!/^-?\d{1,14}(?:\.\d{1,6})?$/.test(value.trim())) {
-    throw new CustomError('Invalid quantity; use at most six decimal places', 422)
+    throw new CustomError(t('common.invalid_quantity_use_at_most'), 422)
   }
 
   const negative = value.trim().startsWith('-')
@@ -26,7 +27,8 @@ export function legacyPaymentAmount(value: string): bigint {
 
   if (!normalized) return 0n
 
-  if (!/^-?\d{1,24}$/.test(normalized)) throw new CustomError('Invalid SAP payment amount', 502)
+  if (!/^-?\d{1,24}$/.test(normalized))
+    throw new CustomError(t('common.invalid_sap_payment_amount'), 502)
 
   return BigInt(normalized)
 }

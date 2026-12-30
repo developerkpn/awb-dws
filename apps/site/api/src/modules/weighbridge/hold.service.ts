@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import type { WeighingSaved, WeighingStep } from '@awb/contracts'
 import { CustomError } from '@awb/server-core'
 import { bridgeSides } from '../../config/controllers'
@@ -210,7 +211,7 @@ export default {
       !(await holdRepository.rejectRegistration(hold.registrationId, by))
     ) {
       await holdRepository.reopen(hold.id, hold.registrationId)
-      throw new CustomError('This truck was already cancelled.', 409)
+      throw new CustomError(t('weighbridge.this_truck_was_already_cancelled'), 409)
     }
 
     await recordDecision(hold, status, 'MOBILE', by, { notes })

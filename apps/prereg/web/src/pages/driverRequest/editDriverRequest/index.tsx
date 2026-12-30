@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useNavigate, useParams } from 'react-router'
 import { RequestFormSkeleton } from '@/components/DriverRequestSkeleton'
 import { useDriverRequest, useResubmitDriverRequest } from '@/hooks/driverRequest'
@@ -19,7 +20,7 @@ export default function EditDriverRequest() {
   if (error || !request) {
     return (
       <ErrorState
-        message={error ? getErrorMessage(error) : 'Request data not found.'}
+        message={error ? getErrorMessage(error) : t('driver_request.request_data_not_found')}
         onRetry={() => refetch()}
       />
     )
@@ -35,7 +36,9 @@ export default function EditDriverRequest() {
       })
 
       navigate(list, {
-        state: { notice: 'Revision submitted.' },
+        state: {
+          notice: t('driver_request.revision_submitted'),
+        },
       })
     } catch {
       // Error handled by form

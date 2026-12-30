@@ -1,6 +1,7 @@
+import { t } from '@awb/i18n'
 import { useEffect } from 'react'
 
-const APP_NAME = 'KPN Prereg'
+const APP_NAME = t('common.kpn_prereg')
 
 export function useDocumentTitle(title?: string) {
   useEffect(() => {

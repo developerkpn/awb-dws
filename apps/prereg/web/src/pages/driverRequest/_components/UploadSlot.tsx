@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useState, type DragEvent } from 'react'
 import { Skeleton } from '@awb/ui'
 import { CheckCircle, FileText, Upload } from '@/ui/icons'
@@ -37,13 +38,13 @@ export function UploadSlot({
     if (!picked || busy) return
 
     if (!ACCEPTED.includes(picked.type)) {
-      setError('Use a JPEG, PNG or PDF file.')
+      setError(t('driver_request.use_a_jpeg_png'))
 
       return
     }
 
     if (picked.size > MAX_BYTES) {
-      setError('The file is larger than 5 MB.')
+      setError(t('driver_request.the_file_is_larger_than'))
 
       return
     }
@@ -97,7 +98,7 @@ export function UploadSlot({
             </span>
           )}
         </span>
-        {!required && <span className="text-xs text-stone-400">Optional</span>}
+        {!required && <span className="text-xs text-stone-400">{t('common.optional')}</span>}
       </div>
       <label
         className={`group relative flex h-44 cursor-pointer flex-col rounded-xl border-2 border-dashed p-3 transition-colors focus-within:ring-2 focus-within:ring-brand-500 focus-within:ring-offset-2 ${tone} ${busy ? 'cursor-wait' : ''}`}
@@ -129,7 +130,7 @@ export function UploadSlot({
                 borderRadius: '0.75rem',
               }}
             />
-            <span className="text-sm text-stone-500">Uploading…</span>
+            <span className="text-sm text-stone-500">{t('driver_request.uploading')}</span>
           </div>
         ) : currentUrl ? (
           <div className="flex min-h-0 flex-1 flex-col gap-2">
@@ -137,7 +138,7 @@ export function UploadSlot({
               {showImage ? (
                 <img
                   src={currentUrl}
-                  alt={`${label} preview`}
+                  alt={t('driver_request.preview_of', { label })}
                   className="h-full w-full object-cover"
                   onError={() => setPreviewFailed(true)}
                 />
@@ -148,8 +149,8 @@ export function UploadSlot({
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex min-w-0 items-center gap-1 text-xs font-medium text-emerald-700">
                 <CheckCircle className="size-4 shrink-0" />
-                <span className="truncate">{file?.name ?? 'Uploaded'}</span>
-                {file && <span className="sr-only">Uploaded</span>}
+                <span className="truncate">{file?.name ?? t('driver_request.uploaded')}</span>
+                {file && <span className="sr-only">{t('driver_request.uploaded')}</span>}
               </span>
               <span className="flex shrink-0 gap-3 text-xs font-medium">
                 <button
@@ -160,9 +161,11 @@ export function UploadSlot({
                     setPreviewing(true)
                   }}
                 >
-                  View
+                  {t('driver_request.view')}
                 </button>
-                <span className="text-stone-500 group-hover:text-stone-800">Replace</span>
+                <span className="text-stone-500 group-hover:text-stone-800">
+                  {t('common.replace')}
+                </span>
               </span>
             </div>
           </div>
@@ -172,9 +175,11 @@ export function UploadSlot({
               <Upload className="size-5 text-stone-500" />
             </span>
             <span className="text-sm font-medium text-stone-700">
-              {dragging ? 'Drop to upload' : 'Click or drag a file here'}
+              {dragging
+                ? t('driver_request.drop_to_upload')
+                : t('driver_request.click_or_drag_a_file')}
             </span>
-            <span className="text-xs text-stone-500">JPEG, PNG or PDF · up to 5 MB</span>
+            <span className="text-xs text-stone-500">{t('driver_request.jpeg_png_or_pdf_up')}</span>
           </div>
         )}
       </label>

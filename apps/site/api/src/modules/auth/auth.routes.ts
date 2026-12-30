@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { success } from '@awb/server-core'
-import { operatorLoginInput } from '@awb/contracts'
+import { accountLanguageInput, operatorLoginInput } from '@awb/contracts'
 import { currentOperator, readToken, requireAuth, sessionCookie } from '../../middlewares/auth'
 import { parseZodForMobile } from '../../lib/mobile-response'
 import { requireMobileToken } from '../../middlewares/token-auth'
@@ -29,6 +29,11 @@ router.get('/me', requireAuth, (req, res) => {
       user: currentOperator(req),
     }),
   )
+})
+
+router.patch('/language', requireAuth, async (req, res) => {
+  await service.setLanguage(currentOperator(req).id, accountLanguageInput.parse(req.body))
+  res.status(204).end()
 })
 
 router.post('/logout', async (req, res) => {

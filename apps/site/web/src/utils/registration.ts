@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import type { LoadingNoteList, LoadingNoteOption, TransactionTypeRule } from '@awb/contracts'
 
 const kg = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 3 })
@@ -6,14 +7,24 @@ const kg = (value: number) => value.toLocaleString('en-US', { maximumFractionDig
 export const asSentence = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`)
 
 export function loadingNoteLabel(note: LoadingNoteOption) {
-  return `${note.number} · plan ${kg(note.plannedKg)} kg`
+  return t('common.plan_kg', {
+    number: note.number,
+    plannedKg: kg(note.plannedKg),
+  })
 }
 
 /** Why a loading note cannot be used, or null while it is open. */
 export function loadingNoteTaken(note: LoadingNoteOption) {
-  if (note.isWeighed) return `already weighed in SAP (${kg(note.deliveredKg)} kg)`
+  if (note.isWeighed)
+    return t('common.already_weighed_in_sap_kg', {
+      deliveredKg: kg(note.deliveredKg),
+    })
 
-  if (note.heldBy) return `already on ${note.heldBy.number} (${note.heldBy.plateNumber})`
+  if (note.heldBy)
+    return t('common.already_on', {
+      number: note.heldBy.number,
+      plateNumber: note.heldBy.plateNumber,
+    })
 
   return null
 }
@@ -24,11 +35,20 @@ export function loadingNoteProblem(list: LoadingNoteList | undefined, value: str
 
   const note = list.notes.find((entry) => entry.number === value)
 
-  if (!note) return `${value} is not a loading note of SO ${list.salesDocument} in SAP`
+  if (!note)
+    return t('common.is_not_a_loading_note', {
+      number: value,
+      salesDocument: list.salesDocument,
+    })
 
   const taken = loadingNoteTaken(note)
 
-  return taken ? `${value} is ${taken}` : null
+  return taken
+    ? t('registration.loading_note_is_taken', {
+        number: value,
+        taken,
+      })
+    : null
 }
 
 /** Formats a PO number with its item (e.g. 1001025259/1), or null when there is no PO. */

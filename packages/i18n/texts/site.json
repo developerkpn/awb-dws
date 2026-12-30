@@ -1,0 +1,4074 @@
+{
+  "admin.masters_roles_lane_configuration": {
+    "id": "Data master, peran, konfigurasi jalur, dan kebijakan AI/OCR (UI-16).",
+    "en": "Masters, roles, lane configuration and AI/OCR policies (UI-16)."
+  },
+  "auth.awb_dws_plant_operations": {
+    "id": "Operasional Plant AWB-DWS",
+    "en": "AWB-DWS Plant Operations"
+  },
+  "auth.register_arriving_trucks_run": {
+    "id": "Registrasikan truk yang datang, jalankan timbangan, dan kendalikan gerbang plant di satu tempat.",
+    "en": "Register arriving trucks, run the weighbridge and control the plant gates in one place."
+  },
+  "auth.self_service_password_recovery_is_not": {
+    "id": "Pemulihan kata sandi mandiri belum tersedia. Silakan minta administrator plant mengatur ulang kata sandi Anda.",
+    "en": "Self-service password recovery is not yet available. Please ask your plant administrator to reset your password."
+  },
+  "auth.truck_registration_weighbridge_console": {
+    "id": "Konsol Registrasi Truk & Timbangan",
+    "en": "Truck Registration & Weighbridge Console"
+  },
+  "cctv.registration_is_not_active": {
+    "id": "Registrasi tidak aktif",
+    "en": "Registration is not active"
+  },
+  "cctv.registration_is_not_active_status": {
+    "id": "Registrasi tidak aktif (status: {status})",
+    "en": "Registration is not active (status: {status})"
+  },
+  "cctv.stream_unavailable": {
+    "id": "Siaran tidak tersedia",
+    "en": "Stream unavailable"
+  },
+  "cctv.the_cctv_check_failed": {
+    "id": "Validasi CCTV gagal ({severity}). Berat disimpan; truk menunggu keputusan manajer.",
+    "en": "The CCTV check failed ({severity}). The weight is saved; the truck waits for a manager to decide."
+  },
+  "cctv.the_cctv_check_has_not": {
+    "id": "Validasi CCTV belum lolos ({severity}). Pastikan posisi truk dan kabin kosong, lalu timbang lagi.",
+    "en": "The CCTV check has not passed ({severity}). Make sure the truck is in position and the cabin is empty, then weigh again."
+  },
+  "cctv.the_truck_was_not_detected": {
+    "id": "Truk belum terdeteksi di posisi timbang. Pastikan truk berhenti tepat di zona kamera, lalu timbang lagi.",
+    "en": "The truck was not detected in the weighing position. Make sure it stands exactly in the camera zone, then weigh again."
+  },
+  "cctv.too_many_viewers": {
+    "id": "Terlalu banyak penonton di siaran ini",
+    "en": "Too many viewers on this stream"
+  },
+  "cctv.unknown": {
+    "id": "tidak diketahui",
+    "en": "unknown"
+  },
+  "cctv.unknown_stream_port": {
+    "id": "Port siaran tidak dikenal",
+    "en": "Unknown stream port"
+  },
+  "common.1st_date": {
+    "id": "Tanggal 1st",
+    "en": "1st Date"
+  },
+  "common.1st_time": {
+    "id": "Jam 1st",
+    "en": "1st Time"
+  },
+  "common.2nd_date": {
+    "id": "Tanggal 2nd",
+    "en": "2nd Date"
+  },
+  "common.2nd_time": {
+    "id": "Jam 2nd",
+    "en": "2nd Time"
+  },
+  "common.additional_info": {
+    "id": "Info tambahan",
+    "en": "Additional info"
+  },
+  "common.additional_info_2": {
+    "id": "Additional Info",
+    "en": "Additional Info"
+  },
+  "common.all_po_do_entries": {
+    "id": "Semua PO/DO dalam satu truk harus punya tipe transaksi yang sama",
+    "en": "All PO/DO entries on one truck must have the same transaction type"
+  },
+  "common.already_on": {
+    "id": "sudah dipakai {number} ({plateNumber})",
+    "en": "already on {number} ({plateNumber})"
+  },
+  "common.already_weighed_in_sap_kg": {
+    "id": "sudah ditimbang di SAP ({deliveredKg} kg)",
+    "en": "already weighed in SAP ({deliveredKg} kg)"
+  },
+  "common.awb_plant_console": {
+    "id": "AWB Plant Console",
+    "en": "AWB Plant Console"
+  },
+  "common.buyers_sellers": {
+    "id": "Pembeli & penjual",
+    "en": "Buyers & sellers"
+  },
+  "common.camera_access_is_blocked_allow": {
+    "id": "Akses kamera diblokir. Izinkan kamera untuk situs ini di browser, lalu coba lagi.",
+    "en": "Camera access is blocked. Allow the camera for this site in the browser and try again."
+  },
+  "common.change_by": {
+    "id": "Change By",
+    "en": "Change By"
+  },
+  "common.check_out": {
+    "id": "Registrasi keluar",
+    "en": "Check out"
+  },
+  "common.closed": {
+    "id": "Tutup",
+    "en": "Closed"
+  },
+  "common.code": {
+    "id": "Kode",
+    "en": "Code"
+  },
+  "common.commodities": {
+    "id": "Komoditi",
+    "en": "Commodities"
+  },
+  "common.commodity": {
+    "id": "Komoditi",
+    "en": "Commodity"
+  },
+  "common.commodity_2": {
+    "id": "Komoditi",
+    "en": "Commodity"
+  },
+  "common.commodity_conversion": {
+    "id": "Konversi Komoditi",
+    "en": "Commodity Conversion"
+  },
+  "common.commodity_name": {
+    "id": "Nama Komoditi",
+    "en": "Commodity Name"
+  },
+  "common.contract": {
+    "id": "Kontrak",
+    "en": "Contract"
+  },
+  "common.contract_no": {
+    "id": "No Kontrak",
+    "en": "Contract No."
+  },
+  "common.contract_number": {
+    "id": "Nomor Kontrak",
+    "en": "Contract Number"
+  },
+  "common.copra_count": {
+    "id": "Jlh Kopra",
+    "en": "Copra Count"
+  },
+  "common.create_by": {
+    "id": "Create By",
+    "en": "Create By"
+  },
+  "common.customers_and_vendors": {
+    "id": "Customer dan vendor.",
+    "en": "Customers and vendors."
+  },
+  "common.dashboard": {
+    "id": "Dasbor",
+    "en": "Dashboard"
+  },
+  "common.data_master": {
+    "id": "Data master",
+    "en": "Data master"
+  },
+  "common.deduction": {
+    "id": "Potongan",
+    "en": "Deduction"
+  },
+  "common.deduction_2": {
+    "id": "Potongan",
+    "en": "Deduction"
+  },
+  "common.delivery_date_time": {
+    "id": "Tanggal/Jam Pengiriman",
+    "en": "Delivery Date/Time"
+  },
+  "common.delivery_note": {
+    "id": "Surat jalan",
+    "en": "Delivery note"
+  },
+  "common.delivery_note_2": {
+    "id": "Delivery Note",
+    "en": "Delivery Note"
+  },
+  "common.diff": {
+    "id": "DIFF %",
+    "en": "DIFF %"
+  },
+  "common.difference": {
+    "id": "Selisih",
+    "en": "Difference"
+  },
+  "common.different_hour": {
+    "id": "Different hour",
+    "en": "Different hour"
+  },
+  "common.do_no": {
+    "id": "No DO",
+    "en": "DO No."
+  },
+  "common.do_number": {
+    "id": "Nomor DO",
+    "en": "DO Number"
+  },
+  "common.driver_blacklist_report": {
+    "id": "Laporan Blacklist Supir",
+    "en": "Driver Blacklist Report"
+  },
+  "common.driver_blacklist_report_drivers_blacklisted": {
+    "id": "Report Blacklist Driver: daftar supir yang diblacklist per perusahaan dan lokasi.",
+    "en": "Driver blacklist report: drivers blacklisted per company and location."
+  },
+  "common.driver_licence_no": {
+    "id": "Nomor SIM",
+    "en": "Driver Licence No."
+  },
+  "common.driver_licence_no_2": {
+    "id": "No SIM",
+    "en": "Driver Licence No."
+  },
+  "common.driver_licences_sim_and_names": {
+    "id": "Nomor SIM dan nama supir.",
+    "en": "Driver licences (SIM) and names."
+  },
+  "common.driver_transporter": {
+    "id": "Supir & transporter",
+    "en": "Driver & transporter"
+  },
+  "common.duration_days": {
+    "id": "{days} hari {hours} jam",
+    "en": "{days} d {hours} h"
+  },
+  "common.duration_hours": {
+    "id": "{hours} jam {minutes} mnt",
+    "en": "{hours} h {minutes} min"
+  },
+  "common.duration_minutes": {
+    "id": "{minutes} mnt",
+    "en": "{minutes} min"
+  },
+  "common.enter_the_first_do_number": {
+    "id": "Isi nomor DO pertama.",
+    "en": "Enter the first DO number."
+  },
+  "common.enter_the_loading_note": {
+    "id": "Isi loading note untuk penjualan (JUL)",
+    "en": "Enter the loading note for a sale (JUL)"
+  },
+  "common.enter_the_second_do_number": {
+    "id": "Isi nomor DO kedua.",
+    "en": "Enter the second DO number."
+  },
+  "common.enter_the_ticket_number": {
+    "id": "Isi nomor tiket",
+    "en": "Enter the ticket number"
+  },
+  "common.estate": {
+    "id": "Kebun",
+    "en": "Estate"
+  },
+  "common.estate_2": {
+    "id": "Kebun",
+    "en": "Estate"
+  },
+  "common.estate_wb_ref": {
+    "id": "Ref WB Kebun",
+    "en": "Estate WB Ref"
+  },
+  "common.estates": {
+    "id": "Kebun",
+    "en": "Estates"
+  },
+  "common.estates_kebun_that_supply": {
+    "id": "Kebun yang memasok plant.",
+    "en": "Estates (kebun) that supply the plant."
+  },
+  "common.from_date": {
+    "id": "Dari tanggal",
+    "en": "From date"
+  },
+  "common.goods_receive_issue": {
+    "id": "Penerimaan/pengeluaran barang",
+    "en": "Goods receive/issue"
+  },
+  "common.gross": {
+    "id": "Gross",
+    "en": "Gross"
+  },
+  "common.gross_factory": {
+    "id": "Berat Kotor (Pabrik)",
+    "en": "Gross (Factory)"
+  },
+  "common.gross_tare": {
+    "id": "Berat Kotor/Tara",
+    "en": "Gross/Tare"
+  },
+  "common.gross_third_party": {
+    "id": "Berat Kotor (Pihak Ketiga)",
+    "en": "Gross (Third Party)"
+  },
+  "common.gunny": {
+    "id": "Goni",
+    "en": "Gunny"
+  },
+  "common.internal_no": {
+    "id": "Internal No",
+    "en": "Internal No"
+  },
+  "common.is_not_a_loading_note": {
+    "id": "{number} bukan loading note SO {salesDocument} di SAP",
+    "en": "{number} is not a loading note of SO {salesDocument} in SAP"
+  },
+  "common.issue_date": {
+    "id": "Tanggal Pengeluaran",
+    "en": "Issue Date"
+  },
+  "common.kebun_2": {
+    "id": "kebun",
+    "en": "estate"
+  },
+  "common.load": {
+    "id": "Muatan",
+    "en": "Load"
+  },
+  "common.loading_quantity": {
+    "id": "Loading Quantity",
+    "en": "Loading Quantity"
+  },
+  "common.loss_in_kg": {
+    "id": "Loss in KG",
+    "en": "Loss in KG"
+  },
+  "common.material_stuffing": {
+    "id": "Material Stuffing",
+    "en": "Material Stuffing"
+  },
+  "common.materials_with_unit_and_tolerance": {
+    "id": "Material dengan satuan dan toleransi.",
+    "en": "Materials with unit and tolerance."
+  },
+  "common.net": {
+    "id": "Netto",
+    "en": "Net"
+  },
+  "common.nett_factory": {
+    "id": "NETT (Pabrik)",
+    "en": "NETT (Factory)"
+  },
+  "common.nett_third_party": {
+    "id": "NETT (Pihak Ketiga)",
+    "en": "NETT (Third Party)"
+  },
+  "common.no": {
+    "id": "Tidak",
+    "en": "No"
+  },
+  "common.no_camera_was_found_connect": {
+    "id": "Kamera tidak ditemukan. Sambungkan kamera ke komputer ini, lalu coba lagi.",
+    "en": "No camera was found. Connect a camera to this computer and try again."
+  },
+  "common.no_commodity": {
+    "id": "Tanpa komoditi",
+    "en": "No commodity"
+  },
+  "common.no_transporter": {
+    "id": "Tanpa transporter",
+    "en": "No transporter"
+  },
+  "common.no_trucks_waiting_to_weigh": {
+    "id": "Tidak ada truk yang menunggu timbang keluar.",
+    "en": "No trucks waiting to weigh out."
+  },
+  "common.none": {
+    "id": "Tidak ada",
+    "en": "None"
+  },
+  "common.not_pulled_from_sap_yet": {
+    "id": "Belum pernah ditarik dari SAP",
+    "en": "Not pulled from SAP yet"
+  },
+  "common.nothing_matches_in_the_master": {
+    "id": "Tidak ada yang cocok di master.",
+    "en": "Nothing matches in the master."
+  },
+  "common.or": {
+    "id": " atau ",
+    "en": " or "
+  },
+  "common.other_party_quantity_estate_qty": {
+    "id": "Kuantiti Other(kebun Qty)",
+    "en": "Other Party Quantity (Estate Qty)"
+  },
+  "common.outstanding_do": {
+    "id": "Sisa DO",
+    "en": "Outstanding DO"
+  },
+  "common.outstanding_do_contract_report_goods": {
+    "id": "Laporan sisa kuantitas DO/kontrak (penerimaan atau pengeluaran barang).",
+    "en": "Outstanding DO/contract report (goods receive or issue)."
+  },
+  "common.pi_si_no": {
+    "id": "PI / SI No",
+    "en": "PI / SI No"
+  },
+  "common.plan_kg": {
+    "id": "{number} · rencana {plannedKg} kg",
+    "en": "{number} · plan {plannedKg} kg"
+  },
+  "common.plant_console": {
+    "id": "Konsol plant",
+    "en": "Plant console"
+  },
+  "common.plate": {
+    "id": "Plat",
+    "en": "Plate"
+  },
+  "common.plates_with_transporter_tanker": {
+    "id": "Plat dengan transporter, tangki, dan rentang tara.",
+    "en": "Plates with transporter, tanker and tare range."
+  },
+  "common.po_and_do_register": {
+    "id": "Register PO dan DO dengan komoditi, pembeli/penjual, dan spek kualitas.",
+    "en": "PO and DO register with commodity, buyer/seller and quality specs."
+  },
+  "common.po_do_register": {
+    "id": "Register PO / DO",
+    "en": "PO / DO register"
+  },
+  "common.po_no": {
+    "id": "No PO",
+    "en": "PO No."
+  },
+  "common.qc_is_not": {
+    "id": "QC {code} tidak ada di daftar QC DO {doNumber}",
+    "en": "QC {code} is not on the QC list of DO {doNumber}"
+  },
+  "common.qc_items": {
+    "id": "Item QC",
+    "en": "QC items"
+  },
+  "common.qc_list_estate_and_factory": {
+    "id": "Daftar QC: perbandingan nilai kualitas kebun dan pabrik per komoditi.",
+    "en": "QC list: estate and factory quality values compared per commodity."
+  },
+  "common.qc_report": {
+    "id": "Laporan QC",
+    "en": "QC Report"
+  },
+  "common.quality_parameters_such_as_ffa": {
+    "id": "Parameter kualitas seperti FFA, M&I, dan DOBI.",
+    "en": "Quality parameters such as FFA, M&I and DOBI."
+  },
+  "common.queue": {
+    "id": "Antrean",
+    "en": "Queue"
+  },
+  "common.receive_date": {
+    "id": "Tanggal Penerimaan",
+    "en": "Receive Date"
+  },
+  "common.receiving_per_supplier_la1": {
+    "id": "Penerimaan per supplier (LA1)",
+    "en": "Receiving per supplier (LA1)"
+  },
+  "common.ref_no": {
+    "id": "No Ref",
+    "en": "Ref No."
+  },
+  "common.registration_not_found": {
+    "id": "Registrasi tidak ditemukan",
+    "en": "Registration not found"
+  },
+  "common.registration_out": {
+    "id": "Registrasi keluar",
+    "en": "Registration out"
+  },
+  "common.relation": {
+    "id": "Relasi",
+    "en": "Relation"
+  },
+  "common.relation_2": {
+    "id": "Relation",
+    "en": "Relation"
+  },
+  "common.relation_name": {
+    "id": "Nama Relasi",
+    "en": "Relation Name"
+  },
+  "common.remark_for_report": {
+    "id": "Keterangan Untuk Laporan",
+    "en": "Remark for Report"
+  },
+  "common.remark_for_ticket": {
+    "id": "Keterangan Untuk Tiket",
+    "en": "Remark for Ticket"
+  },
+  "common.report_date": {
+    "id": "Report Date",
+    "en": "Report Date"
+  },
+  "common.report_date_2": {
+    "id": "Tanggal Laporan",
+    "en": "Report Date"
+  },
+  "common.reports": {
+    "id": "Laporan",
+    "en": "Reports"
+  },
+  "common.rfid_card": {
+    "id": "Kartu RFID",
+    "en": "RFID card"
+  },
+  "common.sap_do": {
+    "id": "DO SAP",
+    "en": "SAP DO"
+  },
+  "common.sap_is_unavailable": {
+    "id": "SAP tidak tersedia",
+    "en": "SAP is unavailable"
+  },
+  "common.sap_returned_an_unsupported_collection": {
+    "id": "SAP mengirim data yang tidak didukung",
+    "en": "SAP returned an unsupported collection"
+  },
+  "common.sap_set_is_not": {
+    "id": "Set SAP {entity} tidak ada di daftar baca",
+    "en": "SAP set {entity} is not on the read list"
+  },
+  "common.seal": {
+    "id": "Segel",
+    "en": "Seal"
+  },
+  "common.search": {
+    "id": "Cari…",
+    "en": "Search…"
+  },
+  "common.so_no": {
+    "id": "SO No.",
+    "en": "SO No."
+  },
+  "common.sto_no": {
+    "id": "No STO",
+    "en": "STO No."
+  },
+  "common.subtotal": {
+    "id": "Subtotal",
+    "en": "Subtotal"
+  },
+  "common.tanker_numbers_and_capacity": {
+    "id": "Nomor dan kapasitas tangki.",
+    "en": "Tanker numbers and capacity."
+  },
+  "common.tankers": {
+    "id": "Tangki",
+    "en": "Tankers"
+  },
+  "common.tare": {
+    "id": "Tare",
+    "en": "Tare"
+  },
+  "common.tare_factory": {
+    "id": "Tare (Pabrik)",
+    "en": "Tare (Factory)"
+  },
+  "common.tare_third_party": {
+    "id": "Tare (Pihak Ketiga)",
+    "en": "Tare (Third Party)"
+  },
+  "common.the_camera_could_not_be": {
+    "id": "Kamera tidak bisa dibuka. Periksa kamera, lalu coba lagi.",
+    "en": "The camera could not be opened. Check the camera and try again."
+  },
+  "common.the_camera_is_in_use": {
+    "id": "Kamera sedang dipakai aplikasi lain. Tutup aplikasi itu, lalu coba lagi.",
+    "en": "The camera is in use by another app. Close that app and try again."
+  },
+  "common.the_driver": {
+    "id": "supir",
+    "en": "the driver"
+  },
+  "common.ticket_net_kg": {
+    "id": "Netto tiket {otherPartyNet} kg",
+    "en": "Ticket net {otherPartyNet} kg"
+  },
+  "common.to_date": {
+    "id": "Sampai tanggal",
+    "en": "To date"
+  },
+  "common.transport_companies": {
+    "id": "Perusahaan pengangkutan.",
+    "en": "Transport companies."
+  },
+  "common.transporter": {
+    "id": "Transporter",
+    "en": "Transporter"
+  },
+  "common.transporter_2": {
+    "id": "Pengangkutan",
+    "en": "Transporter"
+  },
+  "common.transporter_name": {
+    "id": "Nama Pengangkutan",
+    "en": "Transporter Name"
+  },
+  "common.transporters": {
+    "id": "Transporter",
+    "en": "Transporters"
+  },
+  "common.truck": {
+    "id": "Truk",
+    "en": "Truck"
+  },
+  "common.truck_level_receiving_issue_details": {
+    "id": "Rincian penerimaan / pengeluaran per truk menurut komoditi dan supplier.",
+    "en": "Truck-level receiving / issue details per commodity and supplier."
+  },
+  "common.truck_number": {
+    "id": "Nomor Truck",
+    "en": "Truck Number"
+  },
+  "common.truck_registrations": {
+    "id": "Registrasi truk",
+    "en": "Truck registrations"
+  },
+  "common.type_to_search_the_master": {
+    "id": "Ketik untuk mencari di master.",
+    "en": "Type to search the master."
+  },
+  "common.unable_to_check_the_truck": {
+    "id": "Registrasi keluar truk gagal.",
+    "en": "Unable to check the truck out."
+  },
+  "common.vendor_delivery_date": {
+    "id": "Tanggal Pengiriman Vendor",
+    "en": "Vendor Delivery Date"
+  },
+  "common.vendor_delivery_time": {
+    "id": "Waktu Pengiriman Vendor",
+    "en": "Vendor Delivery Time"
+  },
+  "common.wb_code": {
+    "id": "WB Code",
+    "en": "WB Code"
+  },
+  "common.wb_code_1st": {
+    "id": "WB Code 1st",
+    "en": "WB Code 1st"
+  },
+  "common.wb_code_2nd": {
+    "id": "WB Code 2nd",
+    "en": "WB Code 2nd"
+  },
+  "common.wb_system_goods_report_daily": {
+    "id": "Laporan Barang WB Sistem: harian, kumulatif harian/bulanan, dan rincian party/DO.",
+    "en": "WB System goods report: daily, cumulative daily/monthly, and party/DO details."
+  },
+  "common.weighbridge": {
+    "id": "Timbangan",
+    "en": "Weighbridge"
+  },
+  "common.weighed_at": {
+    "id": "Ditimbang pada",
+    "en": "Weighed at"
+  },
+  "common.weighing_list": {
+    "id": "Daftar penimbangan",
+    "en": "Weighing list"
+  },
+  "common.weighings_of_goods_received": {
+    "id": "Penimbangan barang masuk dan keluar, dengan berat pihak lain dan selisihnya.",
+    "en": "Weighings of goods received and issued, with the other party weights and the difference."
+  },
+  "common.yes": {
+    "id": "Ya",
+    "en": "Yes"
+  },
+  "dashboard.truck_positions_queues_durations": {
+    "id": "Posisi truk, antrean, durasi, dan hasil transaksi (UI-14).",
+    "en": "Truck positions, queues, durations and transaction results (UI-14)."
+  },
+  "master.a_pull_for_is_already": {
+    "id": "Penarikan {kind} sedang berjalan",
+    "en": "A pull for {kind} is already running"
+  },
+  "master.blacklist": {
+    "id": "Daftar hitam",
+    "en": "Blacklist"
+  },
+  "master.blacklisted": {
+    "id": "Masuk daftar hitam",
+    "en": "Blacklisted"
+  },
+  "master.buyer_seller": {
+    "id": "Pembeli/penjual",
+    "en": "Buyer/seller"
+  },
+  "master.capacity": {
+    "id": "Kapasitas",
+    "en": "Capacity"
+  },
+  "master.city": {
+    "id": "Kota",
+    "en": "City"
+  },
+  "master.failed": {
+    "id": "Gagal{reason}",
+    "en": "Failed{reason}"
+  },
+  "master.last_pull": {
+    "id": "Terakhir ditarik dari SAP {time}",
+    "en": "Last pulled from SAP {time}"
+  },
+  "master.last_pull_failed": {
+    "id": "Terakhir ditarik dari SAP {time} (gagal)",
+    "en": "Last pulled from SAP {time} (failed)"
+  },
+  "master.licence_sim": {
+    "id": "SIM",
+    "en": "Licence (SIM)"
+  },
+  "master.loading": {
+    "id": "Memuat…",
+    "en": "Loading…"
+  },
+  "master.master_data_used": {
+    "id": "Data master yang dipakai formulir registrasi. Datanya berasal dari SAP; buka master dari menu untuk melihat isinya.",
+    "en": "Master data used by the registration form. It comes from SAP; open a master from the menu to see its rows."
+  },
+  "master.name": {
+    "id": "Nama",
+    "en": "Name"
+  },
+  "master.no_rows_yet": {
+    "id": "Belum ada data.",
+    "en": "No rows yet."
+  },
+  "master.no_sap_service": {
+    "id": "Layanan SAP untuk {label} belum dibuat, jadi datanya belum bisa ditarik. Sampai itu ada, datanya diambil dari WB.NET.",
+    "en": "The SAP service for {label} has not been created yet, so it cannot be pulled. Until it is, this data comes from the WB.NET backfill."
+  },
+  "master.ok": {
+    "id": "OK",
+    "en": "OK"
+  },
+  "master.open": {
+    "id": "Terbuka",
+    "en": "Open"
+  },
+  "master.pull_all_from_sap": {
+    "id": "Tarik semua dari SAP",
+    "en": "Pull all from SAP"
+  },
+  "master.pull_from_sap": {
+    "id": "Tarik dari SAP",
+    "en": "Pull from SAP"
+  },
+  "master.pulled_from_sap": {
+    "id": "Ditarik dari SAP",
+    "en": "Pulled from SAP"
+  },
+  "master.rows": {
+    "id": "baris",
+    "en": "rows"
+  },
+  "master.rows_appear_after_a_pull": {
+    "id": "Data muncul setelah ditarik dari SAP atau diisi dari WB.NET.",
+    "en": "Rows appear after a pull from SAP or the WB.NET backfill."
+  },
+  "master.sap_code": {
+    "id": "Kode SAP",
+    "en": "SAP code"
+  },
+  "master.sap_material": {
+    "id": "Material SAP",
+    "en": "SAP material"
+  },
+  "master.sap_pull_failed": {
+    "id": "Penarikan dari SAP gagal",
+    "en": "SAP pull failed"
+  },
+  "master.sap_service_for_is_not": {
+    "id": "Layanan SAP untuk {kind} belum tersedia",
+    "en": "SAP service for {kind} is not available yet"
+  },
+  "master.sap_service_in_progress": {
+    "id": "Layanan SAP sedang disiapkan",
+    "en": "SAP service in progress"
+  },
+  "master.search_code_or_name": {
+    "id": "Cari kode atau nama…",
+    "en": "Search code or name…"
+  },
+  "master.search_po_do_contract": {
+    "id": "Cari PO, DO, kontrak, atau PI…",
+    "en": "Search PO, DO, contract or PI…"
+  },
+  "master.seller": {
+    "id": "Penjual",
+    "en": "Seller"
+  },
+  "master.tanker": {
+    "id": "Tangki",
+    "en": "Tanker"
+  },
+  "master.tare_range": {
+    "id": "Rentang tara",
+    "en": "Tare range"
+  },
+  "master.the_pull_from_sap_failed": {
+    "id": "Penarikan dari SAP gagal.",
+    "en": "The pull from SAP failed."
+  },
+  "master.the_sap_services_for_these": {
+    "id": "Layanan SAP untuk master ini belum dibuat.",
+    "en": "The SAP services for these masters have not been created yet."
+  },
+  "master.tolerance": {
+    "id": "Toleransi",
+    "en": "Tolerance"
+  },
+  "master.type": {
+    "id": "Tipe",
+    "en": "Type"
+  },
+  "master.unable_to_load_the_masters": {
+    "id": "Data master gagal dimuat.",
+    "en": "Unable to load the masters."
+  },
+  "master.unable_to_load_this_master": {
+    "id": "Data master ini gagal dimuat.",
+    "en": "Unable to load this master."
+  },
+  "master.unit": {
+    "id": "Satuan",
+    "en": "Unit"
+  },
+  "master.unknown_master": {
+    "id": "Data master tidak dikenal",
+    "en": "Unknown master"
+  },
+  "master.view_rows": {
+    "id": "Lihat data",
+    "en": "View rows"
+  },
+  "nav.admin": {
+    "id": "Admin",
+    "en": "Admin"
+  },
+  "nav.menu_of": {
+    "id": "Menu {label}",
+    "en": "{label} menu"
+  },
+  "nav.monitoring": {
+    "id": "Pemantauan",
+    "en": "Monitoring"
+  },
+  "not_found.this_address_does_not_exist": {
+    "id": "Alamat ini tidak ada di konsol plant.",
+    "en": "This address does not exist in the plant console."
+  },
+  "prereg.ho_cannot_be_reached": {
+    "id": "HO tidak bisa dihubungi untuk mencari kode prereg ini; coba lagi",
+    "en": "HO cannot be reached to look up this prereg code; try again"
+  },
+  "prereg.ho_could_not_look_up": {
+    "id": "HO gagal mencari kode prereg ini; coba lagi",
+    "en": "HO could not look up this prereg code; try again"
+  },
+  "registration.add_another_po_do": {
+    "id": "Tambah PO / DO lagi",
+    "en": "Add another PO / DO"
+  },
+  "registration.add_po_do": {
+    "id": "Tambah PO / DO",
+    "en": "Add PO / DO"
+  },
+  "registration.add_the_po_do": {
+    "id": "Tambahkan PO/DO; item QC yang dibutuhkan komoditinya lalu diisi dari nilai ini.",
+    "en": "Add the PO/DO; the QC items its commodity needs are then filled in from these values."
+  },
+  "registration.anything_not_saved_will_be": {
+    "id": "Isian yang belum disimpan akan hilang.",
+    "en": "Anything not saved will be lost."
+  },
+  "registration.asking_sap": {
+    "id": "Meminta ke SAP…",
+    "en": "Asking SAP…"
+  },
+  "registration.at_least_1_po_do": {
+    "id": "Minimal 1 PO/DO",
+    "en": "At least 1 PO/DO"
+  },
+  "registration.capture": {
+    "id": "Ambil foto",
+    "en": "Capture"
+  },
+  "registration.card_is_bypass": {
+    "id": "Kartu {cardNumber} adalah kartu bypass; beri truk kartu lain",
+    "en": "Card {cardNumber} is a bypass card; give the truck another card"
+  },
+  "registration.card_is_free_to_use": {
+    "id": "Kartu bisa dipakai",
+    "en": "Card is free to use"
+  },
+  "registration.card_is_security": {
+    "id": "Kartu {cardNumber} adalah kartu security; beri truk kartu lain",
+    "en": "Card {cardNumber} is a security card; give the truck another card"
+  },
+  "registration.card_is_still_with_finish": {
+    "id": "Kartu {cardNumber} masih dipakai {number} ({plateNumber}); selesaikan atau batalkan registrasi itu dulu",
+    "en": "Card {cardNumber} is still with {number} ({plateNumber}); finish or cancel that registration first"
+  },
+  "registration.card_number": {
+    "id": "Nomor kartu",
+    "en": "Card number"
+  },
+  "registration.change_and_clear": {
+    "id": "Ubah dan kosongkan",
+    "en": "Change and clear"
+  },
+  "registration.change_the_truck_origin": {
+    "id": "Ubah asal truk?",
+    "en": "Change the truck origin?"
+  },
+  "registration.changed_from_saps": {
+    "id": "Diubah dari toleransi SAP {sap}%.",
+    "en": "Changed from SAP's {sap}%."
+  },
+  "registration.check": {
+    "id": "Periksa",
+    "en": "Check"
+  },
+  "registration.check_out_without_ticket": {
+    "id": "Registrasi keluar {plate} ({number})? Penimbangannya belum selesai, jadi tidak ada tiket. Perjalanan selesai dan kartu RFID bisa dipakai lagi.",
+    "en": "Check out {plate} ({number})? It has no completed weighing, so there is no ticket. The trip is completed and the RFID card is freed."
+  },
+  "registration.checked_out_its_rfid_card": {
+    "id": "{plateNumber} sudah registrasi keluar; kartu RFID-nya bisa dipakai lagi.",
+    "en": "{plateNumber} checked out; its RFID card is free again."
+  },
+  "registration.choose_a_loading_note": {
+    "id": "Pilih loading note",
+    "en": "Choose a loading note"
+  },
+  "registration.choose_the_truck_origin": {
+    "id": "Pilih asal truk untuk mengisi formulir, lalu kerjakan dari atas ke bawah. Bagian bernomor wajib diisi; bagian tambahan hanya bila ada.",
+    "en": "Choose the truck origin to fill the form, then work from top to bottom. Numbered sections are required; extras only when present."
+  },
+  "registration.choose_whether_the_truck_brings": {
+    "id": "Pilih apakah truk membawa tiket WB asal",
+    "en": "Choose whether the truck brings an origin WB ticket"
+  },
+  "registration.clear_and_fill": {
+    "id": "Kosongkan dan isi dengan tangan",
+    "en": "Clear and fill in by hand"
+  },
+  "registration.code_is_already_on": {
+    "id": "Kode {sourceCode} sudah dipakai {number} ({plateNumber})",
+    "en": "Code {sourceCode} is already on {number} ({plateNumber})"
+  },
+  "registration.code_is_already_on_open": {
+    "id": "Kode {code} sudah dipakai {number} ({plateNumber}); buka registrasi itu saja",
+    "en": "Code {code} is already on {number} ({plateNumber}); open that registration instead"
+  },
+  "registration.complete_the_fields_marked": {
+    "id": "Lengkapi isian yang ditandai merah.",
+    "en": "Complete the fields marked in red."
+  },
+  "registration.completed": {
+    "id": "Selesai",
+    "en": "Completed"
+  },
+  "registration.container": {
+    "id": "Kontainer",
+    "en": "Container"
+  },
+  "registration.container_delivery_note_seal": {
+    "id": "Kontainer, surat jalan, segel, dan keterangan. Isi bila ada.",
+    "en": "Container, delivery note, seal and remarks. Fill in when present."
+  },
+  "registration.container_number": {
+    "id": "Nomor kontainer",
+    "en": "Container number"
+  },
+  "registration.container_seal": {
+    "id": "Segel kontainer",
+    "en": "Container seal"
+  },
+  "registration.deduction": {
+    "id": "Potongan (%)",
+    "en": "Deduction (%)"
+  },
+  "registration.deduction_kg": {
+    "id": "Potongan (kg)",
+    "en": "Deduction (kg)"
+  },
+  "registration.deduction_with_deduction": {
+    "id": "· potongan {deduction}",
+    "en": "· deduction {deduction}"
+  },
+  "registration.discard_this_registration": {
+    "id": "Buang registrasi ini?",
+    "en": "Discard this registration?"
+  },
+  "registration.do_count": {
+    "id": "{count} DO",
+    "en": "{count} DOs"
+  },
+  "registration.do_has_no_sap_sales": {
+    "id": "DO {doNumber} tidak punya sales order SAP untuk memeriksa loading note-nya",
+    "en": "DO {doNumber} has no SAP sales order to check its loading note"
+  },
+  "registration.do_has_no_sap_sales_order": {
+    "id": "DO {doNumber} tidak punya sales order SAP untuk menampilkan loading note",
+    "en": "DO {doNumber} has no SAP sales order to list loading notes for"
+  },
+  "registration.do_is_closed": {
+    "id": "DO {doNumber} sudah tutup",
+    "en": "DO {doNumber} is closed"
+  },
+  "registration.do_is_not": {
+    "id": "DO {doNumber} tidak ada di register DO SAP",
+    "en": "DO {doNumber} is not in the SAP DO register"
+  },
+  "registration.do_is_not_an_open": {
+    "id": "DO {doNumber} bukan DO terbuka di register DO SAP",
+    "en": "DO {doNumber} is not an open DO in the SAP DO register"
+  },
+  "registration.do_is_not_open": {
+    "id": "DO {documentNumber} tidak terbuka di register PO/DO ini; tambahkan PO/DO dengan tangan.",
+    "en": "DO {documentNumber} is not open in the PO/DO register here; add the PO/DO by hand."
+  },
+  "registration.do_matches_pick_the_right": {
+    "id": "DO {documentNumber} cocok dengan {multiple}; pilih PO/DO yang benar.",
+    "en": "DO {documentNumber} matches {multiple}; pick the right PO/DO."
+  },
+  "registration.does_the_truck_carry": {
+    "id": "Apakah truk membawa tiket timbangan dari kebun, supplier, atau pabrik lain?",
+    "en": "Does the truck carry a weighbridge ticket from an estate, supplier or another mill?"
+  },
+  "registration.dos_all_match_add": {
+    "id": "DO {contracts} semuanya cocok dengan {documents}; tambahkan yang benar.",
+    "en": "DOs {contracts} all match {documents}; add the right one."
+  },
+  "registration.driver_licence_from_pre_registration": {
+    "id": "SIM {driverLicenseNumber} dari pra-registrasi tidak ada di master supir; pilih supirnya.",
+    "en": "Driver licence {driverLicenseNumber} from pre-registration is not in the driver master; pick the driver."
+  },
+  "registration.driver_licence_is_not": {
+    "id": "SIM supir tidak ada di master supir SAP",
+    "en": "Driver licence is not in the SAP driver master"
+  },
+  "registration.driver_licence_on_the_ticket": {
+    "id": "SIM {ticketLicense} di tiket tidak ada di master supir; pilih supirnya.",
+    "en": "Driver licence {ticketLicense} on the ticket is not in the driver master; pick the driver."
+  },
+  "registration.driver_licence_sim": {
+    "id": "SIM supir",
+    "en": "Driver licence (SIM)"
+  },
+  "registration.driver_name": {
+    "id": "Nama supir",
+    "en": "Driver name"
+  },
+  "registration.e_g_cpo_001": {
+    "id": "mis. CPO-001",
+    "en": "e.g. CPO-001"
+  },
+  "registration.enter_any_additional_info": {
+    "id": "Isi info tambahan",
+    "en": "Enter any additional info"
+  },
+  "registration.enter_the_container_number": {
+    "id": "Isi nomor kontainer",
+    "en": "Enter the container number"
+  },
+  "registration.enter_the_container_seal": {
+    "id": "Isi segel kontainer",
+    "en": "Enter the container seal"
+  },
+  "registration.enter_the_deduction_in": {
+    "id": "Isi potongan dalam %",
+    "en": "Enter the deduction in %"
+  },
+  "registration.enter_the_deduction_in_kg": {
+    "id": "Isi potongan dalam kg",
+    "en": "Enter the deduction in kg"
+  },
+  "registration.enter_the_delivery_note_number": {
+    "id": "Isi nomor surat jalan",
+    "en": "Enter the delivery note number"
+  },
+  "registration.enter_the_gross_in_kg": {
+    "id": "Isi berat kotor dalam kg",
+    "en": "Enter the gross in kg"
+  },
+  "registration.enter_the_mill_net": {
+    "id": "Isi netto pabrik dalam kg",
+    "en": "Enter the mill net in kg"
+  },
+  "registration.enter_the_pi_si_number": {
+    "id": "Isi nomor PI/SI",
+    "en": "Enter the PI/SI number"
+  },
+  "registration.enter_the_queue_ticket_number": {
+    "id": "Isi nomor tiket antrean",
+    "en": "Enter the queue ticket number"
+  },
+  "registration.enter_the_seal_number": {
+    "id": "Isi nomor segel",
+    "en": "Enter the seal number"
+  },
+  "registration.enter_the_tare_in_kg": {
+    "id": "Isi tara dalam kg",
+    "en": "Enter the tare in kg"
+  },
+  "registration.enter_the_tolerance_in": {
+    "id": "Isi toleransi dalam %",
+    "en": "Enter the tolerance in %"
+  },
+  "registration.enter_the_whole_ticket": {
+    "id": "Isi seluruh data tiket",
+    "en": "Enter the whole ticket"
+  },
+  "registration.enter_value": {
+    "id": "Isi nilai",
+    "en": "Enter value"
+  },
+  "registration.estate_value": {
+    "id": "Nilai kebun",
+    "en": "Estate value"
+  },
+  "registration.estate_value_of": {
+    "id": "Nilai kebun {code}",
+    "en": "Estate value of {code}"
+  },
+  "registration.every_ready_truck": {
+    "id": "Semua truk {number} yang siap sudah diregistrasi",
+    "en": "Every ready truck of {number} is already registered"
+  },
+  "registration.extras_optional": {
+    "id": "Tambahan (opsional)",
+    "en": "Extras (optional)"
+  },
+  "registration.fill_in": {
+    "id": "Isi formulir",
+    "en": "Fill in"
+  },
+  "registration.flow_has_no_stages": {
+    "id": "Alur {flowCode} tidak punya tahap",
+    "en": "Flow {flowCode} has no stages"
+  },
+  "registration.from_estate": {
+    "id": "kebun {estate}",
+    "en": "estate {estate}"
+  },
+  "registration.from_sap_change_it_if": {
+    "id": "Dari SAP; ubah bila perlu.",
+    "en": "From SAP; change it if needed."
+  },
+  "registration.from_the_do_change": {
+    "id": "Dari DO; ubah bila di surat berbeda.",
+    "en": "From the DO; change it if the paper says otherwise."
+  },
+  "registration.from_the_po_do_register": {
+    "id": "Dari register PO / DO",
+    "en": "From the PO / DO register"
+  },
+  "registration.gross_kg": {
+    "id": "Berat kotor (kg)",
+    "en": "Gross (kg)"
+  },
+  "registration.hold_the_qr_inside": {
+    "id": "Tahan QR di dalam bingkai. Formulir terisi begitu kodenya terbaca.",
+    "en": "Hold the QR inside the frame. The form fills in as soon as the code is read."
+  },
+  "registration.in": {
+    "id": "Masuk {registeredAt}",
+    "en": "In {registeredAt}"
+  },
+  "registration.in_process": {
+    "id": "Dalam proses",
+    "en": "In process"
+  },
+  "registration.incomplete": {
+    "id": "belum lengkap",
+    "en": "incomplete"
+  },
+  "registration.intercompany": {
+    "id": "Intercompany",
+    "en": "Intercompany"
+  },
+  "registration.intercompany_type_the_wb_ticket": {
+    "id": "Intercompany: ketik nomor tiket WB lalu tekan Periksa. Pihak lain: pindai QR yang dibawa supir atau ketik kodenya. Formulir terisi sendiri; periksa sebelum menyimpan.",
+    "en": "Intercompany: type the WB ticket number and press Check. Other party: scan the QR the driver brings or type its code. The form fills in; check it before saving."
+  },
+  "registration.is_a_wb_ticket": {
+    "id": "{code} adalah tiket WB dari staging; pilih Intercompany",
+    "en": "{code} is a WB ticket from staging; choose Intercompany"
+  },
+  "registration.is_not_a_pre_registration": {
+    "id": "{typed} bukan kode pra-registrasi; periksa karakternya",
+    "en": "{typed} is not a pre-registration code; check the characters"
+  },
+  "registration.is_not_a_wb_ticket": {
+    "id": "{code} bukan tiket WB dari staging; pilih Pihak lain untuk kode QR",
+    "en": "{code} is not a WB ticket from staging; choose Other party for a QR code"
+  },
+  "registration.keep_editing": {
+    "id": "Lanjut mengisi",
+    "en": "Keep editing"
+  },
+  "registration.keep_my_values": {
+    "id": "Pertahankan isian saya",
+    "en": "Keep my values"
+  },
+  "registration.leave_empty_to_fill": {
+    "id": "Kosongkan untuk mengisi formulir dengan tangan.",
+    "en": "Leave empty to fill in the form by hand."
+  },
+  "registration.leave_empty_when_the_truck": {
+    "id": "Kosongkan bila truk tidak mengantre di parkir penyangga.",
+    "en": "Leave empty when the truck did not queue at the buffer parking."
+  },
+  "registration.list_may_be_old": {
+    "id": "Daftarnya mungkin sudah lama.",
+    "en": "The list may be old."
+  },
+  "registration.loading_note_has_no_planned": {
+    "id": "Loading note {number} tidak punya kuantitas rencana di SAP",
+    "en": "Loading note {number} has no planned quantity in SAP"
+  },
+  "registration.loading_note_is_already_on": {
+    "id": "Loading note {number} sudah dipakai {number2} ({plateNumber})",
+    "en": "Loading note {number} is already on {number2} ({plateNumber})"
+  },
+  "registration.loading_note_is_not": {
+    "id": "Loading note {number} bukan loading note terbuka dari DO {doNumber} di SAP",
+    "en": "Loading note {number} is not an open loading note of DO {doNumber} in SAP"
+  },
+  "registration.loading_note_is_on_two": {
+    "id": "Loading note {twice} dipakai di dua DO truk ini",
+    "en": "Loading note {twice} is on two DOs of this truck"
+  },
+  "registration.loading_note_is_taken": {
+    "id": "{number} {taken}",
+    "en": "{number} is {taken}"
+  },
+  "registration.loading_note_was_already_weighed": {
+    "id": "Loading note {number} sudah ditimbang di SAP",
+    "en": "Loading note {number} was already weighed in SAP"
+  },
+  "registration.loading_the_loading_notes": {
+    "id": "Memuat loading note dari SAP…",
+    "en": "Loading the loading notes from SAP…"
+  },
+  "registration.loading_the_qc_list": {
+    "id": "Memuat daftar QC…",
+    "en": "Loading the QC list…"
+  },
+  "registration.looking_up": {
+    "id": "Mencari…",
+    "en": "Looking up…"
+  },
+  "registration.mill_net_kg": {
+    "id": "Netto pabrik (kg)",
+    "en": "Mill net (kg)"
+  },
+  "registration.mill_net_kg_with_factory_net": {
+    "id": "· netto pabrik {factoryNet} kg",
+    "en": "· mill net {factoryNet} kg"
+  },
+  "registration.mill_net_of": {
+    "id": "netto pabrik {kg} kg",
+    "en": "mill net {kg} kg"
+  },
+  "registration.net_before_deduction": {
+    "id": "Netto sebelum potongan",
+    "en": "Net before deduction"
+  },
+  "registration.no_cancelled_registrations": {
+    "id": "Tidak ada registrasi yang dibatalkan.",
+    "en": "No cancelled registrations."
+  },
+  "registration.no_completed_registrations": {
+    "id": "Tidak ada registrasi yang selesai.",
+    "en": "No completed registrations."
+  },
+  "registration.no_driver": {
+    "id": "Tanpa supir",
+    "en": "No driver"
+  },
+  "registration.no_open_do": {
+    "id": "Tidak ada DO terbuka di register yang cocok dengan {documents}; tambahkan DO dengan tangan.",
+    "en": "No open DO in the register matches {documents}; add the DO by hand."
+  },
+  "registration.no_open_loading_note": {
+    "id": "DO ini tidak punya loading note yang terbuka",
+    "en": "No open loading note on this DO"
+  },
+  "registration.no_plant_flow_is_set": {
+    "id": "Belum ada alur plant untuk tipe transaksi {transactionCode}",
+    "en": "No plant flow is set up for transaction type {transactionCode}"
+  },
+  "registration.no_plate": {
+    "id": "Tanpa plat",
+    "en": "No plate"
+  },
+  "registration.no_pre_registration_truck": {
+    "id": "Tidak ada truk pra-registrasi {code} untuk plant ini",
+    "en": "No pre-registration truck {code} for this plant"
+  },
+  "registration.no_ready_truck": {
+    "id": "Tidak ada truk {number} yang siap untuk plant ini",
+    "en": "No ready truck of {number} for this plant"
+  },
+  "registration.no_registrations_yet": {
+    "id": "Belum ada registrasi.",
+    "en": "No registrations yet."
+  },
+  "registration.no_rejected_registrations": {
+    "id": "Tidak ada registrasi yang ditolak.",
+    "en": "No rejected registrations."
+  },
+  "registration.no_trucks_in_sampling_lab": {
+    "id": "Tidak ada truk di sampling, lab, muat, atau bongkar.",
+    "en": "No trucks in sampling, lab, loading or unloading."
+  },
+  "registration.no_trucks_waiting": {
+    "id": "Tidak ada truk yang menunggu timbangan.",
+    "en": "No trucks waiting for the weighbridge."
+  },
+  "registration.no_trucks_waiting_to_register": {
+    "id": "Tidak ada truk yang menunggu registrasi keluar.",
+    "en": "No trucks waiting to register out."
+  },
+  "registration.no_upstream_weighbridge_ticket": {
+    "id": "Tidak ada tiket timbangan asal {code}",
+    "en": "No upstream weighbridge ticket {code}"
+  },
+  "registration.not_answered": {
+    "id": "Belum dijawab",
+    "en": "Not answered"
+  },
+  "registration.not_in_sap": {
+    "id": "{number} · tidak ada di SAP",
+    "en": "{number} · not in SAP"
+  },
+  "registration.not_waiting_for_registration_out": {
+    "id": "{number} tidak sedang menunggu registrasi keluar (tahap {stage}, {status})",
+    "en": "{number} is not waiting for registration out (stage {stage}, {status})"
+  },
+  "registration.of_gross_less_tare_fill": {
+    "id": "Dari berat kotor dikurangi tara. Isi kg atau %, jangan keduanya.",
+    "en": "Of gross less tare. Fill in kg or %, not both."
+  },
+  "registration.of_required_items_complete": {
+    "id": "{done} dari {count} butir wajib sudah lengkap",
+    "en": "{done} of {count} required items complete"
+  },
+  "registration.on_hold": {
+    "id": "Ditahan",
+    "en": "On hold"
+  },
+  "registration.on_the_report": {
+    "id": "Di laporan",
+    "en": "On the report"
+  },
+  "registration.on_the_ticket": {
+    "id": "Di tiket",
+    "en": "On the ticket"
+  },
+  "registration.one_set_per_truck": {
+    "id": "Satu set per truk, dari daftar QC PO/DO pertama ({label}). Ketik nilai kebun dari surat supir; nilai pabrik diisi saat timbang keluar.",
+    "en": "One set per truck, from the QC list of the first PO/DO ({label}). Type the estate's values from the driver's papers; the mill values are filled in at weigh-out."
+  },
+  "registration.only_if_the_ticket": {
+    "id": "Hanya bila ada di tiket",
+    "en": "Only if the ticket has one"
+  },
+  "registration.opening_the_camera": {
+    "id": "Membuka kamera…",
+    "en": "Opening the camera…"
+  },
+  "registration.origin_wb_ticket": {
+    "id": "Tiket WB asal",
+    "en": "Origin WB ticket"
+  },
+  "registration.other_party": {
+    "id": "Pihak lain",
+    "en": "Other party"
+  },
+  "registration.out": {
+    "id": "Keluar {checkedOutAt}",
+    "en": "Out {checkedOutAt}"
+  },
+  "registration.over_delivery_tolerance": {
+    "id": "Toleransi kelebihan kirim (%)",
+    "en": "Over-delivery tolerance (%)"
+  },
+  "registration.photo_of": {
+    "id": "Foto {name}",
+    "en": "Photo of {name}"
+  },
+  "registration.pick_the_loading_note": {
+    "id": "Pilih loading note DO ini",
+    "en": "Pick the loading note of this DO"
+  },
+  "registration.pick_the_truck": {
+    "id": "Pilih truk dan supir dari master SAP, lalu foto supirnya.",
+    "en": "Pick the truck and the driver from the SAP masters, and photograph the driver."
+  },
+  "registration.pick_the_truck_at": {
+    "id": "{number} · {partnerName}: pilih truk yang ada di gerbang",
+    "en": "{number} · {partnerName}: pick the truck at the gate"
+  },
+  "registration.po_do_details": {
+    "id": "Rincian PO / DO",
+    "en": "PO / DO details"
+  },
+  "registration.po_do_number": {
+    "id": "Nomor PO / DO",
+    "en": "PO / DO number"
+  },
+  "registration.po_item_has_no_open": {
+    "id": "PO {documentNumber} item {documentItem} tidak punya PO/DO terbuka di register ini; tambahkan PO/DO dengan tangan.",
+    "en": "PO {documentNumber} item {documentItem} has no open PO/DO in the register here; add the PO/DO by hand."
+  },
+  "registration.po_item_matches_pick": {
+    "id": "PO {documentNumber} item {documentItem} cocok dengan {multiple}; pilih PO/DO yang benar.",
+    "en": "PO {documentNumber} item {documentItem} matches {multiple}; pick the right PO/DO."
+  },
+  "registration.pre_registration_has_no_driver": {
+    "id": "Pra-registrasi tidak mencantumkan SIM supir; pilih supirnya.",
+    "en": "Pre-registration has no driver licence; pick the driver."
+  },
+  "registration.pre_registration_has_no_truck": {
+    "id": "Pra-registrasi tidak mencantumkan plat truk; pilih truknya.",
+    "en": "Pre-registration has no truck plate; pick the truck."
+  },
+  "registration.pre_registration_truck_for": {
+    "id": "Truk pra-registrasi {kind} {truckCode} untuk {name}",
+    "en": "{kind} pre-registration truck {truckCode} for {name}"
+  },
+  "registration.qc_item": {
+    "id": "Item QC",
+    "en": "QC item"
+  },
+  "registration.quality_qc": {
+    "id": "Kualitas (QC)",
+    "en": "Quality (QC)"
+  },
+  "registration.quality_qc_on_the_ticket": {
+    "id": "Kualitas (QC) di tiket",
+    "en": "Quality (QC) on the ticket"
+  },
+  "registration.queue_ticket": {
+    "id": "Tiket antrean",
+    "en": "Queue ticket"
+  },
+  "registration.queue_ticket_rfid_card": {
+    "id": "Tiket antrean & kartu RFID",
+    "en": "Queue ticket & RFID card"
+  },
+  "registration.reason": {
+    "id": "{baseMsg} Alasan: {remarks}",
+    "en": "{baseMsg} Reason: {remarks}"
+  },
+  "registration.registration_saved": {
+    "id": "Registrasi {created} tersimpan.",
+    "en": "Registration {created} saved."
+  },
+  "registration.registration_stage": {
+    "id": "Tahap registrasi",
+    "en": "Registration stage"
+  },
+  "registration.registration_summary": {
+    "id": "Ringkasan registrasi",
+    "en": "Registration summary"
+  },
+  "registration.reload": {
+    "id": "Muat ulang",
+    "en": "Reload"
+  },
+  "registration.reload_failed": {
+    "id": "Gagal memuat ulang",
+    "en": "Reload failed"
+  },
+  "registration.remark_printed_on_the_ticket": {
+    "id": "Keterangan yang dicetak di tiket",
+    "en": "Remark printed on the ticket"
+  },
+  "registration.remark_shown_on_the_report": {
+    "id": "Keterangan yang tampil di laporan",
+    "en": "Remark shown on the report"
+  },
+  "registration.remarks": {
+    "id": "Keterangan",
+    "en": "Remarks"
+  },
+  "registration.remove": {
+    "id": "Hapus",
+    "en": "Remove"
+  },
+  "registration.remove_po_do": {
+    "id": "Hapus PO / DO {index}",
+    "en": "Remove PO / DO {index}"
+  },
+  "registration.remove_with_title": {
+    "id": "Hapus {title}",
+    "en": "Remove {title}"
+  },
+  "registration.replace_what_is_typed": {
+    "id": "Ganti isian yang sudah ada?",
+    "en": "Replace what is typed?"
+  },
+  "registration.required": {
+    "id": "Wajib",
+    "en": "Required"
+  },
+  "registration.retake": {
+    "id": "Foto ulang",
+    "en": "Retake"
+  },
+  "registration.sap_loading_note": {
+    "id": "Loading note SAP",
+    "en": "SAP loading note"
+  },
+  "registration.sap_loading_notes_could_not": {
+    "id": "Loading note SAP gagal dimuat",
+    "en": "SAP loading notes could not be loaded"
+  },
+  "registration.sap_spec": {
+    "id": "Spek SAP",
+    "en": "SAP spec"
+  },
+  "registration.saps_tolerance_could_not_be": {
+    "id": "Toleransi SAP tidak bisa dibaca; bila kosong, nilai SAP dipakai saat disimpan.",
+    "en": "SAP's tolerance could not be read; empty takes SAP's on save."
+  },
+  "registration.save_registration": {
+    "id": "Simpan registrasi",
+    "en": "Save registration"
+  },
+  "registration.scan_the_drivers_qr": {
+    "id": "Pindai QR supir",
+    "en": "Scan the driver's QR"
+  },
+  "registration.scan_the_qr_or_type": {
+    "id": "Pindai QR atau ketik kode atau nomornya",
+    "en": "Scan the QR or type the code or number"
+  },
+  "registration.scan_the_qr_the_driver": {
+    "id": "Pindai QR yang dibawa supir",
+    "en": "Scan the QR the driver brings"
+  },
+  "registration.scan_with_the_camera": {
+    "id": "Pindai dengan kamera",
+    "en": "Scan with the camera"
+  },
+  "registration.seal_number": {
+    "id": "Nomor segel",
+    "en": "Seal number"
+  },
+  "registration.search_a_licence_number": {
+    "id": "Cari nomor SIM atau nama",
+    "en": "Search a licence number or name"
+  },
+  "registration.search_a_plate_e_g": {
+    "id": "Cari plat, mis. KB 1234 AB",
+    "en": "Search a plate, e.g. KB 1234 AB"
+  },
+  "registration.search_a_po_do_contract": {
+    "id": "Cari nomor PO, DO, kontrak, atau PI",
+    "en": "Search a PO, DO, contract or PI number"
+  },
+  "registration.search_a_po_do_contract_or_pi": {
+    "id": "Cari nomor PO, DO, kontrak, atau PI {sharedType}",
+    "en": "Search a {sharedType} PO, DO, contract or PI number"
+  },
+  "registration.search_a_tanker": {
+    "id": "Cari tangki",
+    "en": "Search a tanker"
+  },
+  "registration.search_a_transporter": {
+    "id": "Cari transporter",
+    "en": "Search a transporter"
+  },
+  "registration.search_plate_driver_po_do": {
+    "id": "Cari plat, supir, PO/DO, registrasi…",
+    "en": "Search plate, driver, PO/DO, registration…"
+  },
+  "registration.show_the_photo_of": {
+    "id": "Tampilkan foto {name}",
+    "en": "Show the photo of {name}"
+  },
+  "registration.so_of_open_in_sap": {
+    "id": "SO {salesDocument} · {open} dari {count} terbuka di SAP",
+    "en": "SO {salesDocument} · {open} of {count} open in SAP"
+  },
+  "registration.some_fields_need_fixing": {
+    "id": "Ada isian yang perlu diperbaiki.",
+    "en": "Some fields need fixing."
+  },
+  "registration.stage": {
+    "id": "Tahap",
+    "en": "Stage"
+  },
+  "registration.status_active": {
+    "id": "aktif",
+    "en": "active"
+  },
+  "registration.status_cancelled": {
+    "id": "dibatalkan",
+    "en": "cancelled"
+  },
+  "registration.status_completed": {
+    "id": "selesai",
+    "en": "completed"
+  },
+  "registration.status_on_hold": {
+    "id": "ditahan",
+    "en": "on_hold"
+  },
+  "registration.status_rejected": {
+    "id": "ditolak",
+    "en": "rejected"
+  },
+  "registration.step_of": {
+    "id": "Langkah {step} dari {steps}",
+    "en": "Step {step} of {steps}"
+  },
+  "registration.step_of_with_step_and_steps": {
+    "id": "Langkah {step} dari {steps} · {name}",
+    "en": "Step {step} of {steps} · {name}"
+  },
+  "registration.take_photo": {
+    "id": "Ambil foto",
+    "en": "Take photo"
+  },
+  "registration.taken": {
+    "id": "Sudah diambil",
+    "en": "Taken"
+  },
+  "registration.taken_with_the_desk_camera": {
+    "id": "Diambil dengan kamera meja. Setiap tahap mencocokkan supir dengan foto ini.",
+    "en": "Taken with the desk camera. Each stage checks the driver against this photo."
+  },
+  "registration.tanker": {
+    "id": "Tangki {tankerNumber}",
+    "en": "Tanker {tankerNumber}"
+  },
+  "registration.tanker_is_not": {
+    "id": "Tangki tidak ada di master tangki SAP",
+    "en": "Tanker is not in the SAP tanker master"
+  },
+  "registration.tanker_number": {
+    "id": "Nomor tangki",
+    "en": "Tanker number"
+  },
+  "registration.tanker_truck": {
+    "id": "Truk tangki",
+    "en": "Tanker truck"
+  },
+  "registration.tanker_with_tanker_number": {
+    "id": "· Tangki {tankerNumber}",
+    "en": "· Tanker {tankerNumber}"
+  },
+  "registration.tap_the_card": {
+    "id": "Tap kartu",
+    "en": "Tap the card"
+  },
+  "registration.tare_kg": {
+    "id": "Tara (kg)",
+    "en": "Tare (kg)"
+  },
+  "registration.the_camera_only_opens_when": {
+    "id": "Kamera hanya bisa dibuka bila konsol diakses lewat HTTPS. Minta IT membuka konsol lewat HTTPS.",
+    "en": "The camera only opens when the console is served over HTTPS. Ask IT to open the console over HTTPS."
+  },
+  "registration.the_camera_only_opens_when_the_console": {
+    "id": "Kamera hanya bisa dibuka bila konsol diakses lewat HTTPS. Gunakan pemindai QR atau ketik kodenya.",
+    "en": "The camera only opens when the console is served over HTTPS. Use the QR scanner or type the code."
+  },
+  "registration.the_card_the_driver_taps": {
+    "id": "Kartu yang ditap supir di setiap tahap, dari timbangan sampai keluar.",
+    "en": "The card the driver taps at every stage, from the weighbridge to the exit."
+  },
+  "registration.the_code_was_not_found": {
+    "id": "Kode tidak ditemukan",
+    "en": "The code was not found"
+  },
+  "registration.the_driver_is_blacklisted": {
+    "id": "Supir berstatus blacklist di data master WB.NET.",
+    "en": "The driver is blacklisted in the WB.NET master data."
+  },
+  "registration.the_driver_photo_is_not": {
+    "id": "Foto supir bukan JPEG yang bisa dibaca; ambil ulang",
+    "en": "The driver photo is not a readable JPEG; take it again"
+  },
+  "registration.the_driver_with_licence": {
+    "id": "Driver dengan SIM {licenseNumber} ({driverName}) berada dalam daftar blacklist.",
+    "en": "The driver with licence {licenseNumber} ({driverName}) is on the blacklist."
+  },
+  "registration.the_form_is_filled_again": {
+    "id": "Formulir diisi ulang dari {code}. Kartu dan foto tetap.",
+    "en": "The form is filled again from {code}. The card and photo stay."
+  },
+  "registration.the_planned_loading_date": {
+    "id": "Rencana tanggal muat {loadingDate}; pastikan truk memang dijadwalkan hari ini.",
+    "en": "The planned loading date is {loadingDate}; check the truck is expected today."
+  },
+  "registration.the_pos_bel_or_dos": {
+    "id": "PO (BEL) atau DO (JUL) yang dibawa truk. Satu truk bisa membawa beberapa.",
+    "en": "The POs (BEL) or DOs (JUL) the truck carries. One truck can carry several."
+  },
+  "registration.the_qc_list_could_not": {
+    "id": "Daftar QC gagal dimuat",
+    "en": "The QC list could not be loaded"
+  },
+  "registration.the_registration_number_is_assigned": {
+    "id": "Nomor registrasi dibuat saat disimpan.",
+    "en": "The registration number is assigned when saved."
+  },
+  "registration.the_ticket_has_no_driver": {
+    "id": "Tiket tidak mencantumkan supir; pilih SIM supirnya.",
+    "en": "The ticket has no driver; pick the driver licence."
+  },
+  "registration.the_ticket_has_no_so": {
+    "id": "Tiket tidak punya SO atau STO; tambahkan DO dengan tangan.",
+    "en": "The ticket has no SO or STO; add the DO by hand."
+  },
+  "registration.the_ticket_has_no_truck": {
+    "id": "Tiket tidak mencantumkan plat truk; pilih truknya.",
+    "en": "The ticket has no truck plate; pick the truck."
+  },
+  "registration.the_ticket_names_driver_pick": {
+    "id": "Tiket mencantumkan supir {driverName}; pilih SIM supirnya.",
+    "en": "The ticket names driver {driverName}; pick the driver licence."
+  },
+  "registration.the_ticket_the_truck_got": {
+    "id": "Tiket yang didapat truk di parkir penyangga, dan kartu yang ditap supir di setiap tahap.",
+    "en": "The ticket the truck got at the buffer parking, and the card the driver taps at every stage."
+  },
+  "registration.the_ticket_weights_are_incomplete": {
+    "id": "Berat di tiket tidak lengkap; isi tiket pihak lain dengan tangan.",
+    "en": "The ticket weights are incomplete; enter the other-party ticket by hand."
+  },
+  "registration.the_truck_brings_no_wb": {
+    "id": "Truk tidak membawa tiket WB",
+    "en": "The truck brings no WB ticket"
+  },
+  "registration.the_wb_ticket_from_staging": {
+    "id": "Tiket WB dari staging. Tombol Periksa mengisinya; lengkapi yang masih kosong.",
+    "en": "The WB ticket from staging. Check fills it in; complete what is missing."
+  },
+  "registration.this_card_is_still": {
+    "id": "Kartu ini masih dipakai {number} ({plateNumber}). Selesaikan atau batalkan registrasi itu dulu.",
+    "en": "This card is still with {number} ({plateNumber}). Finish or cancel that registration first."
+  },
+  "registration.this_dos_commodity_has_no": {
+    "id": "Komoditi DO ini tidak punya item QC di master komoditi.",
+    "en": "This DO's commodity has no QC items in the commodity master."
+  },
+  "registration.this_registration_has_no_driver": {
+    "id": "Registrasi ini tidak punya foto supir",
+    "en": "This registration has no driver photo"
+  },
+  "registration.ticket": {
+    "id": "Tiket",
+    "en": "Ticket"
+  },
+  "registration.ticket_is_for_plant_not": {
+    "id": "Tiket {number} untuk plant {toPlant}, bukan plant ini",
+    "en": "Ticket {number} is for plant {toPlant}, not this plant"
+  },
+  "registration.ticket_is_not_a_dispatch": {
+    "id": "Tiket {number} bukan pengiriman dari plant {fromPlant}; pindai tiket yang dibawa truk saat berangkat",
+    "en": "Ticket {number} is not a dispatch of plant {fromPlant}; scan the ticket the truck left with"
+  },
+  "registration.ticket_number": {
+    "id": "Nomor tiket",
+    "en": "Ticket number"
+  },
+  "registration.time_in_plant": {
+    "id": "Lama di plant",
+    "en": "Time in plant"
+  },
+  "registration.tolerance": {
+    "id": "· toleransi {overDeliveryPercent}%",
+    "en": "· tolerance {overDeliveryPercent}%"
+  },
+  "registration.transaction_type_must_carry": {
+    "id": "Tipe transaksi {code} harus memakai loading note SAP yang masih terbuka dari DO ini. Timbang keluar boleh melebihi rencana loading note sebesar toleransinya.",
+    "en": "Transaction type {code} must carry an open SAP loading note of this DO. The weigh-out may go over the loading note plan by the tolerance."
+  },
+  "registration.transaction_type_needs_a_loading": {
+    "id": "Tipe transaksi {code} membutuhkan loading note pada DO {doNumber}",
+    "en": "Transaction type {code} needs a loading note on DO {doNumber}"
+  },
+  "registration.transaction_type_needs_a_tanker": {
+    "id": "Tipe transaksi {tankerType} membutuhkan tangki.",
+    "en": "Transaction type {tankerType} needs a tanker."
+  },
+  "registration.transaction_type_needs_the_tanker": {
+    "id": "Tipe transaksi {tankerType} membutuhkan nomor tangki",
+    "en": "Transaction type {tankerType} needs the tanker number"
+  },
+  "registration.transporter_code": {
+    "id": "Kode transporter",
+    "en": "Transporter code"
+  },
+  "registration.transporter_is_not": {
+    "id": "Transporter tidak ada di master transporter SAP",
+    "en": "Transporter is not in the SAP transporter master"
+  },
+  "registration.transporter_name": {
+    "id": "Nama transporter",
+    "en": "Transporter name"
+  },
+  "registration.truck_driver": {
+    "id": "Truk & supir",
+    "en": "Truck & driver"
+  },
+  "registration.truck_from_pre_registration": {
+    "id": "Truk {plateNumber} dari pra-registrasi tidak ada di master truk; pilih truknya.",
+    "en": "Truck {plateNumber} from pre-registration is not in the truck master; pick the truck."
+  },
+  "registration.truck_has_no_confirmed_loading": {
+    "id": "Truk {truckCode} belum punya loading note yang dikonfirmasi",
+    "en": "Truck {truckCode} has no confirmed loading note yet"
+  },
+  "registration.truck_is_not_approved": {
+    "id": "Truk {truckCode} belum disetujui Logistik",
+    "en": "Truck {truckCode} is not approved by Logistics yet"
+  },
+  "registration.truck_on_the_ticket": {
+    "id": "Truk {plateNumber} di tiket tidak ada di master truk; pilih truknya.",
+    "en": "Truck {plateNumber} on the ticket is not in the truck master; pick the truck."
+  },
+  "registration.truck_origin": {
+    "id": "Asal truk",
+    "en": "Truck origin"
+  },
+  "registration.truck_plate": {
+    "id": "Plat truk",
+    "en": "Truck plate"
+  },
+  "registration.truck_plate_is_not": {
+    "id": "Plat truk tidak ada di master truk SAP",
+    "en": "Truck plate is not in the SAP truck master"
+  },
+  "registration.truck_was_cancelled_in_pre": {
+    "id": "Truk {sourceCode} sudah dibatalkan di pra-registrasi",
+    "en": "Truck {sourceCode} was cancelled in pre-registration"
+  },
+  "registration.truck_was_cancelled_in_pre_registration": {
+    "id": "Truk {truckCode} sudah dibatalkan di pra-registrasi",
+    "en": "Truck {truckCode} was cancelled in pre-registration"
+  },
+  "registration.trucks_registered_at_the_gate": {
+    "id": "Truk yang diregistrasi di gerbang.",
+    "en": "Trucks registered at the gate."
+  },
+  "registration.try_sap_again": {
+    "id": "coba SAP lagi",
+    "en": "try SAP again"
+  },
+  "registration.type_from_papers": {
+    "id": "Ketik nomornya dari surat supir, atau {retry}.",
+    "en": "Type the number from the driver's papers, or {retry}."
+  },
+  "registration.type_the_loading_note_number": {
+    "id": "Ketik nomor loading note",
+    "en": "Type the loading note number"
+  },
+  "registration.type_the_wb_ticket_number": {
+    "id": "Ketik nomor tiket WB; datanya dari staging",
+    "en": "Type the WB ticket number; data comes from staging"
+  },
+  "registration.type_the_wb_ticket_number_2": {
+    "id": "Ketik nomor tiket WB",
+    "en": "Type the WB ticket number"
+  },
+  "registration.unable_to_load_registrations": {
+    "id": "Registrasi gagal dimuat.",
+    "en": "Unable to load registrations."
+  },
+  "registration.unable_to_save_the_registration": {
+    "id": "Registrasi gagal disimpan.",
+    "en": "Unable to save the registration."
+  },
+  "registration.upstream_ticket_from_plant": {
+    "id": "Tiket asal {number} dari plant {fromPlant}",
+    "en": "Upstream ticket {number} from plant {fromPlant}"
+  },
+  "registration.waiting_for_a_card": {
+    "id": "Menunggu kartu",
+    "en": "Waiting for a card"
+  },
+  "registration.was_checked_out_by_someone": {
+    "id": "{number} sudah diregistrasi keluar oleh orang lain; muat ulang",
+    "en": "{number} was checked out by someone else; reload it"
+  },
+  "registration.wb_ticket_number": {
+    "id": "Nomor tiket WB",
+    "en": "WB ticket number"
+  },
+  "registration.weighbridge_in": {
+    "id": "Timbang masuk",
+    "en": "Weighbridge in"
+  },
+  "registration.weighbridge_out": {
+    "id": "Timbang keluar",
+    "en": "Weighbridge out"
+  },
+  "registration.weighed_four_times": {
+    "id": "Ditimbang empat kali",
+    "en": "Weighed four times"
+  },
+  "registration.weighed_in_and_out": {
+    "id": "Ditimbang masuk dan keluar",
+    "en": "Weighed in and out"
+  },
+  "registration.weighing": {
+    "id": "Penimbangan",
+    "en": "Weighing"
+  },
+  "registration.what_is_filled": {
+    "id": "Isian yang ada dikosongkan. Kartu, tiket antrean, dan foto tetap.",
+    "en": "What is filled in is cleared. The card, queue ticket and photo stay."
+  },
+  "registration.yes_check_ticket_details": {
+    "id": "Ya · periksa rincian tiket",
+    "en": "Yes · check ticket details"
+  },
+  "registration.yes_net_kg": {
+    "id": "Ya · netto {net} kg",
+    "en": "Yes · net {net} kg"
+  },
+  "report.100_page": {
+    "id": "100 / halaman",
+    "en": "100 / page"
+  },
+  "report.200_page": {
+    "id": "200 / halaman",
+    "en": "200 / page"
+  },
+  "report.500_page": {
+    "id": "500 / halaman",
+    "en": "500 / page"
+  },
+  "report.address": {
+    "id": "Alamat",
+    "en": "Address"
+  },
+  "report.all": {
+    "id": "Semua",
+    "en": "All"
+  },
+  "report.all_commodities": {
+    "id": "Semua komoditi",
+    "en": "All commodities"
+  },
+  "report.all_dates": {
+    "id": "All Dates",
+    "en": "All Dates"
+  },
+  "report.all_dates_2": {
+    "id": "Semua Tanggal",
+    "en": "All Dates"
+  },
+  "report.all_dos": {
+    "id": "Semua DO",
+    "en": "All DOs"
+  },
+  "report.all_estates": {
+    "id": "Semua kebun",
+    "en": "All estates"
+  },
+  "report.all_relations": {
+    "id": "Semua relasi",
+    "en": "All relations"
+  },
+  "report.all_with_total_rows": {
+    "id": "Semua ({totalRows})",
+    "en": "All ({totalRows})"
+  },
+  "report.and": {
+    "id": "{from} And {to}",
+    "en": "{from} And {to}"
+  },
+  "report.approved_by": {
+    "id": "Disetujui Oleh",
+    "en": "Approved By"
+  },
+  "report.blacklist_date_between": {
+    "id": "Blacklist Date Between",
+    "en": "Blacklist Date Between"
+  },
+  "report.blacklist_reason": {
+    "id": "Alasan Diblacklist",
+    "en": "Blacklist Reason"
+  },
+  "report.change_filter": {
+    "id": "Ubah Filter",
+    "en": "Change Filter"
+  },
+  "report.check_uncheck_all": {
+    "id": "Pilih / Kosongkan Semua",
+    "en": "Check / Uncheck All"
+  },
+  "report.check_uncheck_all_of": {
+    "id": "Pilih / Kosongkan Semua ({count} dari {count2})",
+    "en": "Check / Uncheck All ({count} of {count2})"
+  },
+  "report.checked_by": {
+    "id": "Dicek Oleh",
+    "en": "Checked By"
+  },
+  "report.choose_commodity": {
+    "id": "Pilih Komoditi",
+    "en": "Choose Commodity"
+  },
+  "report.choose_commodity_2": {
+    "id": "Pilih Komoditi",
+    "en": "Choose Commodity"
+  },
+  "report.choose_company": {
+    "id": "Pilih Company",
+    "en": "Choose Company"
+  },
+  "report.choose_contract_no": {
+    "id": "Pilih No. Kontrak",
+    "en": "Choose Contract No."
+  },
+  "report.choose_do_no": {
+    "id": "Pilih No. DO",
+    "en": "Choose DO No."
+  },
+  "report.choose_driver_licence_no": {
+    "id": "Pilih No SIM",
+    "en": "Choose Driver Licence No."
+  },
+  "report.choose_estate": {
+    "id": "Pilih Kebun",
+    "en": "Choose Estate"
+  },
+  "report.choose_first_do_number": {
+    "id": "Pilih Nomor DO Awal",
+    "en": "Choose First DO Number"
+  },
+  "report.choose_last_do_number": {
+    "id": "Pilih Nomor DO Akhir",
+    "en": "Choose Last DO Number"
+  },
+  "report.choose_location": {
+    "id": "Pilih Location",
+    "en": "Choose Location"
+  },
+  "report.choose_q_standard": {
+    "id": "Pilih Q.Standard",
+    "en": "Choose Q.Standard"
+  },
+  "report.choose_relation": {
+    "id": "Pilih Relasi",
+    "en": "Choose Relation"
+  },
+  "report.choose_supplier_relation": {
+    "id": "Pilih Supplier / Relasi",
+    "en": "Choose Supplier / Relation"
+  },
+  "report.choose_tanker": {
+    "id": "Pilih Tanker",
+    "en": "Choose Tanker"
+  },
+  "report.choose_transaction_type": {
+    "id": "Pilih Tipe Transaksi",
+    "en": "Choose Transaction Type"
+  },
+  "report.choose_transporter": {
+    "id": "Pilih Transporter",
+    "en": "Choose Transporter"
+  },
+  "report.choose_transporter_2": {
+    "id": "Pilih Pengangkutan",
+    "en": "Choose Transporter"
+  },
+  "report.choose_truck_number": {
+    "id": "Pilih Nomor Truck",
+    "en": "Choose Truck Number"
+  },
+  "report.code": {
+    "id": "Kode",
+    "en": "Code"
+  },
+  "report.code_do": {
+    "id": "Kode / DO",
+    "en": "Code / DO"
+  },
+  "report.code_number": {
+    "id": "Kode / Nomor",
+    "en": "Code / Number"
+  },
+  "report.columns_of": {
+    "id": "Pilihan Kolom ({count} dari {count2})",
+    "en": "Columns ({count} of {count2})"
+  },
+  "report.columns_shown": {
+    "id": "Tampilan Kolom",
+    "en": "Columns Shown"
+  },
+  "report.commodity": {
+    "id": "Commodity",
+    "en": "Commodity"
+  },
+  "report.commodity_code": {
+    "id": "Kode Komoditi : {commodityCode}",
+    "en": "Commodity Code : {commodityCode}"
+  },
+  "report.company_code": {
+    "id": "Company Code",
+    "en": "Company Code"
+  },
+  "report.company_code_default_plant": {
+    "id": "Kode company (default plant)",
+    "en": "Company code (default plant)"
+  },
+  "report.company_name": {
+    "id": "Company Name",
+    "en": "Company Name"
+  },
+  "report.contract": {
+    "id": "Kontrak",
+    "en": "Contract"
+  },
+  "report.contract_2": {
+    "id": "Contract",
+    "en": "Contract"
+  },
+  "report.contract_no": {
+    "id": "Contract No.",
+    "en": "Contract No."
+  },
+  "report.contract_no_2": {
+    "id": "Contract No",
+    "en": "Contract No"
+  },
+  "report.cumulative_daily": {
+    "id": "Kumulatif Harian",
+    "en": "Cumulative Daily"
+  },
+  "report.cumulative_daily_report": {
+    "id": "CUMULATIVE DAILY REPORT",
+    "en": "CUMULATIVE DAILY REPORT"
+  },
+  "report.cumulative_monthly": {
+    "id": "Kumulatif Bulanan",
+    "en": "Cumulative Monthly"
+  },
+  "report.cumulative_monthly_report": {
+    "id": "CUMULATIVE MONTHLY REPORT",
+    "en": "CUMULATIVE MONTHLY REPORT"
+  },
+  "report.current_date": {
+    "id": "Tanggal Laporan",
+    "en": "Current Date"
+  },
+  "report.daily_report": {
+    "id": "DAILY REPORT",
+    "en": "DAILY REPORT"
+  },
+  "report.daily_report_2": {
+    "id": "Laporan Harian",
+    "en": "Daily Report"
+  },
+  "report.date": {
+    "id": "Tanggal",
+    "en": "Date"
+  },
+  "report.date_of_birth": {
+    "id": "Tanggal Lahir",
+    "en": "Date of Birth"
+  },
+  "report.deduction": {
+    "id": "Deduction",
+    "en": "Deduction"
+  },
+  "report.description": {
+    "id": "Keterangan",
+    "en": "Description"
+  },
+  "report.display_options": {
+    "id": "Pilihan Tampilan",
+    "en": "Display Options"
+  },
+  "report.do_date": {
+    "id": "Tanggal DO",
+    "en": "DO Date"
+  },
+  "report.do_details": {
+    "id": "DO DETAILS",
+    "en": "DO DETAILS"
+  },
+  "report.do_details_2": {
+    "id": "DO Details",
+    "en": "DO Details"
+  },
+  "report.do_no": {
+    "id": "DO No.",
+    "en": "DO No."
+  },
+  "report.do_no_2": {
+    "id": "DO No",
+    "en": "DO No"
+  },
+  "report.do_number": {
+    "id": "Nomor DO",
+    "en": "DO Number"
+  },
+  "report.do_number_from": {
+    "id": "Dari Nomor DO",
+    "en": "DO Number From"
+  },
+  "report.do_number_with_do_number": {
+    "id": "Nomor DO : {doNumber}",
+    "en": "DO Number : {doNumber}"
+  },
+  "report.do_so_date": {
+    "id": "DO/SO Date",
+    "en": "DO/SO Date"
+  },
+  "report.do_so_no": {
+    "id": "DO/SO No.",
+    "en": "DO/SO No."
+  },
+  "report.do_so_number": {
+    "id": "DO/SO Number",
+    "en": "DO/SO Number"
+  },
+  "report.do_so_number_2": {
+    "id": "DO/SO Number :",
+    "en": "DO/SO Number :"
+  },
+  "report.driver_blacklist_report": {
+    "id": "DRIVER BLACKLIST REPORT",
+    "en": "DRIVER BLACKLIST REPORT"
+  },
+  "report.drivers_blacklisted_at_this_plant": {
+    "id": "Daftar supir yang diblacklist di plant ini.",
+    "en": "Drivers blacklisted at this plant."
+  },
+  "report.enter_both_from_date": {
+    "id": "Masukkan kedua tanggal From Date dan To Date, atau kosongkan keduanya.",
+    "en": "Enter both From Date and To Date, or leave both empty."
+  },
+  "report.enter_the_commodity_code": {
+    "id": "Isi kode komoditi.",
+    "en": "Enter the Commodity code."
+  },
+  "report.enter_the_current_date": {
+    "id": "Isi tanggal laporan.",
+    "en": "Enter the current date."
+  },
+  "report.enter_the_start_and_end": {
+    "id": "Isi tanggal awal dan akhir.",
+    "en": "Enter the start and end date."
+  },
+  "report.enter_the_start_and_end_date": {
+    "id": "Masukkan tanggal awal dan akhir.",
+    "en": "Enter the start and end date."
+  },
+  "report.enter_the_supplier_code": {
+    "id": "Isi kode supplier.",
+    "en": "Enter the Supplier code."
+  },
+  "report.estate": {
+    "id": "Estate",
+    "en": "Estate"
+  },
+  "report.estate_qty": {
+    "id": "Qty Kebun",
+    "en": "Estate Qty"
+  },
+  "report.estate_quality": {
+    "id": "Kualitas Kebun",
+    "en": "Estate Quality"
+  },
+  "report.estate_with_code": {
+    "id": "{code} (Kebun)",
+    "en": "{code} (Estate)"
+  },
+  "report.export_csv": {
+    "id": "Ekspor CSV",
+    "en": "Export CSV"
+  },
+  "report.export_html": {
+    "id": "Ekspor HTML",
+    "en": "Export HTML"
+  },
+  "report.factory": {
+    "id": "Pabrik",
+    "en": "Factory"
+  },
+  "report.factory_quality": {
+    "id": "Kualitas Pabrik",
+    "en": "Factory Quality"
+  },
+  "report.factory_with_code": {
+    "id": "{code} (Pabrik)",
+    "en": "{code} (Factory)"
+  },
+  "report.filter": {
+    "id": "Filter",
+    "en": "Filter"
+  },
+  "report.filter_q_standard": {
+    "id": "Filter Q.Standard",
+    "en": "Filter Q.Standard"
+  },
+  "report.first_do_number": {
+    "id": "Nomor DO pertama",
+    "en": "First DO Number"
+  },
+  "report.from": {
+    "id": "Dari",
+    "en": "From"
+  },
+  "report.from_date": {
+    "id": "Dari Tanggal",
+    "en": "From Date"
+  },
+  "report.from_date_2": {
+    "id": "Dari Tanggal",
+    "en": "From Date"
+  },
+  "report.good_issue": {
+    "id": "Good Issue",
+    "en": "Good Issue"
+  },
+  "report.good_issue_per_supplier_report": {
+    "id": "GOOD ISSUE PER SUPPLIER REPORT (LA1)",
+    "en": "GOOD ISSUE PER SUPPLIER REPORT (LA1)"
+  },
+  "report.good_receive": {
+    "id": "Good Receive",
+    "en": "Good Receive"
+  },
+  "report.good_receive_per_supplier_report": {
+    "id": "GOOD RECEIVE PER SUPPLIER REPORT (LA1)",
+    "en": "GOOD RECEIVE PER SUPPLIER REPORT (LA1)"
+  },
+  "report.goods_issue": {
+    "id": "Pengeluaran",
+    "en": "Goods Issue"
+  },
+  "report.goods_receive": {
+    "id": "Penerimaan",
+    "en": "Goods Receive"
+  },
+  "report.grand_total": {
+    "id": "GRAND TOTAL",
+    "en": "GRAND TOTAL"
+  },
+  "report.gross": {
+    "id": "Berat Kotor",
+    "en": "Gross"
+  },
+  "report.gross_tare": {
+    "id": "Gross / Tare",
+    "en": "Gross / Tare"
+  },
+  "report.group_by": {
+    "id": "Kelompokkan Menurut",
+    "en": "Group By"
+  },
+  "report.gunny_as_deduction": {
+    "id": "Goni sbg Potong",
+    "en": "Gunny as Deduction"
+  },
+  "report.hide_table_line": {
+    "id": "Sembunyikan Garis Tabel",
+    "en": "Hide Table Line"
+  },
+  "report.in": {
+    "id": "In",
+    "en": "In"
+  },
+  "report.inbound": {
+    "id": "Inbound",
+    "en": "Inbound"
+  },
+  "report.include_trucks_not_weighed_out": {
+    "id": "Termasuk Truk Gantung",
+    "en": "Include Trucks Not Weighed Out"
+  },
+  "report.include_trucks_not_weighed_out_2": {
+    "id": "Termasuk Truck Gantung",
+    "en": "Include Trucks Not Weighed Out"
+  },
+  "report.include_trucks_without_a_1st": {
+    "id": "Termasuk yang Belum Timbang Pertama",
+    "en": "Include Trucks Without a 1st Weighing"
+  },
+  "report.incoterm": {
+    "id": "Incoterm",
+    "en": "Incoterm"
+  },
+  "report.kb_non_kb": {
+    "id": "KB / Non KB",
+    "en": "KB / Non KB"
+  },
+  "report.loading": {
+    "id": "Memuat...",
+    "en": "Loading..."
+  },
+  "report.loading_data": {
+    "id": "Memuat data...",
+    "en": "Loading data..."
+  },
+  "report.loading_dos": {
+    "id": "Memuat daftar DO...",
+    "en": "Loading DOs..."
+  },
+  "report.loading_the_goods_report": {
+    "id": "Memuat laporan barang...",
+    "en": "Loading the goods report..."
+  },
+  "report.loading_the_la1_report": {
+    "id": "Memuat laporan LA1...",
+    "en": "Loading the LA1 report..."
+  },
+  "report.loading_the_outstanding_do_report": {
+    "id": "Memuat laporan sisa kuantiti WB DO...",
+    "en": "Loading the outstanding DO report..."
+  },
+  "report.loading_the_weighing_report": {
+    "id": "Memuat laporan penimbangan...",
+    "en": "Loading the weighing report..."
+  },
+  "report.location": {
+    "id": "Location",
+    "en": "Location"
+  },
+  "report.location_code": {
+    "id": "Location Code",
+    "en": "Location Code"
+  },
+  "report.location_code_default_plant": {
+    "id": "Kode lokasi (default plant)",
+    "en": "Location code (default plant)"
+  },
+  "report.location_name": {
+    "id": "Location Name",
+    "en": "Location Name"
+  },
+  "report.loss_kg": {
+    "id": "Loss (KG)",
+    "en": "Loss (KG)"
+  },
+  "report.max_row": {
+    "id": "Maks. Baris",
+    "en": "Max Row"
+  },
+  "report.mill_estate": {
+    "id": "Mill / Kebun",
+    "en": "Mill / Estate"
+  },
+  "report.minimum_remaining_party": {
+    "id": "Sisa Partai Minimal",
+    "en": "Minimum Remaining Party"
+  },
+  "report.name": {
+    "id": "Nama",
+    "en": "Name"
+  },
+  "report.net": {
+    "id": "Net",
+    "en": "Net"
+  },
+  "report.net_good_issue": {
+    "id": "Net Good Issue",
+    "en": "Net Good Issue"
+  },
+  "report.net_good_receive": {
+    "id": "Net Good Receive",
+    "en": "Net Good Receive"
+  },
+  "report.net_u_today": {
+    "id": "Net U/ Today",
+    "en": "Net U/ Today"
+  },
+  "report.no": {
+    "id": "No.",
+    "en": "No."
+  },
+  "report.no_2": {
+    "id": "No",
+    "en": "No"
+  },
+  "report.no_data": {
+    "id": "Tidak ada data.",
+    "en": "No data."
+  },
+  "report.no_data_found": {
+    "id": "Data tidak ditemukan.",
+    "en": "No data found."
+  },
+  "report.no_data_in_this_do": {
+    "id": "Tidak ada data pada rentang DO ini.",
+    "en": "No data in this DO range."
+  },
+  "report.no_data_in_this_period": {
+    "id": "Tidak ada data pada periode ini.",
+    "en": "No data in this period."
+  },
+  "report.no_do_found": {
+    "id": "Tidak ada DO ditemukan.",
+    "en": "No DO found."
+  },
+  "report.no_weighings_in_this_period": {
+    "id": "Tidak ada penimbangan pada periode ini.",
+    "en": "No weighings in this period."
+  },
+  "report.non_kb": {
+    "id": "Non KB",
+    "en": "Non KB"
+  },
+  "report.non_q_standard": {
+    "id": "Non Q.Standard",
+    "en": "Non Q.Standard"
+  },
+  "report.on_date": {
+    "id": "Pada Tanggal",
+    "en": "On Date"
+  },
+  "report.other_party_quantity_estate_qty": {
+    "id": "Kuantiti Other(Qty Kebun)",
+    "en": "Other Party Quantity (Estate Qty)"
+  },
+  "report.other_party_ref": {
+    "id": "Other Party Ref",
+    "en": "Other Party Ref"
+  },
+  "report.out": {
+    "id": "Out",
+    "en": "Out"
+  },
+  "report.outbound": {
+    "id": "Outbound",
+    "en": "Outbound"
+  },
+  "report.outbound_inbound": {
+    "id": "Outbound/Inbound",
+    "en": "Outbound/Inbound"
+  },
+  "report.outstanding": {
+    "id": "Outstanding",
+    "en": "Outstanding"
+  },
+  "report.page": {
+    "id": "Hal {currentPage} / {totalPages}",
+    "en": "Page {currentPage} / {totalPages}"
+  },
+  "report.party": {
+    "id": "Party",
+    "en": "Party"
+  },
+  "report.period": {
+    "id": "Periode",
+    "en": "Period"
+  },
+  "report.place_of_birth": {
+    "id": "Tempat Lahir",
+    "en": "Place of Birth"
+  },
+  "report.plate_kb_non_kb": {
+    "id": "Plat (KB / Non KB)",
+    "en": "Plate (KB / Non KB)"
+  },
+  "report.po_no": {
+    "id": "PO No.",
+    "en": "PO No."
+  },
+  "report.po_so_no": {
+    "id": "PO/SO No",
+    "en": "PO/SO No"
+  },
+  "report.prepared_by": {
+    "id": "Dibuat Oleh",
+    "en": "Prepared By"
+  },
+  "report.prev": {
+    "id": "Sebelumnya",
+    "en": "Prev"
+  },
+  "report.process": {
+    "id": "Proses",
+    "en": "Process"
+  },
+  "report.process_2": {
+    "id": "Proses",
+    "en": "Process"
+  },
+  "report.q_standard": {
+    "id": "Q.Standard",
+    "en": "Q.Standard"
+  },
+  "report.q_standard_value": {
+    "id": "Nilai Q.Standard...",
+    "en": "Q.Standard value..."
+  },
+  "report.qc_list_estate_and_factory": {
+    "id": "Daftar QC: perbandingan nilai kualitas kebun dan pabrik per komoditi.",
+    "en": "QC list: estate and factory quality values compared per commodity."
+  },
+  "report.quality_control_list_of_goods": {
+    "id": "QUALITY CONTROL LIST OF GOODS RECEIVE",
+    "en": "QUALITY CONTROL LIST OF GOODS RECEIVE"
+  },
+  "report.quality_control_list_of_goods_issue": {
+    "id": "QUALITY CONTROL LIST OF GOODS ISSUE",
+    "en": "QUALITY CONTROL LIST OF GOODS ISSUE"
+  },
+  "report.quality_control_report": {
+    "id": "Laporan Quality Control",
+    "en": "Quality Control Report"
+  },
+  "report.quality_deduction_kg": {
+    "id": "Quality Deduction KG",
+    "en": "Quality Deduction KG"
+  },
+  "report.received": {
+    "id": "Received",
+    "en": "Received"
+  },
+  "report.received_u_today": {
+    "id": "Received U/ Today",
+    "en": "Received U/ Today"
+  },
+  "report.receiving_per_supplier_la1_weighing": {
+    "id": "Receiving Per Supplier (LA1): rincian timbangan per truk.",
+    "en": "Receiving Per Supplier (LA1): weighing details per truck."
+  },
+  "report.receiving_per_supplier_report_la1": {
+    "id": "RECEIVING PER SUPPLIER REPORT (LA1)",
+    "en": "RECEIVING PER SUPPLIER REPORT (LA1)"
+  },
+  "report.records": {
+    "id": "{rowCount} data",
+    "en": "{rowCount} records"
+  },
+  "report.red_outspec": {
+    "id": "* Merah = Outspec",
+    "en": "* Red = Outspec"
+  },
+  "report.ref_no": {
+    "id": "Ref No",
+    "en": "Ref No"
+  },
+  "report.reference_no": {
+    "id": "Reference No.",
+    "en": "Reference No."
+  },
+  "report.registration_date_time": {
+    "id": "Tanggal/Jam Registrasi",
+    "en": "Registration Date/Time"
+  },
+  "report.registration_in_out": {
+    "id": "Registration In & Out",
+    "en": "Registration In & Out"
+  },
+  "report.relation": {
+    "id": "Relasi : {relationCode}",
+    "en": "Relation : {relationCode}"
+  },
+  "report.relation_code": {
+    "id": "Kode Relasi",
+    "en": "Relation Code"
+  },
+  "report.report_date": {
+    "id": "Report Date :",
+    "en": "Report Date :"
+  },
+  "report.report_name": {
+    "id": "Nama Laporan",
+    "en": "Report Name"
+  },
+  "report.report_of_blacklist_driver": {
+    "id": "REPORT OF BLACKLIST DRIVER",
+    "en": "REPORT OF BLACKLIST DRIVER"
+  },
+  "report.report_of_outstanding_do": {
+    "id": "REPORT OF OUTSTANDING DO",
+    "en": "REPORT OF OUTSTANDING DO"
+  },
+  "report.report_remark": {
+    "id": "Keterangan Laporan",
+    "en": "Report Remark"
+  },
+  "report.report_type": {
+    "id": "Tipe Laporan",
+    "en": "Report Type"
+  },
+  "report.report_type_2": {
+    "id": "Tipe Laporan",
+    "en": "Report Type"
+  },
+  "report.reports_that_replace_the_wb": {
+    "id": "Laporan yang menggantikan laporan WB.NET dan TCS. Buka salah satu dari menu.",
+    "en": "Reports that replace the WB.NET and TCS reports. Open one from the menu."
+  },
+  "report.return_in_kg": {
+    "id": "Return in KG",
+    "en": "Return in KG"
+  },
+  "report.return_in_pack": {
+    "id": "Return in Pack",
+    "en": "Return in Pack"
+  },
+  "report.return_kg": {
+    "id": "Return (KG)",
+    "en": "Return (KG)"
+  },
+  "report.return_pack": {
+    "id": "Return (Pack)",
+    "en": "Return (Pack)"
+  },
+  "report.sap_do_item": {
+    "id": "DO SAP Item",
+    "en": "SAP DO Item"
+  },
+  "report.sap_do_material": {
+    "id": "Barang DO SAP",
+    "en": "SAP DO Material"
+  },
+  "report.search_code_or_name": {
+    "id": "Cari kode atau nama...",
+    "en": "Search code or name..."
+  },
+  "report.search_do_number_contract": {
+    "id": "Cari nomor DO, kontrak, atau relasi...",
+    "en": "Search DO number, contract or relation..."
+  },
+  "report.second_do_number": {
+    "id": "Nomor DO kedua",
+    "en": "Second DO Number"
+  },
+  "report.selected_date": {
+    "id": "Selected Date :",
+    "en": "Selected Date :"
+  },
+  "report.selected_date_2": {
+    "id": "Selected Date",
+    "en": "Selected Date"
+  },
+  "report.show": {
+    "id": "Tampilkan",
+    "en": "Show"
+  },
+  "report.show_closed_do": {
+    "id": "Tampilkan DO yang Sudah Tutup",
+    "en": "Show Closed DO"
+  },
+  "report.show_deductions": {
+    "id": "Tampilkan Potongan",
+    "en": "Show Deductions"
+  },
+  "report.show_do_no": {
+    "id": "Tampilkan No. DO",
+    "en": "Show DO No."
+  },
+  "report.show_gunny_as_deduction": {
+    "id": "Tampilan Goni Sebagai Potong",
+    "en": "Show Gunny as Deduction"
+  },
+  "report.show_mill": {
+    "id": "Tampilkan Mill",
+    "en": "Show Mill"
+  },
+  "report.show_os_until_today": {
+    "id": "Show OS, Until Today in Total Vendor",
+    "en": "Show OS, Until Today in Total Vendor"
+  },
+  "report.show_outspec_material_only": {
+    "id": "Hanya Material Outspec",
+    "en": "Show Outspec Material Only"
+  },
+  "report.show_qty_in_base_uom": {
+    "id": "Tampilkan Kuantitas dalam Satuan Dasar",
+    "en": "Show Qty in base UOM"
+  },
+  "report.showing_of_rows": {
+    "id": "Menampilkan {rowOffset}–{rowOffset2} dari {totalRows} baris",
+    "en": "Showing {rowOffset}–{rowOffset2} of {totalRows} rows"
+  },
+  "report.sort_by": {
+    "id": "Diurut Berdasarkan",
+    "en": "Sort By"
+  },
+  "report.sub": {
+    "id": "Sub",
+    "en": "Sub"
+  },
+  "report.sub_total_of_commodity": {
+    "id": "Sub Total of Commodity {commodityCode}",
+    "en": "Sub Total of Commodity {commodityCode}"
+  },
+  "report.sub_total_of_do_so": {
+    "id": "Sub Total of DO/SO {doNumber}",
+    "en": "Sub Total of DO/SO {doNumber}"
+  },
+  "report.sub_total_of_vendor": {
+    "id": "Sub Total of Vendor {relationCode}",
+    "en": "Sub Total of Vendor {relationCode}"
+  },
+  "report.supplier": {
+    "id": "Supplier",
+    "en": "Supplier"
+  },
+  "report.supplier_relation_code": {
+    "id": "Kode supplier / relasi",
+    "en": "Supplier / relation code"
+  },
+  "report.tank": {
+    "id": "Tank",
+    "en": "Tank"
+  },
+  "report.tanker": {
+    "id": "Tanker",
+    "en": "Tanker"
+  },
+  "report.tankers_only": {
+    "id": "Tanker Saja",
+    "en": "Tankers Only"
+  },
+  "report.the_date_range_cannot_exceed": {
+    "id": "Rentang tanggal maksimal 1 bulan.",
+    "en": "The date range cannot exceed 1 month."
+  },
+  "report.the_date_range_cannot_exceed_1": {
+    "id": "Rentang tanggal maksimal 1 bulan.",
+    "en": "The date range cannot exceed 1 month."
+  },
+  "report.the_end_date_must_be": {
+    "id": "Tanggal akhir harus sama atau setelah tanggal awal.",
+    "en": "The end date must be on or after the start date."
+  },
+  "report.the_end_date_must_be_on_or_after": {
+    "id": "Tanggal akhir harus sama atau setelah tanggal awal.",
+    "en": "The end date must be on or after the start date."
+  },
+  "report.ticket_remark": {
+    "id": "Keterangan Tiket",
+    "en": "Ticket Remark"
+  },
+  "report.time": {
+    "id": "Jam",
+    "en": "Time"
+  },
+  "report.time_2": {
+    "id": "Time",
+    "en": "Time"
+  },
+  "report.time_difference": {
+    "id": "Selisih Jam",
+    "en": "Time Difference"
+  },
+  "report.time_with_label": {
+    "id": "Jam {label}",
+    "en": "Time {label}"
+  },
+  "report.to": {
+    "id": "Sampai",
+    "en": "To"
+  },
+  "report.to_2": {
+    "id": "Sampai",
+    "en": "To"
+  },
+  "report.to_3": {
+    "id": ": {from} to {to}",
+    "en": ": {from} to {to}"
+  },
+  "report.to_date": {
+    "id": "Sampai Tanggal",
+    "en": "To Date"
+  },
+  "report.to_date_2": {
+    "id": "Sampai Tanggal",
+    "en": "To Date"
+  },
+  "report.to_date_must_be": {
+    "id": "To Date harus sama atau setelah From Date.",
+    "en": "To Date must be on or after From Date."
+  },
+  "report.to_with_do_number_from_and_do_number_to": {
+    "id": "{doNumberFrom} to {doNumberTo}",
+    "en": "{doNumberFrom} to {doNumberTo}"
+  },
+  "report.to_with_from_and_to": {
+    "id": "{from} to {to}",
+    "en": "{from} to {to}"
+  },
+  "report.total": {
+    "id": "TOTAL",
+    "en": "TOTAL"
+  },
+  "report.total_mtd": {
+    "id": "Total MTD",
+    "en": "Total MTD"
+  },
+  "report.transaction": {
+    "id": "Transaksi",
+    "en": "Transaction"
+  },
+  "report.transaction_type": {
+    "id": "Tipe Transaksi",
+    "en": "Transaction Type"
+  },
+  "report.transporter_name": {
+    "id": "Transporter Name",
+    "en": "Transporter Name"
+  },
+  "report.truck_no": {
+    "id": "Truck No.",
+    "en": "Truck No."
+  },
+  "report.truck_number": {
+    "id": "Truck Number",
+    "en": "Truck Number"
+  },
+  "report.tx": {
+    "id": "Tx.",
+    "en": "Tx."
+  },
+  "report.u_today": {
+    "id": "U/ Today",
+    "en": "U/ Today"
+  },
+  "report.unable_to_load_the_dos": {
+    "id": "Gagal memuat daftar DO.",
+    "en": "Unable to load the DOs."
+  },
+  "report.unable_to_load_the_la1": {
+    "id": "Laporan LA1 gagal dimuat.",
+    "en": "Unable to load the LA1 report."
+  },
+  "report.unable_to_load_the_outstanding": {
+    "id": "Laporan sisa DO gagal dimuat.",
+    "en": "Unable to load the Outstanding DO report."
+  },
+  "report.unable_to_load_the_report": {
+    "id": "Laporan gagal dimuat.",
+    "en": "Unable to load the report."
+  },
+  "report.up_to_1_month": {
+    "id": "Maksimal 1 bulan",
+    "en": "Up to 1 month"
+  },
+  "report.warehouse": {
+    "id": "Gudang",
+    "en": "Warehouse"
+  },
+  "report.wb_system_goods_report_daily": {
+    "id": "Laporan Barang WB Sistem — Harian, Kumulatif Harian, Kumulatif Bulanan, dan DO Details.",
+    "en": "WB System goods report: daily, cumulative daily, cumulative monthly and DO details."
+  },
+  "report.weighing_in_out": {
+    "id": "Weighing In & Out",
+    "en": "Weighing In & Out"
+  },
+  "report.weighing_list": {
+    "id": "WEIGHING LIST",
+    "en": "WEIGHING LIST"
+  },
+  "report.weighing_list_daily_transactions_filter": {
+    "id": "Daftar penimbangan / transaksi harian: saring, pilih kolom, pratinjau, cetak, dan ekspor.",
+    "en": "Weighing list / daily transactions: filter, choose columns, preview, print and export."
+  },
+  "report.weighing_list_of_goods_issue": {
+    "id": "WEIGHING LIST OF GOODS ISSUE",
+    "en": "WEIGHING LIST OF GOODS ISSUE"
+  },
+  "report.weighing_list_of_goods_receive": {
+    "id": "WEIGHING LIST OF GOODS RECEIVE",
+    "en": "WEIGHING LIST OF GOODS RECEIVE"
+  },
+  "report.weighing_time": {
+    "id": "Weighing Time",
+    "en": "Weighing Time"
+  },
+  "report.weight": {
+    "id": "Weight",
+    "en": "Weight"
+  },
+  "report.weight_difference": {
+    "id": "Selisih Berat",
+    "en": "Weight Difference"
+  },
+  "report.weighted_in": {
+    "id": "Weighted In",
+    "en": "Weighted In"
+  },
+  "report.without_a_date_filter_only": {
+    "id": "Tanpa filter tanggal, hanya 2.000 transaksi terbaru yang dibaca. Gunakan filter tanggal untuk melihat data yang lebih lama.",
+    "en": "Without a date filter, only the newest 2,000 transactions are read. Use the date filter to see older data."
+  },
+  "report.yellow_plate": {
+    "id": "Yellow Plate",
+    "en": "Yellow Plate"
+  },
+  "sap.request_failed": {
+    "id": "Permintaan ke SAP gagal (HTTP {status})",
+    "en": "SAP request failed (HTTP {status})"
+  },
+  "tcs.inspection_sampling_lab_and_loading": {
+    "id": "Inspeksi, sampling, lab, dan muat/bongkar beserta hasil petugas (UI-10).",
+    "en": "Inspection, sampling, lab and loading/unloading with the officers' results (UI-10)."
+  },
+  "tcs.tcs_stations": {
+    "id": "Stasiun TCS",
+    "en": "TCS stations"
+  },
+  "upstream.reading_the_upstream_ticket_failed": {
+    "id": "Tiket asal gagal dibaca; coba lagi",
+    "en": "Reading the upstream ticket failed; try again"
+  },
+  "upstream.the_upstream_ticket_list_sapbridge": {
+    "id": "Daftar tiket asal (SAPBRIDGE) tidak tersedia",
+    "en": "The upstream ticket list (SAPBRIDGE) is unavailable"
+  },
+  "upstream.upstream_tickets_cannot_be_read": {
+    "id": "Tiket asal belum bisa dibaca di plant ini",
+    "en": "Upstream tickets cannot be read on this plant yet"
+  },
+  "validation.add_at_least_one_po": {
+    "id": "Tambahkan minimal satu PO/DO",
+    "en": "Add at least one PO/DO"
+  },
+  "validation.choose_a_po_do_number": {
+    "id": "Pilih nomor PO/DO",
+    "en": "Choose a PO/DO number"
+  },
+  "validation.choose_the_transaction_type": {
+    "id": "Pilih tipe transaksi",
+    "en": "Choose the transaction type"
+  },
+  "validation.date_range_cannot_exceed_1": {
+    "id": "Rentang tanggal maksimal 1 bulan",
+    "en": "Date range cannot exceed 1 month"
+  },
+  "validation.deduction_must_be_less_than": {
+    "id": "Potongan harus lebih kecil dari berat kotor dikurangi tara",
+    "en": "Deduction must be less than gross minus tare"
+  },
+  "validation.end_date_must_be": {
+    "id": "Tanggal akhir harus sama atau setelah tanggal awal",
+    "en": "End date must be on or after start date"
+  },
+  "validation.enter_a_number_up": {
+    "id": "Isi angka (paling banyak 3 angka desimal)",
+    "en": "Enter a number (up to 3 decimals)"
+  },
+  "validation.enter_commodity_code": {
+    "id": "Isi kode komoditi",
+    "en": "Enter commodity code"
+  },
+  "validation.enter_current_date_yyyy_mm": {
+    "id": "Isi tanggal laporan (YYYY-MM-DD)",
+    "en": "Enter Current Date (YYYY-MM-DD)"
+  },
+  "validation.enter_supplier_code": {
+    "id": "Isi kode supplier",
+    "en": "Enter supplier code"
+  },
+  "validation.enter_the_card_number": {
+    "id": "Isi nomor kartu",
+    "en": "Enter the card number"
+  },
+  "validation.enter_the_container_number": {
+    "id": "Isi nomor kontainer segel ini",
+    "en": "Enter the container number of this seal"
+  },
+  "validation.enter_the_deduction_in_kg": {
+    "id": "Isi potongan dalam kg atau %, jangan keduanya",
+    "en": "Enter the deduction in kg or in %, not both"
+  },
+  "validation.enter_the_do_number": {
+    "id": "Isi nomor DO",
+    "en": "Enter the DO number"
+  },
+  "validation.enter_the_end_date_yyyy": {
+    "id": "Isi tanggal akhir (YYYY-MM-DD)",
+    "en": "Enter the end date (YYYY-MM-DD)"
+  },
+  "validation.enter_the_gross_weight": {
+    "id": "Isi berat kotor dari tiket",
+    "en": "Enter the gross weight from the ticket"
+  },
+  "validation.enter_the_qc_code": {
+    "id": "Isi kode QC",
+    "en": "Enter the QC code"
+  },
+  "validation.enter_the_report_date": {
+    "id": "Isi tanggal laporan",
+    "en": "Enter the report date"
+  },
+  "validation.enter_the_start_date_yyyy": {
+    "id": "Isi tanggal awal (YYYY-MM-DD)",
+    "en": "Enter the start date (YYYY-MM-DD)"
+  },
+  "validation.enter_the_tare_weight": {
+    "id": "Isi tara dari tiket",
+    "en": "Enter the tare weight from the ticket"
+  },
+  "validation.enter_the_truck_plate": {
+    "id": "Isi plat truk",
+    "en": "Enter the truck plate"
+  },
+  "validation.enter_the_weight_in_kg": {
+    "id": "Isi berat dalam kg (paling banyak 3 angka desimal)",
+    "en": "Enter the weight in kg (up to 3 decimals)"
+  },
+  "validation.enter_time_as_hh_mm": {
+    "id": "Isi jam dalam format JJ:MM",
+    "en": "Enter time as HH:MM"
+  },
+  "validation.enter_when_the_other_party": {
+    "id": "Isi waktu pihak lain menimbang truk",
+    "en": "Enter when the other party weighed the truck"
+  },
+  "validation.enter_why_the_data": {
+    "id": "Isi alasan data dikoreksi",
+    "en": "Enter why the data is corrected"
+  },
+  "validation.enter_why_the_truck": {
+    "id": "Isi alasan truk dibatalkan",
+    "en": "Enter why the truck is cancelled"
+  },
+  "validation.enter_why_the_weighbridge": {
+    "id": "Isi alasan timbangan dibebaskan",
+    "en": "Enter why the weighbridge is freed"
+  },
+  "validation.pick_the_driver": {
+    "id": "Pilih supirnya",
+    "en": "Pick the driver"
+  },
+  "validation.scan_or_type_the_code": {
+    "id": "Pindai atau ketik ulang kodenya",
+    "en": "Scan or type the code again"
+  },
+  "validation.scan_or_type_the_code_2": {
+    "id": "Pindai atau ketik kodenya",
+    "en": "Scan or type the code"
+  },
+  "validation.take_a_photo": {
+    "id": "Ambil foto supir",
+    "en": "Take a photo of the driver"
+  },
+  "validation.take_the_driver_photo": {
+    "id": "Ambil foto supir dengan kamera",
+    "en": "Take the driver photo with the camera"
+  },
+  "validation.tap_the_rfid_card": {
+    "id": "Tap kartu RFID di reader atau ketik nomornya",
+    "en": "Tap the RFID card on the reader or type its number"
+  },
+  "validation.tare_must_be_less_than": {
+    "id": "Tara harus lebih kecil dari berat kotor",
+    "en": "Tare must be less than gross"
+  },
+  "validation.the_code_is_too_long": {
+    "id": "Kodenya terlalu panjang",
+    "en": "The code is too long"
+  },
+  "validation.the_deduction_cannot_be_more": {
+    "id": "Potongan tidak boleh lebih dari 100%",
+    "en": "The deduction cannot be more than 100%"
+  },
+  "validation.the_photo_is_too_large": {
+    "id": "Fotonya terlalu besar; ambil ulang",
+    "en": "The photo is too large; take it again"
+  },
+  "validation.the_start_date_is_after": {
+    "id": "Tanggal awal setelah tanggal akhir",
+    "en": "The start date is after the end date"
+  },
+  "validation.the_tolerance_cannot_be_more": {
+    "id": "Toleransi tidak boleh lebih dari 100%",
+    "en": "The tolerance cannot be more than 100%"
+  },
+  "validation.the_weight_must_be_more": {
+    "id": "Berat harus lebih dari 0 kg",
+    "en": "The weight must be more than 0 kg"
+  },
+  "validation.this_po_do_is_already": {
+    "id": "PO/DO ini sudah ada di truk",
+    "en": "This PO/DO is already on the truck"
+  },
+  "weighbridge.1st_weight": {
+    "id": "Berat ke-1",
+    "en": "1st weight"
+  },
+  "weighbridge.1st_weight_registered_at": {
+    "id": "Berat ke-1 · sudah registrasi di gerbang",
+    "en": "1st weight · registered at the gate"
+  },
+  "weighbridge.1st_weight_saved_on": {
+    "id": "{plateNumber}: berat ke-1 tersimpan pada {weighingNumber}.",
+    "en": "{plateNumber}: 1st weight saved on {weighingNumber}."
+  },
+  "weighbridge.2nd_weight": {
+    "id": "Berat ke-2",
+    "en": "2nd weight"
+  },
+  "weighbridge.2nd_weight_done_loading": {
+    "id": "Berat ke-2 · selesai muat atau bongkar",
+    "en": "2nd weight · done loading or unloading"
+  },
+  "weighbridge.2nd_weight_saved_on_net": {
+    "id": "{plateNumber}: berat ke-2 disimpan di {weighingNumber}, netto {netKg} kg.",
+    "en": "{plateNumber}: 2nd weight saved on {weighingNumber}, net {netKg} kg."
+  },
+  "weighbridge.a_manager": {
+    "id": "manajer",
+    "en": "a manager"
+  },
+  "weighbridge.a_security_card_at": {
+    "id": "kartu security di kiosk",
+    "en": "a security card at the kiosk"
+  },
+  "weighbridge.against_other_party": {
+    "id": "+/- terhadap pihak lain",
+    "en": "+/- against other party"
+  },
+  "weighbridge.already_has_its_first_weight": {
+    "id": "{number} sudah punya berat pertama; menunggu keputusan CCTV dari manajer",
+    "en": "{number} already has its first weight; it waits for a manager's CCTV decision"
+  },
+  "weighbridge.already_has_its_first_weight_with_number": {
+    "id": "{number} sudah punya berat pertama",
+    "en": "{number} already has its first weight"
+  },
+  "weighbridge.already_has_its_second_weight": {
+    "id": "{number} sudah punya berat kedua; menunggu keputusan CCTV dari manajer",
+    "en": "{number} already has its second weight; it waits for a manager's CCTV decision"
+  },
+  "weighbridge.at_the_kiosk": {
+    "id": "di kiosk",
+    "en": "at the kiosk"
+  },
+  "weighbridge.at_weigh_out": {
+    "id": "Saat timbang keluar",
+    "en": "At weigh-out"
+  },
+  "weighbridge.automatic_checks_not_running_yet": {
+    "id": "Pemeriksaan otomatis belum berjalan",
+    "en": "Automatic checks not running yet"
+  },
+  "weighbridge.both_sides_of_the_scale": {
+    "id": "{weighbridge}, kedua sisi timbangan",
+    "en": "{weighbridge}, both sides of the scale"
+  },
+  "weighbridge.cancel_after_first_weight": {
+    "id": "Batalkan {plate} ({number})? Truk pergi tanpa berat kedua, registrasinya dibatalkan, dan kartu RFID-nya bisa dipakai lagi. Tindakan ini tidak bisa diurungkan.",
+    "en": "Cancel {plate} ({number})? The truck leaves without a second weight, the registration is cancelled and the RFID card is freed. This cannot be undone."
+  },
+  "weighbridge.cancel_before_weighing": {
+    "id": "Batalkan {plate} ({number})? Truk pergi tanpa ditimbang, registrasinya dibatalkan, dan kartu RFID-nya bisa dipakai lagi. Tindakan ini tidak bisa diurungkan.",
+    "en": "Cancel {plate} ({number})? The truck leaves without being weighed, the registration is cancelled and the RFID card is freed. This cannot be undone."
+  },
+  "weighbridge.cancel_truck": {
+    "id": "Batalkan truk",
+    "en": "Cancel truck"
+  },
+  "weighbridge.cannot_be_cancelled": {
+    "id": "{number} berstatus {status}; tidak bisa dibatalkan",
+    "en": "{number} is {status}; it cannot be cancelled"
+  },
+  "weighbridge.card_no": {
+    "id": "No. Kartu",
+    "en": "Card No."
+  },
+  "weighbridge.changed_saved_with_the_weight": {
+    "id": "Diubah, disimpan bersama berat",
+    "en": "Changed, saved with the weight"
+  },
+  "weighbridge.check_out": {
+    "id": "Registrasi keluar {plateNumber}?",
+    "en": "Check out {plateNumber}?"
+  },
+  "weighbridge.check_the_camera": {
+    "id": "Periksa kamera dan server siarannya.",
+    "en": "Check the camera and its stream server."
+  },
+  "weighbridge.check_the_net": {
+    "id": "Periksa netto dan tiketnya. Ubah memperbaiki rincian tiket dengan alasan; Cetak percobaan tidak dihitung sebagai salinan. Registrasi keluar menyelesaikan perjalanan dan membebaskan kartu RFID.",
+    "en": "Check the net and the ticket. Edit corrects the ticket details with a reason; Test print is not counted as a copy. Check out completes the trip and frees the RFID card."
+  },
+  "weighbridge.checked_out_its_rfid_card": {
+    "id": "{plateNumber} sudah registrasi keluar; kartu RFID-nya bisa dipakai lagi. Cetak tiketnya.",
+    "en": "{plateNumber} checked out; its RFID card is free again. Print the ticket."
+  },
+  "weighbridge.contract_spec": {
+    "id": "Spek kontrak",
+    "en": "Contract spec"
+  },
+  "weighbridge.copy_sent_to_the_printer": {
+    "id": "Salinan {copy} dikirim ke printer.",
+    "en": "Copy {copy} sent to the printer."
+  },
+  "weighbridge.correct": {
+    "id": "Koreksi",
+    "en": "Correct"
+  },
+  "weighbridge.correct_with_weighing_number": {
+    "id": "Koreksi {weighingNumber}",
+    "en": "Correct {weighingNumber}"
+  },
+  "weighbridge.correction_saved_print_the_ticket": {
+    "id": "Koreksi tersimpan. Cetak tiketnya lagi bila supir membutuhkan yang baru.",
+    "en": "Correction saved. Print the ticket again if the driver needs the new one."
+  },
+  "weighbridge.corrections": {
+    "id": "Koreksi",
+    "en": "Corrections"
+  },
+  "weighbridge.could_not_be_freed": {
+    "id": "Timbangannya belum bisa dibebaskan: periksa apakah truk masih di atasnya, lalu buka palang di belakangnya.",
+    "en": "Its weighbridge could not be freed: check whether the truck is still on it and open the barrier behind it."
+  },
+  "weighbridge.deducted_on_this_do": {
+    "id": "Potongan pada DO ini",
+    "en": "Deducted on this DO"
+  },
+  "weighbridge.deducts_net": {
+    "id": "Memotong netto",
+    "en": "Deducts net"
+  },
+  "weighbridge.delivery_orders": {
+    "id": "Delivery order",
+    "en": "Delivery orders"
+  },
+  "weighbridge.do_quantity": {
+    "id": "Kuantitas DO",
+    "en": "DO quantity"
+  },
+  "weighbridge.e_g_langsir_pk_cargo": {
+    "id": "e.g. LANGSIR PK, CARGO HABIS",
+    "en": "e.g. LANGSIR PK, CARGO HABIS"
+  },
+  "weighbridge.e_g_revisi_surat_jalan": {
+    "id": "e.g. REVISI SURAT JALAN",
+    "en": "e.g. REVISI SURAT JALAN"
+  },
+  "weighbridge.e_g_turned_back_before": {
+    "id": "mis. Mundur sebelum ditimbang, salah timbangan",
+    "en": "e.g. Turned back before weighing, wrong weighbridge"
+  },
+  "weighbridge.each_print_is_counted_as": {
+    "id": "Setiap cetakan dihitung sebagai salinan bernomor; salinan setelah yang pertama perlu alasan. Simpan mengunduh tiket sebagai berkas teks.",
+    "en": "Each Print is counted as a numbered copy; copies after the first need a reason. Save downloads the ticket as a text file."
+  },
+  "weighbridge.enter_why_the_truck": {
+    "id": "Isi alasan truk dibatalkan.",
+    "en": "Enter why the truck is cancelled."
+  },
+  "weighbridge.enter_why_the_weighbridge": {
+    "id": "Isi alasan timbangan dibebaskan.",
+    "en": "Enter why the weighbridge is freed."
+  },
+  "weighbridge.entered": {
+    "id": "Masuk",
+    "en": "In"
+  },
+  "weighbridge.entry_to_weigh_in": {
+    "id": "Masuk untuk timbang masuk",
+    "en": "Entry to weigh in"
+  },
+  "weighbridge.entry_to_weigh_out": {
+    "id": "Masuk untuk timbang keluar",
+    "en": "Entry to weigh out"
+  },
+  "weighbridge.estate_is_different": {
+    "id": "Kebun berbeda",
+    "en": "Estate is different"
+  },
+  "weighbridge.factory": {
+    "id": "Pabrik",
+    "en": "Factory"
+  },
+  "weighbridge.factory_value": {
+    "id": "Nilai pabrik {code}",
+    "en": "Factory value {code}"
+  },
+  "weighbridge.factory_values_come_at_weigh": {
+    "id": "Nilai pabrik diisi saat timbang keluar",
+    "en": "Factory values come at weigh-out"
+  },
+  "weighbridge.fewer_than_5_earlier_tares": {
+    "id": "Riwayat tara kurang dari 5: tara perjalanan ini tidak diperiksa, hanya dicatat.",
+    "en": "Fewer than 5 earlier tares: this trip’s tare is not checked, only recorded."
+  },
+  "weighbridge.find_the_truck": {
+    "id": "Cari truk yang ada di timbangan, lalu tekan Timbang masuk atau Timbang keluar.",
+    "en": "Find the truck on the scale, then press Weigh in or Weigh out."
+  },
+  "weighbridge.flow_has_no_stage_after": {
+    "id": "Alur {flowCode} tidak punya tahap setelah {stageCode}",
+    "en": "Flow {flowCode} has no stage after {stageCode}"
+  },
+  "weighbridge.free_without_weight": {
+    "id": "Bebaskan {weighbridge} dari {plate} tanpa berat? Lakukan hanya bila truk sudah turun dari timbangan. Registrasinya tetap, dan truk tap lagi saat kembali.",
+    "en": "Free {weighbridge} from {plate} without a weight? Use this only when the truck has left the scale. The registration stays as it is, and the truck taps again when it comes back."
+  },
+  "weighbridge.gatepass_no": {
+    "id": "No. Gatepass",
+    "en": "Gatepass No."
+  },
+  "weighbridge.gross": {
+    "id": "Berat kotor",
+    "en": "Gross"
+  },
+  "weighbridge.gross_less_tare": {
+    "id": "Kotor dikurangi tara pada DO ini",
+    "en": "Gross less tare on this DO"
+  },
+  "weighbridge.has_no_do_to_weigh": {
+    "id": "{number} tidak punya DO untuk ditimbang",
+    "en": "{number} has no DO to weigh"
+  },
+  "weighbridge.has_no_first_weight": {
+    "id": "{number} belum punya berat pertama",
+    "en": "{number} has no first weight to complete"
+  },
+  "weighbridge.has_not_been_weighed_out": {
+    "id": "{number} belum timbang keluar; tiketnya ada setelah berat kedua",
+    "en": "{number} has not been weighed out yet; the ticket comes after the second weight"
+  },
+  "weighbridge.has_on_it_weigh": {
+    "id": "{weighbridge} sedang ditempati {plateNumber} ({registrationNumber}). Timbang truk itu dulu, atau bebaskan {weighbridge2} di halaman Timbangan.",
+    "en": "{weighbridge} has {plateNumber} ({registrationNumber}) on it. Weigh that truck first, or release {weighbridge2} on the Weighbridge page."
+  },
+  "weighbridge.held_by_cctv_the_lane": {
+    "id": "Ditahan CCTV: jalur tetap tertutup sampai manajer memutuskan.",
+    "en": "Held by CCTV: the lane stays closed until a manager decides."
+  },
+  "weighbridge.held_over_a_limit": {
+    "id": "Ditahan karena melewati batas: jalur tetap tertutup sampai manajer memutuskan atau security menyuruh truk mundur.",
+    "en": "Held over a limit: the lane stays closed until a manager decides or security sends the truck back."
+  },
+  "weighbridge.held_since": {
+    "id": "Ditahan pada {kg} kg sejak {time}",
+    "en": "Held at {kg} kg since {time}"
+  },
+  "weighbridge.in_kg": {
+    "id": "{label} dalam kg",
+    "en": "{label} in kg"
+  },
+  "weighbridge.is_held": {
+    "id": "{number} ditahan: {message} Menunggu {deciders}.",
+    "en": "{number} is held: {message} It waits for {deciders}."
+  },
+  "weighbridge.is_held_over_a_limit": {
+    "id": "{plateNumber} ditahan karena melewati batas; manajer memutuskan apakah ditimbang atau disuruh mundur",
+    "en": "{plateNumber} is held over a limit; a manager decides whether it is weighed or sent back"
+  },
+  "weighbridge.is_no_longer_held": {
+    "id": "{weighbridge} tidak lagi ditempati truk itu; muat ulang halaman untuk melihat truk yang ada",
+    "en": "{weighbridge} is no longer held by that truck; reload the page to see who is on it"
+  },
+  "weighbridge.is_not_at_the_weighbridge": {
+    "id": "{number} tidak sedang di timbangan (tahap {stageCode})",
+    "en": "{number} is not at the weighbridge (stage {stageCode})"
+  },
+  "weighbridge.is_weighing_only_2x": {
+    "id": "{number} memakai penimbangan {weighingType}; hanya 2X yang didukung",
+    "en": "{number} is {weighingType} weighing; only 2X is supported"
+  },
+  "weighbridge.its_dos": {
+    "id": "semua DO-nya",
+    "en": "its DOs"
+  },
+  "weighbridge.keep_it": {
+    "id": "Jangan bebaskan",
+    "en": "Keep it"
+  },
+  "weighbridge.keep_truck": {
+    "id": "Jangan batalkan",
+    "en": "Keep truck"
+  },
+  "weighbridge.left_on_do": {
+    "id": "Sisa DO",
+    "en": "Left on DO"
+  },
+  "weighbridge.limit_at_weigh_out": {
+    "id": "Batas saat timbang keluar",
+    "en": "Limit at weigh out"
+  },
+  "weighbridge.live_image_of": {
+    "id": "Gambar langsung {weighbridge} {side}",
+    "en": "{weighbridge} {side} live"
+  },
+  "weighbridge.loading_note": {
+    "id": "Loading note",
+    "en": "Loading note"
+  },
+  "weighbridge.loading_the_ticket": {
+    "id": "Memuat tiket…",
+    "en": "Loading the ticket…"
+  },
+  "weighbridge.loading_the_truck": {
+    "id": "Memuat truk…",
+    "en": "Loading the truck…"
+  },
+  "weighbridge.manager_decides": {
+    "id": "Belum ada yang disimpan sampai manajer memutuskan di aplikasi manajer.",
+    "en": "Nothing is saved until a manager decides in the manager app."
+  },
+  "weighbridge.manager_or_security_decides": {
+    "id": "Belum ada yang disimpan sampai manajer memutuskan di aplikasi manajer, atau security tap kartunya di kiosk untuk menyuruh truk mundur.",
+    "en": "Nothing is saved until a manager decides in the manager app, or security taps their card at the kiosk to send the truck back."
+  },
+  "weighbridge.marked_over_tare": {
+    "id": "Ditandai melebihi batas tara.",
+    "en": "Marked over tare."
+  },
+  "weighbridge.net": {
+    "id": "NET",
+    "en": "NET"
+  },
+  "weighbridge.net_kg_is_more_than": {
+    "id": "Netto {net} kg lebih dari {allowedKg} kg yang diizinkan pada {limits}; truk membongkar kelebihannya lalu timbang keluar lagi",
+    "en": "Net {net} kg is more than the {allowedKg} kg allowed on {limits}; the truck unloads the extra and weighs out again"
+  },
+  "weighbridge.net_less_the_other_party": {
+    "id": "NET dikurangi netto pihak lain",
+    "en": "NET less the other-party net"
+  },
+  "weighbridge.net_on_this_do": {
+    "id": "Netto DO ini",
+    "en": "Net on this DO"
+  },
+  "weighbridge.net_over_do": {
+    "id": "NET lebih dari {kg} kg yang diizinkan pada {dos}, jadi tidak bisa disimpan. Truk membongkar kelebihannya lalu timbang keluar lagi.",
+    "en": "NET is more than the {kg} kg allowed on {dos}; it cannot be saved. The truck unloads the extra and weighs out again."
+  },
+  "weighbridge.new_on_save": {
+    "id": "Dibuat saat disimpan",
+    "en": "New on save"
+  },
+  "weighbridge.no_barrier_controllers_are_set": {
+    "id": "Belum ada controller palang untuk {weighbridge}, jadi tidak ada kamera yang ditampilkan.",
+    "en": "No barrier controllers are set up for {weighbridge}, so there are no cameras to show."
+  },
+  "weighbridge.no_camera_connected_yet": {
+    "id": "Belum ada kamera yang terhubung",
+    "en": "No camera connected yet"
+  },
+  "weighbridge.no_do_on_this_registration": {
+    "id": "Registrasi ini tidak punya DO.",
+    "en": "No DO on this registration."
+  },
+  "weighbridge.no_earlier_tare": {
+    "id": "Belum ada riwayat tara untuk plat ini.",
+    "en": "No earlier tare for this plate."
+  },
+  "weighbridge.no_other_party_wb_slip": {
+    "id": "Tidak ada slip WB dari pihak lain.",
+    "en": "No Other Party WB Slip."
+  },
+  "weighbridge.no_trucks_waiting_to_weigh": {
+    "id": "Tidak ada truk yang menunggu timbang masuk.",
+    "en": "No trucks waiting to weigh in."
+  },
+  "weighbridge.no_weighbridge": {
+    "id": "Tidak ada timbangan",
+    "en": "No weighbridge"
+  },
+  "weighbridge.not_set_up": {
+    "id": "Belum diatur",
+    "en": "Not set up"
+  },
+  "weighbridge.not_waiting_for_first_weight": {
+    "id": "{number} tidak sedang menunggu berat pertama (tahap {stage}, {status})",
+    "en": "{number} is not waiting for the first weight (stage {stage}, {status})"
+  },
+  "weighbridge.not_waiting_for_second_weight": {
+    "id": "{number} tidak sedang menunggu berat kedua (tahap {stage}, {status})",
+    "en": "{number} is not waiting for the second weight (stage {stage}, {status})"
+  },
+  "weighbridge.nothing_was_changed": {
+    "id": "Tidak ada yang diubah",
+    "en": "Nothing was changed"
+  },
+  "weighbridge.on_now": {
+    "id": "Di {weighbridge} sekarang",
+    "en": "On {weighbridge} now"
+  },
+  "weighbridge.on_save": {
+    "id": "Saat disimpan",
+    "en": "On save"
+  },
+  "weighbridge.only_a_jul_trucks_weigh": {
+    "id": "Hanya timbang masuk truk JUL yang diperiksa terhadap rentang ini.",
+    "en": "Only a JUL truck’s weigh-in is checked against this range."
+  },
+  "weighbridge.only_an_admin_can_cancel": {
+    "id": "Hanya admin yang bisa membatalkan truk",
+    "en": "Only an admin can cancel a truck"
+  },
+  "weighbridge.other_party_net": {
+    "id": "Netto pihak lain",
+    "en": "Other party net"
+  },
+  "weighbridge.other_party_ticket": {
+    "id": "Tiket pihak lain",
+    "en": "Other party ticket"
+  },
+  "weighbridge.over_do_net_kg_kg": {
+    "id": "Melebihi DO: netto {net} kg, diizinkan {allowedKg} kg",
+    "en": "Over DO: net {net} kg, {allowedKg} kg allowed"
+  },
+  "weighbridge.over_do_weighs_out": {
+    "id": "Melebihi DO: {plateNumber} timbang keluar dengan netto {netKg} kg, lebih dari {allowedKg} kg yang diizinkan pada {limits}.",
+    "en": "Over DO: {plateNumber} weighs out a net of {netKg} kg, more than the {allowedKg} kg allowed on {limits}."
+  },
+  "weighbridge.over_tare_kg_is_outside": {
+    "id": "Tara di luar batas: {tare} kg di luar rentang. Bila disimpan, truk ditahan sampai manajer memutuskan di aplikasi manajer.",
+    "en": "Over tare: {tare} kg is outside the range. Saving holds the truck until a manager decides in the manager app."
+  },
+  "weighbridge.over_tare_weighs_in_empty": {
+    "id": "Tara di luar batas: {plateNumber} timbang masuk kosong {tare} kg, di luar {range} ({count} tara terakhirnya{margin}).",
+    "en": "Over tare: {plateNumber} weighs in empty at {tare} kg, outside {range} (its last {count} tares{margin})."
+  },
+  "weighbridge.pc_cannot_save": {
+    "id": "PC ini ({pcIp}) belum diatur untuk satu timbangan, jadi berat tidak bisa disimpan di sini. Minta admin mengaturnya sebagai IP PC di controller timbangannya.",
+    "en": "This PC ({pcIp}) is not set up for a weighbridge, so weights cannot be saved here. Ask an admin to set it as the PC IP of its weighbridge controllers."
+  },
+  "weighbridge.pc_not_set_up": {
+    "id": "PC ini ({pcIp}) belum diatur untuk satu timbangan. Minta admin mengaturnya sebagai IP PC di controller timbangannya.",
+    "en": "This PC ({pcIp}) is not set up for a weighbridge. Ask an admin to set it as the PC IP of its weighbridge controllers."
+  },
+  "weighbridge.pc_without_weighbridge": {
+    "id": "PC ini ({pcIp}) belum diatur untuk satu timbangan; isi sebagai pc_ip di controller timbangannya",
+    "en": "This PC ({pcIp}) is not set up for one weighbridge; set it as pc_ip on its weighbridge controllers"
+  },
+  "weighbridge.photo_of": {
+    "id": "Foto {driver}",
+    "en": "Photo of {driver}"
+  },
+  "weighbridge.pi_si_no": {
+    "id": "No. PI / SI",
+    "en": "PI / SI No."
+  },
+  "weighbridge.pick_a_reason": {
+    "id": "Pilih alasan…",
+    "en": "Pick a reason…"
+  },
+  "weighbridge.pick_why_the_ticket": {
+    "id": "Pilih alasan tiket dicetak lagi",
+    "en": "Pick why the ticket is printed again"
+  },
+  "weighbridge.planned": {
+    "id": "Rencana",
+    "en": "Planned"
+  },
+  "weighbridge.print_copy": {
+    "id": "Cetak salinan {copy}",
+    "en": "Print copy {copy}"
+  },
+  "weighbridge.quality": {
+    "id": "Kualitas",
+    "en": "Quality"
+  },
+  "weighbridge.range": {
+    "id": "Rentang",
+    "en": "Range"
+  },
+  "weighbridge.read_indicator": {
+    "id": "Baca indikator",
+    "en": "Read indicator"
+  },
+  "weighbridge.read_the_indicator_or_type": {
+    "id": "Baca indikator, atau ketik berat yang ditampilkannya",
+    "en": "Read the indicator, or type the weight it shows"
+  },
+  "weighbridge.reading": {
+    "id": "Membaca…",
+    "en": "Reading…"
+  },
+  "weighbridge.reason_for_manual_weight": {
+    "id": "Alasan berat manual",
+    "en": "Reason for manual weight"
+  },
+  "weighbridge.received_deduction": {
+    "id": "Diterima − potongan",
+    "en": "Received − deduction"
+  },
+  "weighbridge.ref_no": {
+    "id": "No. Ref",
+    "en": "Ref No."
+  },
+  "weighbridge.refreshes_every_15_s": {
+    "id": "· diperbarui tiap 15 detik",
+    "en": "· refreshes every 15 s"
+  },
+  "weighbridge.registered": {
+    "id": "Registrasi",
+    "en": "Registered"
+  },
+  "weighbridge.registration_cancelled": {
+    "id": "{plateNumber}: {number} dibatalkan; kartu RFID-nya bisa dipakai lagi.",
+    "en": "{plateNumber}: {number} cancelled; its RFID card is free again."
+  },
+  "weighbridge.release": {
+    "id": "Bebaskan",
+    "en": "Release"
+  },
+  "weighbridge.release_with_weighbridge": {
+    "id": "Bebaskan {weighbridge}",
+    "en": "Release {weighbridge}"
+  },
+  "weighbridge.remark_for_report": {
+    "id": "Keterangan Laporan",
+    "en": "Remark for Report"
+  },
+  "weighbridge.remark_for_report_2": {
+    "id": "Keterangan laporan",
+    "en": "Remark for report"
+  },
+  "weighbridge.remark_for_ticket": {
+    "id": "Keterangan Tiket",
+    "en": "Remark for Ticket"
+  },
+  "weighbridge.remark_for_ticket_2": {
+    "id": "Keterangan tiket",
+    "en": "Remark for ticket"
+  },
+  "weighbridge.report_date": {
+    "id": "Tanggal laporan",
+    "en": "Report date"
+  },
+  "weighbridge.save": {
+    "id": "Simpan",
+    "en": "Save"
+  },
+  "weighbridge.save_correction": {
+    "id": "Simpan koreksi",
+    "en": "Save correction"
+  },
+  "weighbridge.save_with_label": {
+    "id": "Simpan {label}",
+    "en": "Save {label}"
+  },
+  "weighbridge.seal": {
+    "id": "Segel",
+    "en": "Seal"
+  },
+  "weighbridge.seal_no": {
+    "id": "No. Segel",
+    "en": "Seal No."
+  },
+  "weighbridge.search_plate_card_po_do": {
+    "id": "Cari plat, kartu, PO/DO, supir…",
+    "en": "Search plate, card, PO/DO, driver…"
+  },
+  "weighbridge.search_trucks": {
+    "id": "Cari truk",
+    "en": "Search trucks"
+  },
+  "weighbridge.set_the_stream_url": {
+    "id": "Isi URL siaran di controller {weighbridge} {side}.",
+    "en": "Set the stream URL on the {weighbridge} {side} controller."
+  },
+  "weighbridge.show_the_driver_photo": {
+    "id": "Tampilkan foto supir",
+    "en": "Show the driver photo"
+  },
+  "weighbridge.side_a": {
+    "id": "Sisi A",
+    "en": "Side A"
+  },
+  "weighbridge.side_b": {
+    "id": "Sisi B",
+    "en": "Side B"
+  },
+  "weighbridge.sort_by_first_weight_time": {
+    "id": "Urutkan menurut waktu berat pertama,",
+    "en": "Sort by first weight time,"
+  },
+  "weighbridge.sort_by_registration_time": {
+    "id": "Urutkan menurut waktu registrasi,",
+    "en": "Sort by registration time,"
+  },
+  "weighbridge.stream_not_reachable": {
+    "id": "Siaran kamera tidak bisa dibuka",
+    "en": "Stream not reachable"
+  },
+  "weighbridge.tanker_no": {
+    "id": "No. Tangki",
+    "en": "Tanker No."
+  },
+  "weighbridge.tapped_in": {
+    "id": "tap masuk {time} ({duration} yang lalu).",
+    "en": "tapped in {time} ({duration} ago)."
+  },
+  "weighbridge.tare": {
+    "id": "Tara",
+    "en": "Tare"
+  },
+  "weighbridge.tare_history": {
+    "id": "Riwayat tara",
+    "en": "Tare history"
+  },
+  "weighbridge.test_print": {
+    "id": "Cetak percobaan",
+    "en": "Test print"
+  },
+  "weighbridge.the_barrier_lets_no_other": {
+    "id": "Palang tidak menerima truk lain sampai truk ini ditimbang atau dibebaskan.",
+    "en": "The barrier lets no other truck in until this one is weighed or released."
+  },
+  "weighbridge.the_deduction_kg_is_more": {
+    "id": "Potongan ({deductionKg} kg) lebih besar dari berat kotor dikurangi tara",
+    "en": "The deduction ({deductionKg} kg) is more than gross less tare"
+  },
+  "weighbridge.the_deduction_on_do_kg": {
+    "id": "Potongan pada DO {doNumber} ({deductedKg} kg) lebih besar dari bagiannya ({receivedKg} kg)",
+    "en": "The deduction on DO {doNumber} ({deductedKg} kg) is more than its share of gross less tare ({receivedKg} kg)"
+  },
+  "weighbridge.the_do": {
+    "id": "DO ini",
+    "en": "the DO"
+  },
+  "weighbridge.the_indicator_of_is_not": {
+    "id": "Indikator {weighbridge} tidak menjawab. Periksa kabelnya, atau ketik berat yang ditampilkannya.",
+    "en": "The indicator of {weighbridge} is not answering. Check its cable, or type the weight it shows."
+  },
+  "weighbridge.the_indicator_of_reads_kg": {
+    "id": "Indikator {weighbridge} menunjukkan {kg} kg: tidak ada truk di timbangan.",
+    "en": "The indicator of {weighbridge} reads {kg} kg: no truck on the scale."
+  },
+  "weighbridge.the_indicator_of_reads_kg_more": {
+    "id": "Indikator {weighbridge} menunjukkan {kg} kg, melebihi kemampuan timbangan.",
+    "en": "The indicator of {weighbridge} reads {kg} kg, more than the scale can weigh."
+  },
+  "weighbridge.the_lane_lets_no_other": {
+    "id": "Jalur tidak menerima truk lain sampai truk ini selesai atau sesinya habis waktu.",
+    "en": "The lane lets no other truck in until this one is done or its session times out."
+  },
+  "weighbridge.the_second_weight_equals": {
+    "id": "Berat kedua sama dengan berat pertama ({first} kg); nettonya akan 0",
+    "en": "The second weight equals the first ({first} kg); the net would be 0"
+  },
+  "weighbridge.the_trip_is_completed": {
+    "id": "Perjalanan selesai dan kartu RFID bisa dipakai truk lain. Tindakan ini tidak bisa diurungkan.",
+    "en": "The trip is completed and the RFID card is freed for another truck. This cannot be undone."
+  },
+  "weighbridge.the_weight_is_still_moving": {
+    "id": "Beratnya masih bergerak. Tunggu sampai stabil lalu baca lagi.",
+    "en": "The weight is still moving. Wait until it settles and read again."
+  },
+  "weighbridge.this_jul_truck_weighs": {
+    "id": "Truk JUL ini masuk dalam keadaan kosong: taranya harus di antara yang terendah dan tertinggi dari 5 tara terakhirnya{margin}.",
+    "en": "This JUL truck weighs in empty: its tare must lie between the lowest and highest of its last 5 tares{margin}."
+  },
+  "weighbridge.this_pc_is_not_set": {
+    "id": "PC ini belum diatur untuk satu timbangan, jadi tidak ada kamera yang ditampilkan.",
+    "en": "This PC is not set up for a weighbridge, so there are no cameras to show."
+  },
+  "weighbridge.this_pc_weighs_on": {
+    "id": "PC ini menimbang di {weighbridge}",
+    "en": "This PC weighs on {weighbridge}"
+  },
+  "weighbridge.this_ticket_was_printed_before": {
+    "id": "Tiket ini sudah pernah dicetak. Mengapa dicetak lagi?",
+    "en": "This ticket was printed before. Why is it printed again?"
+  },
+  "weighbridge.this_truck_enters_here": {
+    "id": "Truk ini masuk dari sini",
+    "en": "This truck enters here"
+  },
+  "weighbridge.this_truck_was_already_cancelled": {
+    "id": "Truk ini sudah dibatalkan.",
+    "en": "This truck was already cancelled."
+  },
+  "weighbridge.this_weighbridge_weighs_unmanned_why": {
+    "id": "Timbangan ini menimbang tanpa petugas; mengapa beratnya diketik di sini?",
+    "en": "This weighbridge weighs unmanned; why is the weight typed here?"
+  },
+  "weighbridge.ticket_details": {
+    "id": "Rincian tiket",
+    "en": "Ticket details"
+  },
+  "weighbridge.ticket_preview": {
+    "id": "Pratinjau tiket",
+    "en": "Ticket preview"
+  },
+  "weighbridge.transporter_on_do": {
+    "id": "Transporter di DO",
+    "en": "Transporter on DO"
+  },
+  "weighbridge.truck_on": {
+    "id": "Truk di {weighbridge}",
+    "en": "Truck on {weighbridge}"
+  },
+  "weighbridge.trucks_show_up_here_after": {
+    "id": "Truk muncul di sini setelah berat pertama, begitu muat atau bongkar selesai.",
+    "en": "Trucks show up here after their first weight, once loading or unloading is done."
+  },
+  "weighbridge.trucks_show_up_here_as": {
+    "id": "Truk muncul di sini begitu diregistrasi di gerbang.",
+    "en": "Trucks show up here as soon as they are registered at the gate."
+  },
+  "weighbridge.type_the_factory_values": {
+    "id": "Ketik nilai pabrik dari lab",
+    "en": "Type the factory values from the lab"
+  },
+  "weighbridge.unable_to_cancel_the_truck": {
+    "id": "Truk gagal dibatalkan.",
+    "en": "Unable to cancel the truck."
+  },
+  "weighbridge.unable_to_free_the_weighbridge": {
+    "id": "Timbangan gagal dibebaskan.",
+    "en": "Unable to free the weighbridge."
+  },
+  "weighbridge.unable_to_load_the_ticket": {
+    "id": "Tiket gagal dimuat.",
+    "en": "Unable to load the ticket."
+  },
+  "weighbridge.unable_to_load_the_weighbridge": {
+    "id": "Antrean timbangan gagal dimuat.",
+    "en": "Unable to load the weighbridge queue."
+  },
+  "weighbridge.unable_to_open_this_truck": {
+    "id": "Truk ini gagal dibuka.",
+    "en": "Unable to open this truck."
+  },
+  "weighbridge.unable_to_print_the_ticket": {
+    "id": "Tiket gagal dicetak.",
+    "en": "Unable to print the ticket."
+  },
+  "weighbridge.unable_to_read_the_indicator": {
+    "id": "Indikator gagal dibaca.",
+    "en": "Unable to read the indicator."
+  },
+  "weighbridge.unable_to_save_the_correction": {
+    "id": "Koreksi gagal disimpan.",
+    "en": "Unable to save the correction."
+  },
+  "weighbridge.unable_to_save_the_weight": {
+    "id": "Berat gagal disimpan.",
+    "en": "Unable to save the weight."
+  },
+  "weighbridge.unknown_address": {
+    "id": "alamat tidak dikenal",
+    "en": "unknown address"
+  },
+  "weighbridge.updated": {
+    "id": "Diperbarui",
+    "en": "Updated"
+  },
+  "weighbridge.waiting": {
+    "id": "menunggu",
+    "en": "waiting"
+  },
+  "weighbridge.waiting_2": {
+    "id": "Menunggu",
+    "en": "Waiting"
+  },
+  "weighbridge.was_already_weighed_out_correct": {
+    "id": "{number} sudah timbang keluar; koreksi datanya di tiket saja",
+    "en": "{number} was already weighed out; correct its data on the ticket instead"
+  },
+  "weighbridge.was_cancelled": {
+    "id": "{number} sudah dibatalkan",
+    "en": "{number} was cancelled"
+  },
+  "weighbridge.was_released_at_the_same": {
+    "id": "{weighbridge} sudah dibebaskan pada saat yang sama",
+    "en": "{weighbridge} was released at the same moment"
+  },
+  "weighbridge.was_weighed_or_moved": {
+    "id": "{number} sudah ditimbang atau dipindahkan orang lain; muat ulang",
+    "en": "{number} was weighed or moved by someone else; reload it"
+  },
+  "weighbridge.wb_in": {
+    "id": "WB IN",
+    "en": "WB IN"
+  },
+  "weighbridge.wb_in_wb_out": {
+    "id": "WB IN − WB OUT",
+    "en": "WB IN − WB OUT"
+  },
+  "weighbridge.wb_out": {
+    "id": "WB OUT",
+    "en": "WB OUT"
+  },
+  "weighbridge.wb_out_wb_in": {
+    "id": "WB OUT − WB IN",
+    "en": "WB OUT − WB IN"
+  },
+  "weighbridge.wb_ref": {
+    "id": "WB (Ref)",
+    "en": "WB (Ref)"
+  },
+  "weighbridge.weigh_in": {
+    "id": "Timbang masuk",
+    "en": "Weigh in"
+  },
+  "weighbridge.weigh_in_1st_weight": {
+    "id": "Timbang masuk · berat ke-1",
+    "en": "Weigh in · 1st weight"
+  },
+  "weighbridge.weigh_out": {
+    "id": "Timbang keluar",
+    "en": "Weigh out"
+  },
+  "weighbridge.weigh_out_2nd_weight": {
+    "id": "Timbang keluar · berat ke-2",
+    "en": "Weigh out · 2nd weight"
+  },
+  "weighbridge.weighed_in": {
+    "id": "Sudah timbang masuk",
+    "en": "Weighed in"
+  },
+  "weighbridge.weighing_cancelled": {
+    "id": "{plateNumber}: penimbangan {number} dibatalkan; kartu RFID-nya bisa dipakai lagi.",
+    "en": "{plateNumber}: weighing {number} cancelled; its RFID card is free again."
+  },
+  "weighbridge.weighing_in": {
+    "id": "Timbang masuk",
+    "en": "Weighing in"
+  },
+  "weighbridge.weighing_out": {
+    "id": "Timbang keluar",
+    "en": "Weighing out"
+  },
+  "weighbridge.weighing_step": {
+    "id": "Tahap timbang",
+    "en": "Weighing step"
+  },
+  "weighbridge.weighing_ticket": {
+    "id": "Tiket timbangan",
+    "en": "Weighing ticket"
+  },
+  "weighbridge.weighing_type": {
+    "id": "Penimbangan {type}",
+    "en": "Weighing {type}"
+  },
+  "weighbridge.weighs_unmanned_enter_why": {
+    "id": "{weighbridge} menimbang tanpa petugas; isi alasan berat ini diketik di konsol",
+    "en": "{weighbridge} weighs unmanned; enter why this weight is typed at the console"
+  },
+  "weighbridge.weighs_unmanned_its_lane_frees": {
+    "id": "{weighbridge} menimbang tanpa petugas; jalurnya bebas sendiri",
+    "en": "{weighbridge} weighs unmanned; its lane frees itself"
+  },
+  "weighbridge.weights_cannot_be_changed_here": {
+    "id": "Berat tidak bisa diubah di sini. Setiap koreksi disimpan beserta alasannya.",
+    "en": "Weights cannot be changed here. Every correction is kept with its reason."
+  }
+}

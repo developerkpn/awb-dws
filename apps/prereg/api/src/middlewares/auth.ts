@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import type { Request, RequestHandler } from 'express'
 import { parseCookie, stringifySetCookie } from 'cookie'
 import { CustomError } from '@awb/server-core'
@@ -35,7 +36,7 @@ export const sameOrigin: RequestHandler = (req, _res, next) => {
     !['GET', 'HEAD', 'OPTIONS'].includes(req.method) &&
     req.headers.origin !== new URL(env.APP_ORIGIN).origin
   ) {
-    throw new CustomError('Request origin is not allowed', 403)
+    throw new CustomError(t('common.request_origin_is_not_allowed'), 403)
   }
 
   next()
@@ -45,20 +46,20 @@ export const requireAuth: RequestHandler = async (req, _res, next) => {
   const token = readToken(req)
   const user = token && /^[\w-]{43}$/.test(token) ? await authService.authenticate(token) : null
 
-  if (!user) throw new CustomError('Sign in required', 401)
+  if (!user) throw new CustomError(t('common.sign_in_required'), 401)
 
   req.authUser = user
   next()
 }
 
 export function currentUser(req: Request) {
-  if (!req.authUser) throw new CustomError('Sign in required', 401)
+  if (!req.authUser) throw new CustomError(t('common.sign_in_required'), 401)
 
   return req.authUser
 }
 
 export const requireAdmin: RequestHandler = (req, _res, next) => {
-  if (currentUser(req).role !== 'ADMIN') throw new CustomError('ADMIN role required', 403)
+  if (currentUser(req).role !== 'ADMIN') throw new CustomError(t('common.admin_role_required'), 403)
 
   next()
 }
@@ -69,7 +70,7 @@ export const requirePermission =
     const user = currentUser(req)
 
     if (user.role !== 'ADMIN' && !user.permissions.includes(permission))
-      throw new CustomError('Access denied', 403)
+      throw new CustomError(t('common.access_denied'), 403)
 
     next()
   }
@@ -80,7 +81,7 @@ export const disallowRole =
     const user = currentUser(req)
 
     if (disallowedRoles.includes(user.role))
-      throw new CustomError('Access denied for role ' + user.role, 403)
+      throw new CustomError(t('auth.role_denied', { role: user.role }), 403)
 
     next()
   }
@@ -91,7 +92,7 @@ export const requireRole =
     const user = currentUser(req)
 
     if (!allowedRoles.includes(user.role))
-      throw new CustomError('Access denied for role ' + user.role, 403)
+      throw new CustomError(t('auth.role_denied', { role: user.role }), 403)
 
     next()
   }

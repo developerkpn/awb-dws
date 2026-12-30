@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { z } from 'zod'
 import { paginationQuery, permissionSortingQuery, roleSortingQuery } from '@awb/contracts'
 
@@ -16,7 +17,9 @@ export const updateRolePermissionsSchema = z.object({
   permissionCodes: z
     .array(z.string().min(1).max(100))
     .max(100)
-    .refine((value) => new Set(value).size === value.length, 'Duplicate permissions'),
+    .refine((value) => new Set(value).size === value.length, {
+      error: () => t('role_permission.duplicate_permissions'),
+    }),
 })
 
 export const checkAccessQuerySchema = z.object({

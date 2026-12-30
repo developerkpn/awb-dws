@@ -1982,7 +1982,7 @@ describe('unmanned weighbridge lane', () => {
       })
 
     await expect(holdService.decideByManager(hold, 'reject', 'lanetest_manager')).rejects.toThrow(
-      'already cancelled',
+      'sudah dibatalkan',
     )
 
     deciding.mockRestore()
@@ -2193,7 +2193,7 @@ describe('unmanned weighbridge lane', () => {
           retryCounter: 0,
         },
       ),
-    ).rejects.toThrow('already cancelled')
+    ).rejects.toThrow('sudah dibatalkan')
 
     expect(
       await prisma.weighingHold.count({

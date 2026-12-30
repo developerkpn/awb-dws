@@ -837,7 +837,7 @@ describe('weighbridge', () => {
     const approved = await weighIn('9500')
 
     expect(approved.res.status).toBe(409)
-    expect(approved.res.body.error).toContain('Over tare')
+    expect(approved.res.body.error).toContain('Tara di luar batas')
 
     expect(approved.hold).toMatchObject({
       reason: 'OVER_TARE',

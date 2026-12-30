@@ -1,0 +1,434 @@
+{
+  "auth.back_to_sign_in": {
+    "id": "Kembali ke halaman masuk",
+    "en": "Back to sign in"
+  },
+  "auth.enter_your_credentials_to_continue": {
+    "id": "Masukkan nama pengguna dan kata sandi untuk melanjutkan",
+    "en": "Enter your credentials to continue"
+  },
+  "auth.forgot_password": {
+    "id": "Lupa kata sandi?",
+    "en": "Forgot password?"
+  },
+  "auth.invalid_username_or_password": {
+    "id": "Nama pengguna atau kata sandi salah",
+    "en": "Invalid username or password"
+  },
+  "auth.kpn_corp_all_rights_reserved": {
+    "id": "© {getFullYear} KPN Corp. Hak cipta dilindungi.",
+    "en": "© {getFullYear} KPN Corp. All rights reserved."
+  },
+  "auth.password": {
+    "id": "Kata sandi",
+    "en": "Password"
+  },
+  "auth.password_recovery": {
+    "id": "Pemulihan kata sandi",
+    "en": "Password recovery"
+  },
+  "auth.remember_me_on_this_device": {
+    "id": "Ingat saya di perangkat ini",
+    "en": "Remember me on this device"
+  },
+  "auth.too_many_login_attempts_try": {
+    "id": "Terlalu banyak percobaan masuk. Coba lagi nanti.",
+    "en": "Too many login attempts. Try again later."
+  },
+  "common.address": {
+    "id": "Alamat",
+    "en": "Address"
+  },
+  "common.administration": {
+    "id": "Administrasi",
+    "en": "Administration"
+  },
+  "common.all": {
+    "id": "Semua",
+    "en": "All"
+  },
+  "common.back": {
+    "id": "Kembali",
+    "en": "Back"
+  },
+  "common.back_to_registrations": {
+    "id": "Kembali ke registrasi",
+    "en": "Back to registrations"
+  },
+  "common.buyer": {
+    "id": "Pembeli",
+    "en": "Buyer"
+  },
+  "common.cancel": {
+    "id": "Batal",
+    "en": "Cancel"
+  },
+  "common.cancelled": {
+    "id": "Dibatalkan",
+    "en": "Cancelled"
+  },
+  "common.close": {
+    "id": "Tutup",
+    "en": "Close"
+  },
+  "common.collapse_sidebar": {
+    "id": "Ciutkan menu samping",
+    "en": "Collapse sidebar"
+  },
+  "common.company": {
+    "id": "Perusahaan",
+    "en": "Company"
+  },
+  "common.discard": {
+    "id": "Buang",
+    "en": "Discard"
+  },
+  "common.documents": {
+    "id": "Dokumen",
+    "en": "Documents"
+  },
+  "common.done": {
+    "id": "Selesai",
+    "en": "Done"
+  },
+  "common.driver": {
+    "id": "Supir",
+    "en": "Driver"
+  },
+  "common.driver_name": {
+    "id": "Nama Supir",
+    "en": "Driver Name"
+  },
+  "common.driver_photo": {
+    "id": "Foto supir",
+    "en": "Driver photo"
+  },
+  "common.drivers": {
+    "id": "Supir",
+    "en": "Drivers"
+  },
+  "common.edit": {
+    "id": "Ubah",
+    "en": "Edit"
+  },
+  "common.expand_sidebar": {
+    "id": "Lebarkan menu samping",
+    "en": "Expand sidebar"
+  },
+  "common.internal_server_error": {
+    "id": "Terjadi kesalahan di server",
+    "en": "Internal server error"
+  },
+  "common.invalid_server_response": {
+    "id": "Respons server tidak valid",
+    "en": "Invalid server response"
+  },
+  "common.new_registration": {
+    "id": "Registrasi baru",
+    "en": "New registration"
+  },
+  "common.next": {
+    "id": "Berikutnya",
+    "en": "Next"
+  },
+  "common.not_found": {
+    "id": "Tidak ditemukan",
+    "en": "Not found"
+  },
+  "common.optional": {
+    "id": "Opsional",
+    "en": "Optional"
+  },
+  "common.password_exceeds_72_bytes": {
+    "id": "Kata sandi melebihi 72 byte",
+    "en": "Password exceeds 72 bytes"
+  },
+  "common.password_is_required": {
+    "id": "Kata sandi wajib diisi",
+    "en": "Password is required"
+  },
+  "common.phone": {
+    "id": "Telepon",
+    "en": "Phone"
+  },
+  "common.print": {
+    "id": "Cetak",
+    "en": "Print"
+  },
+  "common.quantity": {
+    "id": "Kuantitas",
+    "en": "Quantity"
+  },
+  "common.reason": {
+    "id": "Alasan",
+    "en": "Reason"
+  },
+  "common.received": {
+    "id": "Diterima",
+    "en": "Received"
+  },
+  "common.rejected": {
+    "id": "Ditolak",
+    "en": "Rejected"
+  },
+  "common.replace": {
+    "id": "Ganti",
+    "en": "Replace"
+  },
+  "common.request_origin_is_not_allowed": {
+    "id": "Asal permintaan tidak diizinkan",
+    "en": "Request origin is not allowed"
+  },
+  "common.reset": {
+    "id": "Atur ulang",
+    "en": "Reset"
+  },
+  "common.reset_password": {
+    "id": "Atur ulang kata sandi",
+    "en": "Reset password"
+  },
+  "common.retry": {
+    "id": "Coba lagi",
+    "en": "Retry"
+  },
+  "common.sap_service_credentials_are_not": {
+    "id": "Akun layanan SAP belum diatur",
+    "en": "SAP service credentials are not configured"
+  },
+  "common.search_registrations": {
+    "id": "Cari registrasi",
+    "en": "Search registrations"
+  },
+  "common.sign_in": {
+    "id": "Masuk",
+    "en": "Sign in"
+  },
+  "common.sign_in_required": {
+    "id": "Anda harus masuk dulu",
+    "en": "Sign in required"
+  },
+  "common.something_went_wrong_please_retry": {
+    "id": "Terjadi kesalahan. Silakan coba lagi.",
+    "en": "Something went wrong. Please retry."
+  },
+  "common.status": {
+    "id": "Status",
+    "en": "Status"
+  },
+  "common.summary": {
+    "id": "Ringkasan",
+    "en": "Summary"
+  },
+  "common.to": {
+    "id": "s/d",
+    "en": "to"
+  },
+  "common.trucks": {
+    "id": "Truk",
+    "en": "Trucks"
+  },
+  "common.try_again": {
+    "id": "Coba lagi",
+    "en": "Try again"
+  },
+  "common.unable_to_contact_the_server": {
+    "id": "Server tidak bisa dihubungi. Silakan coba lagi.",
+    "en": "Unable to contact the server. Please retry."
+  },
+  "common.username": {
+    "id": "Nama pengguna",
+    "en": "Username"
+  },
+  "common.username_is_required": {
+    "id": "Nama pengguna wajib diisi",
+    "en": "Username is required"
+  },
+  "common.validation_failed": {
+    "id": "Isian belum benar",
+    "en": "Validation failed"
+  },
+  "nav.account_profile": {
+    "id": "Profil akun",
+    "en": "Account profile"
+  },
+  "nav.change_language": {
+    "id": "Ubah bahasa",
+    "en": "Change language"
+  },
+  "nav.change_the_language": {
+    "id": "Ubah bahasa?",
+    "en": "Change the language?"
+  },
+  "nav.checking_your_session": {
+    "id": "Memeriksa sesi Anda…",
+    "en": "Checking your session…"
+  },
+  "nav.operations": {
+    "id": "Operasional",
+    "en": "Operations"
+  },
+  "nav.sidebar": {
+    "id": "Menu samping",
+    "en": "Sidebar"
+  },
+  "nav.sign_out": {
+    "id": "Keluar",
+    "en": "Sign out"
+  },
+  "nav.the_page_reloads": {
+    "id": "Halaman dimuat ulang; isian yang belum disimpan akan hilang.",
+    "en": "The page reloads, and anything not saved yet is lost."
+  },
+  "not_found.page_not_found": {
+    "id": "Halaman tidak ditemukan",
+    "en": "Page not found"
+  },
+  "ui.appearance": {
+    "id": "Tampilan",
+    "en": "Appearance"
+  },
+  "ui.ascending": {
+    "id": "dari kecil ke besar",
+    "en": "ascending"
+  },
+  "ui.change_language": {
+    "id": "Ubah bahasa",
+    "en": "Change language"
+  },
+  "ui.change_theme": {
+    "id": "Ubah tema",
+    "en": "Change theme"
+  },
+  "ui.clear_selections": {
+    "id": "Hapus pilihan",
+    "en": "Clear selections"
+  },
+  "ui.color_theme": {
+    "id": "Tema warna",
+    "en": "Color theme"
+  },
+  "ui.confirm": {
+    "id": "Ya, lanjutkan",
+    "en": "Confirm"
+  },
+  "ui.dark_mode": {
+    "id": "Mode gelap",
+    "en": "Dark mode"
+  },
+  "ui.descending": {
+    "id": "dari besar ke kecil",
+    "en": "descending"
+  },
+  "ui.filter_of": {
+    "id": "Filter {label}",
+    "en": "{label} filter"
+  },
+  "ui.filter_with_count": {
+    "id": "Filter {label}, {count} dipilih",
+    "en": "{label} filter, {count} selected"
+  },
+  "ui.language": {
+    "id": "Bahasa",
+    "en": "Language"
+  },
+  "ui.light_mode": {
+    "id": "Mode terang",
+    "en": "Light mode"
+  },
+  "ui.loading_content": {
+    "id": "Memuat isi…",
+    "en": "Loading content…"
+  },
+  "ui.loading_records": {
+    "id": "Memuat data…",
+    "en": "Loading records…"
+  },
+  "ui.next_page": {
+    "id": "Halaman berikutnya",
+    "en": "Next page"
+  },
+  "ui.no_matches": {
+    "id": "Tidak ada yang cocok.",
+    "en": "No matches."
+  },
+  "ui.no_matching": {
+    "id": "Tidak ada {label} yang cocok.",
+    "en": "No matching {label}."
+  },
+  "ui.no_records_found": {
+    "id": "Tidak ada data",
+    "en": "No records found"
+  },
+  "ui.of_results": {
+    "id": "{start}–{end} dari {total} hasil",
+    "en": "{start}–{end} of {total} results"
+  },
+  "ui.options_of": {
+    "id": "Pilihan {label}",
+    "en": "{label} options"
+  },
+  "ui.page_of": {
+    "id": "Halaman {page} dari {pages}",
+    "en": "Page {page} of {pages}"
+  },
+  "ui.please_confirm": {
+    "id": "Mohon konfirmasi",
+    "en": "Please confirm"
+  },
+  "ui.previous": {
+    "id": "Sebelumnya",
+    "en": "Previous"
+  },
+  "ui.previous_page": {
+    "id": "Halaman sebelumnya",
+    "en": "Previous page"
+  },
+  "ui.rows_per_page": {
+    "id": "Baris per halaman",
+    "en": "Rows per page"
+  },
+  "ui.search_in": {
+    "id": "Cari {label}",
+    "en": "Search {label}"
+  },
+  "ui.sort": {
+    "id": "Urutkan",
+    "en": "Sort"
+  },
+  "ui.system_theme": {
+    "id": "Ikuti sistem",
+    "en": "System theme"
+  },
+  "ui.table_pagination": {
+    "id": "Halaman tabel",
+    "en": "Table pagination"
+  },
+  "ui.view": {
+    "id": "Lihat {label}",
+    "en": "View {label}"
+  },
+  "validation.choose_a_status": {
+    "id": "Pilih status",
+    "en": "Choose a status"
+  },
+  "validation.choose_an_account_type": {
+    "id": "Pilih jenis akun",
+    "en": "Choose an account type"
+  },
+  "validation.enter_a_valid_date": {
+    "id": "Isi tanggal yang valid",
+    "en": "Enter a valid date"
+  },
+  "validation.enter_a_valid_uuid": {
+    "id": "Isi UUID yang valid",
+    "en": "Enter a valid UUID"
+  },
+  "validation.enter_a_value": {
+    "id": "Isi nilainya",
+    "en": "Enter a value"
+  },
+  "validation.operator_is_not_supported": {
+    "id": "Operator ini tidak didukung untuk kolom ini",
+    "en": "Operator is not supported for this field"
+  }
+}

@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { z } from 'zod'
 import { sortDirection } from '../common/sorting'
 import type { WeighingType } from './registration'
@@ -31,7 +32,7 @@ export const weighingQueueQuery = z
     sortDirection: sortDirection.default('asc'),
   })
   .refine((query) => !query.from || !query.to || query.from <= query.to, {
-    message: 'The start date is after the end date',
+    error: () => t('validation.the_start_date_is_after'),
     path: ['to'],
   })
 export type WeighingQueueQuery = z.input<typeof weighingQueueQuery>
@@ -243,17 +244,25 @@ const text = (max: number) => z.string().trim().max(max).default('')
 const weightKg = z
   .string()
   .trim()
-  .regex(/^\d{1,9}(\.\d{1,3})?$/, 'Enter the weight in kg (up to 3 decimals)')
-  .refine((value) => Number(value) > 0, 'The weight must be more than 0 kg')
+  .regex(/^\d{1,9}(\.\d{1,3})?$/, {
+    error: () => t('validation.enter_the_weight_in_kg'),
+  })
+  .refine((value) => Number(value) > 0, {
+    error: () => t('validation.the_weight_must_be_more'),
+  })
 
 /** QC values are short numbers in WB.NET (at most 10 characters). */
 const qcValue = z
   .string()
   .trim()
-  .regex(/^(\d{1,6}(\.\d{1,3})?)?$/, 'Enter a number (up to 3 decimals)')
+  .regex(/^(\d{1,6}(\.\d{1,3})?)?$/, {
+    error: () => t('validation.enter_a_number_up'),
+  })
   .default('')
 
-const reportDate = z.iso.date('Enter the report date')
+const reportDate = z.iso.date({
+  error: () => t('validation.enter_the_report_date'),
+})
 
 /** Header fields the weight-transaction form lets the operator correct. */
 const headerInput = {
@@ -279,7 +288,14 @@ export type WeighingFirstData = z.output<typeof weighingFirstInput>
 
 /** The mill (factory) QC values are typed at the second weight. */
 export const weighingQualityInput = z.object({
-  code: z.string().trim().toUpperCase().min(1, 'Enter the QC code').max(20),
+  code: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .min(1, {
+      error: () => t('validation.enter_the_qc_code'),
+    })
+    .max(20),
   factoryValue: qcValue,
 })
 
@@ -311,19 +327,25 @@ export interface WeighingSaved {
   cctvMessage: string | null
 }
 
-const reason = (message: string) => z.string().trim().min(3, message).max(500)
+const reason = (message: () => string) => z.string().trim().min(3, { error: message }).max(500)
 
 /** Cancels a truck after its first weight; it leaves without the second weight. */
 /** Frees this PC's weighbridge from a truck that tapped in but leaves without a weight. */
 export const weighbridgeReleaseInput = z.object({
   registrationId: z.uuid(),
-  reason: z.string().trim().min(3, 'Enter why the weighbridge is freed').max(250),
+  reason: z
+    .string()
+    .trim()
+    .min(3, {
+      error: () => t('validation.enter_why_the_weighbridge'),
+    })
+    .max(250),
 })
 export type WeighbridgeReleaseInput = z.input<typeof weighbridgeReleaseInput>
 export type WeighbridgeReleaseData = z.output<typeof weighbridgeReleaseInput>
 
 export const weighingCancelInput = z.object({
-  reason: reason('Enter why the truck is cancelled'),
+  reason: reason(() => t('validation.enter_why_the_truck')),
 })
 export type WeighingCancelInput = z.input<typeof weighingCancelInput>
 
@@ -344,7 +366,7 @@ export const weighingCorrectionInput = z.object({
   reportRemark: headerInput.reportRemark,
   sealNumber: headerInput.sealNumber,
   additionalInfo: headerInput.additionalInfo,
-  reason: reason('Enter why the data is corrected'),
+  reason: reason(() => t('validation.enter_why_the_data')),
 })
 export type WeighingCorrectionInput = z.input<typeof weighingCorrectionInput>
 export type WeighingCorrectionData = z.output<typeof weighingCorrectionInput>

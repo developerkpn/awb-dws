@@ -1,3 +1,5 @@
+import { t } from '@awb/i18n'
+import { rich } from '@awb/ui'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useReleaseWeighbridge } from '@/hooks/weighbridge'
@@ -21,7 +23,7 @@ export function TruckOnScale({ weighbridge, truck, now }: TruckOnScaleProps) {
     setError(null)
 
     if (reason.trim().length < 3) {
-      setError('Enter why the weighbridge is freed.')
+      setError(t('weighbridge.enter_why_the_weighbridge'))
 
       return
     }
@@ -35,13 +37,13 @@ export function TruckOnScale({ weighbridge, truck, now }: TruckOnScaleProps) {
       setIsOpen(false)
       setReason('')
     } catch (failure) {
-      setError(getErrorMessage(failure, 'Unable to free the weighbridge.'))
+      setError(getErrorMessage(failure, t('weighbridge.unable_to_free_the_weighbridge')))
     }
   }
 
   return (
     <section
-      aria-label={`Truck on ${weighbridge}`}
+      aria-label={t('weighbridge.truck_on', { weighbridge })}
       className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4"
     >
       <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-800">
@@ -49,23 +51,26 @@ export function TruckOnScale({ weighbridge, truck, now }: TruckOnScaleProps) {
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-xs font-medium tracking-wide text-amber-800 uppercase">
-          On {weighbridge} now
+          {t('weighbridge.on_now', { weighbridge })}
         </p>
         <p className="mt-0.5 text-stone-900">
           <span className="text-lg font-semibold">{truck.plateNumber}</span>{' '}
           <span className="font-mono text-sm text-stone-600">{truck.registrationNumber}</span>
         </p>
         <p className="mt-0.5 text-sm text-stone-700">
-          {truck.step === 'SECOND' ? 'Weighing out' : 'Weighing in'}
-          {truck.lanePhase ? ' at the kiosk' : ''} · tapped in {formatClock(truck.tappedAt, now)} (
-          {formatDuration(now - new Date(truck.tappedAt).getTime())} ago).{' '}
+          {truck.step === 'SECOND' ? t('weighbridge.weighing_out') : t('weighbridge.weighing_in')}
+          {truck.lanePhase ? ` ${t('weighbridge.at_the_kiosk')}` : ''} ·{' '}
+          {t('weighbridge.tapped_in', {
+            time: formatClock(truck.tappedAt, now),
+            duration: formatDuration(now - new Date(truck.tappedAt).getTime()),
+          })}{' '}
           {truck.lanePhase === 'CCTV_HOLD'
-            ? 'Held by CCTV: the lane stays closed until a manager decides.'
+            ? t('weighbridge.held_by_cctv_the_lane')
             : truck.lanePhase === 'LIMIT_HOLD'
-              ? 'Held over a limit: the lane stays closed until a manager decides or security sends the truck back.'
+              ? t('weighbridge.held_over_a_limit')
               : truck.lanePhase
-                ? 'The lane lets no other truck in until this one is done or its session times out.'
-                : 'The barrier lets no other truck in until this one is weighed or released.'}
+                ? t('weighbridge.the_lane_lets_no_other')
+                : t('weighbridge.the_barrier_lets_no_other')}
         </p>
       </div>
       <div className="flex gap-2">
@@ -79,7 +84,7 @@ export function TruckOnScale({ weighbridge, truck, now }: TruckOnScaleProps) {
               setIsOpen(true)
             }}
           >
-            Release
+            {t('weighbridge.release')}
           </Button>
         )}
         <Button
@@ -87,23 +92,28 @@ export function TruckOnScale({ weighbridge, truck, now }: TruckOnScaleProps) {
           icon={<Scale className="size-4" />}
           onClick={() => navigate(`/weighbridge/${truck.registrationId}`)}
         >
-          {truck.step === 'SECOND' ? 'Weigh out' : 'Weigh in'}
+          {truck.step === 'SECOND' ? t('weighbridge.weigh_out') : t('weighbridge.weigh_in')}
         </Button>
       </div>
       {isOpen && (
-        <Modal title={`Release ${weighbridge}`} size="md" onClose={() => setIsOpen(false)}>
+        <Modal
+          title={t('weighbridge.release_with_weighbridge', { weighbridge })}
+          size="md"
+          onClose={() => setIsOpen(false)}
+        >
           <div className="space-y-4 text-sm">
             <p className="text-stone-700">
-              Free {weighbridge} from <span className="font-semibold">{truck.plateNumber}</span>{' '}
-              without a weight? Use this only when the truck has left the scale. The registration
-              stays as it is, and the truck taps again when it comes back.
+              {rich('weighbridge.free_without_weight', {
+                weighbridge,
+                plate: <span className="font-semibold">{truck.plateNumber}</span>,
+              })}
             </p>
-            <Field label="Reason" required>
+            <Field label={t('common.reason')} required>
               <Textarea
                 rows={3}
                 maxLength={250}
                 autoFocus
-                placeholder="e.g. Turned back before weighing, wrong weighbridge"
+                placeholder={t('weighbridge.e_g_turned_back_before')}
                 value={reason}
                 onChange={(event) => setReason(event.target.value)}
               />
@@ -111,7 +121,7 @@ export function TruckOnScale({ weighbridge, truck, now }: TruckOnScaleProps) {
             <FormError message={error} />
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => setIsOpen(false)}>
-                Keep it
+                {t('weighbridge.keep_it')}
               </Button>
               <Button
                 type="button"
@@ -119,7 +129,7 @@ export function TruckOnScale({ weighbridge, truck, now }: TruckOnScaleProps) {
                 isLoading={release.isPending}
                 onClick={() => void confirm()}
               >
-                Release {weighbridge}
+                {t('weighbridge.release_with_weighbridge', { weighbridge })}
               </Button>
             </div>
           </div>

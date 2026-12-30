@@ -1,3 +1,5 @@
+import { t } from '@awb/i18n'
+import type { TextKey } from '@awb/i18n'
 import { randomUUID } from 'node:crypto'
 import { CustomError, NotFoundError } from '@awb/server-core'
 import type { SessionUser, DriverVehicleApprovedEvent } from '@awb/contracts'
@@ -38,38 +40,29 @@ async function checkConflicts(user: SessionUser, body: DriverRequestBody, exclud
 
   if (body.kind === 'DRIVER') {
     if (await sapMaster.driver(owner, body.driverLicenseNumber))
-      throw new CustomError(
-        'This driver is already registered in SAP; select it when creating a registration',
-        409,
-      )
+      throw new CustomError(t('driver_request.this_driver_is_already_registered'), 409)
 
     if (
       (await repository.findConflicts({ licenseNumber: body.driverLicenseNumber }, excludeId))
         .length
     )
-      throw new CustomError(
-        'A pending or approved request already exists for this license number',
-        409,
-      )
+      throw new CustomError(t('driver_request.a_pending_or_approved_request_already'), 409)
 
     return
   }
 
   if (await sapMaster.vehicle(owner, body.vehiclePlateNumber))
-    throw new CustomError(
-      'This vehicle is already registered in SAP; select it when creating a registration',
-      409,
-    )
+    throw new CustomError(t('driver_request.this_vehicle_is_already_registered'), 409)
 
   if ((await repository.findConflicts({ plateNumber: body.vehiclePlateNumber }, excludeId)).length)
-    throw new CustomError('A pending or approved request already exists for this plate number', 409)
+    throw new CustomError(t('driver_request.a_pending_or_approved_request_already_exists'), 409)
 }
 
 async function checkPlant(user: SessionUser, siteId: string) {
   const plants = await repository.plants(user.accountType === 'PARTNER' ? user.id : undefined)
 
   if (!plants.some((plant) => plant.code === siteId))
-    throw new CustomError('Choose one of your active plants', 422)
+    throw new CustomError(t('driver_request.choose_one_of_your_active'), 422)
 }
 
 async function validateDocuments(body: DriverRequestBody, user: SessionUser) {
@@ -105,7 +98,7 @@ async function validateDocuments(body: DriverRequestBody, user: SessionUser) {
           doc.category === entry.category,
       )
     ) {
-      throw new CustomError('Use your own uploaded document with the matching category', 422)
+      throw new CustomError(t('driver_request.use_your_own_uploaded_document'), 422)
     }
   }
 }
@@ -187,16 +180,22 @@ async function prepare(body: DriverRequestBody, user: SessionUser, excludeId?: s
   return requestData(normalized)
 }
 
+const DECIDED: Record<string, TextKey> = {
+  APPROVED: 'driver_request.already_approved',
+  REJECTED: 'driver_request.already_rejected',
+  SENT_TO_PLANT: 'driver_request.already_sent_to_plant',
+}
+
 async function decide(requestId: string, user: SessionUser, decision: DriverRequestDecisionInput) {
   if (!isReviewer(user))
-    throw new CustomError('Insufficient permission to review driver and vehicle requests', 403)
+    throw new CustomError(t('driver_request.insufficient_permission_to_review_driver'), 403)
 
   const request = await repository.findById(requestId)
 
-  if (!request) throw new NotFoundError('Request not found')
+  if (!request) throw new NotFoundError(t('driver_request.request_not_found'))
 
   if (request.status !== 'SUBMITTED')
-    throw new CustomError(`Request is already ${request.status.toLowerCase()}`, 409)
+    throw new CustomError(t(DECIDED[request.status] ?? 'driver_request.already_processed'), 409)
 
   const result = await repository.decide(requestId, user.id, decision)
 
@@ -268,11 +267,11 @@ export default {
   async getById(id: string, user: SessionUser) {
     const request = await repository.findById(id)
 
-    if (!request) throw new NotFoundError('Request not found')
+    if (!request) throw new NotFoundError(t('driver_request.request_not_found'))
 
     // Non-reviewers can only see their own requests.
     if (!isReviewer(user) && request.submittedBy !== user.id)
-      throw new NotFoundError('Request not found')
+      throw new NotFoundError(t('driver_request.request_not_found'))
 
     return (await withPlantNames([request]))[0]!
   },
@@ -297,13 +296,14 @@ export default {
   async resubmit(id: string, body: DriverRequestBody, user: SessionUser) {
     const request = await repository.findById(id)
 
-    if (!request || request.submittedBy !== user.id) throw new NotFoundError('Request not found')
+    if (!request || request.submittedBy !== user.id)
+      throw new NotFoundError(t('driver_request.request_not_found'))
 
     if (request.status !== 'REJECTED')
-      throw new CustomError('Only rejected requests can be resubmitted', 422)
+      throw new CustomError(t('driver_request.only_rejected_requests_can_be'), 422)
 
     if (request.kind !== body.kind)
-      throw new CustomError('A driver request cannot become a vehicle request', 422)
+      throw new CustomError(t('driver_request.a_driver_request_cannot_become'), 422)
 
     const data = await prepare(body, user, id)
 
@@ -339,10 +339,10 @@ export default {
   async confirmInSap(requestId: string) {
     const request = await repository.findById(requestId)
 
-    if (!request) throw new NotFoundError('Request not found')
+    if (!request) throw new NotFoundError(t('driver_request.request_not_found'))
 
     if (!request.siteId || !request.decidedBy || !request.decidedAt)
-      throw new CustomError('Request has no approved plant', 409)
+      throw new CustomError(t('driver_request.request_has_no_approved_plant'), 409)
 
     const now = new Date().toISOString()
     const approvedAt = request.decidedAt.toISOString()

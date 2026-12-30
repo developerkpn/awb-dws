@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { z } from 'zod'
 import {
   julVariant,
@@ -31,7 +32,9 @@ export const positiveQuantity = z
   .string()
   .trim()
   .regex(/^\d{1,14}(?:\.\d{1,6})?$/)
-  .refine((value) => Number(value) >= 1, 'Minimum quantity is 1')
+  .refine((value) => Number(value) >= 1, {
+    error: () => t('jul.minimum_quantity_is_1'),
+  })
 export const draftBody = z.strictObject({
   customerId: z.uuid().optional(),
   isMulti: z.boolean().optional(),
@@ -83,10 +86,9 @@ export const approvalBody = versionBody
       .min(1)
       .max(50),
   })
-  .refine(
-    (value) => new Set(value.lines.map((line) => line.id)).size === value.lines.length,
-    'Select each line once',
-  )
+  .refine((value) => new Set(value.lines.map((line) => line.id)).size === value.lines.length, {
+    error: () => t('jul.select_each_line_once'),
+  })
 export const holdBody = z.strictObject({
   documentId: z.uuid(),
   quantity: z.string().regex(/^\d{1,14}(?:\.\d{1,6})?$/),

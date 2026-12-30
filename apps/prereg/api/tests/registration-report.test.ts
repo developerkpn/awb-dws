@@ -829,6 +829,7 @@ describe('registration report API (AWB-24)', () => {
         search: 'RPT-',
         sortBy: 'plannedQuantity',
         sortDirection: 'desc',
+        language: 'id',
       })
       .set('Cookie', logisticCookie)
       .buffer(true)
@@ -840,7 +841,7 @@ describe('registration report API (AWB-24)', () => {
     const workbook = new ExcelJS.Workbook()
 
     await workbook.xlsx.load(exported.body as unknown as ExcelJS.Buffer)
-    const sheet = workbook.getWorksheet('Registration Report')!
+    const sheet = workbook.getWorksheet('Laporan Registrasi')!
 
     expect(sheet).toBeDefined()
     expect(sheet.rowCount).toBe(4)

@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { Button } from '../atoms/Button'
 
@@ -39,7 +40,7 @@ export function ConfirmDialog({
       }}
     >
       <div className="ui-confirm-body">
-        <span className="ui-dialog-eyebrow">Please confirm</span>
+        <span className="ui-dialog-eyebrow">{t('ui.please_confirm')}</span>
         <h2 id={titleId}>{options.title}</h2>
         <div id={descriptionId} className="ui-confirm-description">
           {options.description}
@@ -47,10 +48,10 @@ export function ConfirmDialog({
       </div>
       <div className="ui-confirm-actions">
         <Button variant="secondary" autoFocus onClick={() => onResolve(false)}>
-          {options.cancelLabel ?? 'Cancel'}
+          {options.cancelLabel ?? t('common.cancel')}
         </Button>
         <Button variant={options.variant ?? 'primary'} onClick={() => onResolve(true)}>
-          {options.confirmLabel ?? 'Confirm'}
+          {options.confirmLabel ?? t('ui.confirm')}
         </Button>
       </div>
     </dialog>

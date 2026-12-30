@@ -1,9 +1,27 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { Language } from '@awb/i18n'
+import { applyAccountLanguage, takeChosenLanguage } from '@awb/i18n/browser'
 import { ApiError, fetchApi } from '@/utils/api'
 import type { AuthQueryOptions, AuthResponse, LoginFormData } from '@/types/auth'
 
 export const authKeys = {
   session: ['auth', 'session'] as const,
+}
+
+const saveLanguage = (language: Language) =>
+  fetchApi<void>('/auth/language', {
+    method: 'PATCH',
+    data: { language },
+  })
+
+/** Saves the language on the account, then shows the console in it. */
+export function useChangeLanguage() {
+  return useMutation({
+    mutationFn: saveLanguage,
+    onSuccess: (_, language) => {
+      applyAccountLanguage(language)
+    },
+  })
 }
 
 export function useAuth({ poll = false }: AuthQueryOptions = {}) {
@@ -14,6 +32,8 @@ export function useAuth({ poll = false }: AuthQueryOptions = {}) {
     queryFn: async ({ signal }) => {
       try {
         const response = await fetchApi<AuthResponse>('/auth/me', { signal })
+
+        applyAccountLanguage(response.user.language)
 
         return response.user
       } catch (error) {
@@ -28,12 +48,27 @@ export function useAuth({ poll = false }: AuthQueryOptions = {}) {
   })
 
   const loginMutation = useMutation({
-    mutationFn: (data: LoginFormData) =>
-      fetchApi<AuthResponse>('/auth/login', {
+    mutationFn: async (data: LoginFormData) => {
+      const response = await fetchApi<AuthResponse>('/auth/login', {
         method: 'POST',
         data,
-      }),
+      })
+
+      // A language picked on the sign-in page becomes the account's; otherwise the account decides.
+      const chosen = takeChosenLanguage()
+
+      if (chosen && chosen !== response.user.language) {
+        await saveLanguage(chosen).then(
+          () => (response.user.language = chosen),
+          () => null,
+        )
+      }
+
+      return response
+    },
     onSuccess: async (response) => {
+      if (applyAccountLanguage(response.user.language)) return
+
       await queryClient.cancelQueries()
 
       queryClient.removeQueries({

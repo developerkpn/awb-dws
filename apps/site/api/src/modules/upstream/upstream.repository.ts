@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import oracledb from 'oracledb'
 import { CustomError } from '@awb/server-core'
 import { env } from '../../config/env'
@@ -10,7 +11,7 @@ export const isUpstreamConfigured = () =>
 
 const getPool = () => {
   if (!isUpstreamConfigured())
-    throw new CustomError('Upstream tickets cannot be read on this plant yet', 503)
+    throw new CustomError(t('upstream.upstream_tickets_cannot_be_read'), 503)
 
   return (pool ??= oracledb
     .createPool({
@@ -23,7 +24,7 @@ const getPool = () => {
     })
     .catch(() => {
       pool = undefined
-      throw new CustomError('The upstream ticket list (SAPBRIDGE) is unavailable', 502)
+      throw new CustomError(t('upstream.the_upstream_ticket_list_sapbridge'), 502)
     }))
 }
 
@@ -57,7 +58,7 @@ export default {
   /** The ZWB_PARK row of a ticket number; WB_TICKET is indexed and unique in practice. */
   async ticket(ticketNumber: string): Promise<ZwbParkRow | null> {
     const connection = await (await getPool()).getConnection().catch(() => {
-      throw new CustomError('The upstream ticket list (SAPBRIDGE) is unavailable', 502)
+      throw new CustomError(t('upstream.the_upstream_ticket_list_sapbridge'), 502)
     })
 
     connection.callTimeout = 15_000
@@ -71,7 +72,7 @@ export default {
 
       return result.rows?.[0] ?? null
     } catch {
-      throw new CustomError('Reading the upstream ticket failed; try again', 502)
+      throw new CustomError(t('upstream.reading_the_upstream_ticket_failed'), 502)
     } finally {
       await connection.close()
     }

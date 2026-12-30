@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useNavigate, useSearchParams } from 'react-router'
 import { Button, PageHeader } from '@awb/ui'
 import { useAuth } from '@/hooks/auth'
@@ -14,12 +15,12 @@ const TABS: RegistrationTab[] = [
   {
     key: 'jul',
     label: 'JUL',
-    hint: 'Customer deliveries',
+    hint: t('registration.customer_deliveries'),
   },
   {
     key: 'bel',
     label: 'BEL',
-    hint: 'Vendor deliveries',
+    hint: t('registration.vendor_deliveries'),
   },
 ]
 
@@ -52,24 +53,26 @@ export default function Registrations() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Registrations"
+        title={t('common.registrations')}
         subtitle={
           reviewer
-            ? 'Trucks registered by customers (JUL) and vendors (BEL). Open one to approve it.'
-            : 'Trucks registered by customers (JUL) and vendors (BEL).'
+            ? t('registration.trucks_registered_by_customers_jul')
+            : t('registration.trucks_registered_by_customers_jul_and_vendors')
         }
         action={
           hasPermission(user, 'prereg:create') ? (
             <Button onClick={() => navigate('/' + type + '/new')}>
               <Plus className="size-4" />
-              New {type.toUpperCase()} registration
+              {t('registration.new_registration', {
+                type: type.toUpperCase(),
+              })}
             </Button>
           ) : undefined
         }
       />
       <div
         role="tablist"
-        aria-label="Registration type"
+        aria-label={t('common.registration_type')}
         className="flex gap-6 border-b border-stone-200"
       >
         {TABS.map((tab) => (
@@ -89,7 +92,7 @@ export default function Registrations() {
             <span className="font-normal text-stone-500">{tab.hint}</span>
             {waiting[tab.key] > 0 && (
               <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
-                {waiting[tab.key]} waiting
+                {t('registration.waiting', { waiting: waiting[tab.key] })}
               </span>
             )}
           </button>

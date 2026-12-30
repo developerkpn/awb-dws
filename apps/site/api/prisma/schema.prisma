@@ -114,6 +114,7 @@ model User {
   passwordHash String    @map("password_hash") @db.NVarChar(100)
   role         String    @default("OPERATOR") @db.NVarChar(20)
   isActive     Boolean   @default(true) @map("is_active")
+  language     String    @default("id") @db.NVarChar(5)
   lastLoginAt  DateTime? @map("last_login_at")
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
@@ -1210,4 +1211,17 @@ model JourneyEvent {
   @@index([registrationId, occurredAt])
   @@index([event, occurredAt])
   @@map("awb_journey_event")
+}
+
+// Every text the web app shows, one row per language. default_text is the wording the code started it with.
+model Translation {
+  key         String   @map("text_key") @db.NVarChar(120)
+  language    String   @db.NVarChar(5)
+  text        String   @db.NVarChar(1000)
+  defaultText String   @map("default_text") @db.NVarChar(1000)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@id([key, language])
+  @@map("mst_translation")
 }

@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useState } from 'react'
 import { useForm, type FieldPath } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -49,51 +50,55 @@ export function CorrectionModal({
           form.setError(key as FieldPath<WeighingCorrectionInput>, { message: messages[0] })
       }
 
-      setServerError(getErrorMessage(error, 'Unable to save the correction.'))
+      setServerError(getErrorMessage(error, t('weighbridge.unable_to_save_the_correction')))
     }
   }
 
   return (
-    <Modal title={`Correct ${ticket.weighingNumber}`} size="lg" onClose={onClose}>
+    <Modal
+      title={t('weighbridge.correct_with_weighing_number', {
+        weighingNumber: ticket.weighingNumber,
+      })}
+      size="lg"
+      onClose={onClose}
+    >
       <form className="space-y-4" onSubmit={(event) => void form.handleSubmit(onValid)(event)}>
-        <p className="text-sm text-stone-600">
-          Weights cannot be changed here. Every correction is kept with its reason.
-        </p>
+        <p className="text-sm text-stone-600">{t('weighbridge.weights_cannot_be_changed_here')}</p>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Report Date" required error={errors.reportDate?.message}>
+          <Field label={t('common.report_date')} required error={errors.reportDate?.message}>
             <Input type="date" {...form.register('reportDate')} />
           </Field>
-          <Field label="Delivery Note" error={errors.deliveryNote?.message}>
+          <Field label={t('common.delivery_note_2')} error={errors.deliveryNote?.message}>
             <Input maxLength={50} {...form.register('deliveryNote')} />
           </Field>
-          <Field label="Seal" error={errors.sealNumber?.message}>
+          <Field label={t('weighbridge.seal')} error={errors.sealNumber?.message}>
             <Input maxLength={100} {...form.register('sealNumber')} />
           </Field>
-          <Field label="Additional Info" error={errors.additionalInfo?.message}>
+          <Field label={t('common.additional_info_2')} error={errors.additionalInfo?.message}>
             <Input maxLength={250} {...form.register('additionalInfo')} />
           </Field>
-          <Field label="Remark for Ticket" error={errors.ticketRemark?.message}>
+          <Field label={t('weighbridge.remark_for_ticket')} error={errors.ticketRemark?.message}>
             <Input maxLength={250} {...form.register('ticketRemark')} />
           </Field>
-          <Field label="Remark for Report" error={errors.reportRemark?.message}>
+          <Field label={t('weighbridge.remark_for_report')} error={errors.reportRemark?.message}>
             <Input maxLength={250} {...form.register('reportRemark')} />
           </Field>
         </div>
-        <Field label="Reason" required error={errors.reason?.message}>
+        <Field label={t('common.reason')} required error={errors.reason?.message}>
           <Textarea
             rows={2}
             maxLength={500}
-            placeholder="e.g. REVISI SURAT JALAN"
+            placeholder={t('weighbridge.e_g_revisi_surat_jalan')}
             {...form.register('reason')}
           />
         </Field>
         <FormError message={serverError} />
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button type="submit" isLoading={correct.isPending}>
-            Save correction
+            {t('weighbridge.save_correction')}
           </Button>
         </div>
       </form>

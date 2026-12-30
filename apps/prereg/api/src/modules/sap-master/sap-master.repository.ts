@@ -1,3 +1,4 @@
+import { savedText } from '@awb/server-core'
 import { prisma } from '../../config/prisma'
 import type { SapDriver, SapMasterImportResult, SapVehicle } from '../../types/sapMaster'
 
@@ -186,7 +187,7 @@ export default {
       },
       data: {
         status: 'FAILED',
-        error: 'Interrupted before finishing',
+        error: savedText('sap_master.interrupted'),
         finishedAt: now,
       },
     })

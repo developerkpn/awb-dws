@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { startTransition, useId, useOptimistic, useRef, useState } from 'react'
 import SearchOutlined from '@mui/icons-material/SearchOutlined'
 import KeyboardArrowDownOutlined from '@mui/icons-material/KeyboardArrowDownOutlined'
@@ -61,7 +62,14 @@ export function MultiSelect({
         type="button"
         className="ui-multiselect-trigger"
         data-active={selection.length > 0}
-        aria-label={`${label} filter${selection.length ? `, ${selection.length} selected` : ''}`}
+        aria-label={
+          selection.length
+            ? t('ui.filter_with_count', {
+                label,
+                count: selection.length,
+              })
+            : t('ui.filter_of', { label })
+        }
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-controls={id}
@@ -86,7 +94,7 @@ export function MultiSelect({
         id={id}
         popover="auto"
         role="dialog"
-        aria-label={`${label} filter`}
+        aria-label={t('ui.filter_of', { label })}
         className="ui-multiselect-menu"
         style={position}
         onToggle={(event) => {
@@ -102,13 +110,21 @@ export function MultiSelect({
           <Input
             ref={searchRef}
             leadingIcon={<SearchOutlined />}
-            aria-label={`Search ${label.toLowerCase()}`}
-            placeholder={`Search ${label.toLowerCase()}…`}
+            aria-label={t('ui.search_in', {
+              label: label.toLowerCase(),
+            })}
+            placeholder={`${t('ui.search_in', {
+              label: label.toLowerCase(),
+            })}…`}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
         </div>
-        <div className="ui-multiselect-options" role="group" aria-label={`${label} options`}>
+        <div
+          className="ui-multiselect-options"
+          role="group"
+          aria-label={t('ui.options_of', { label })}
+        >
           {matches.map((option) => (
             <label
               key={option.value}
@@ -135,7 +151,11 @@ export function MultiSelect({
             </label>
           ))}
           {matches.length === 0 && (
-            <p className="ui-multiselect-empty">No matching {label.toLowerCase()}.</p>
+            <p className="ui-multiselect-empty">
+              {t('ui.no_matching', {
+                label: label.toLowerCase(),
+              })}
+            </p>
           )}
         </div>
         <div className="ui-multiselect-footer">
@@ -145,10 +165,10 @@ export function MultiSelect({
             disabled={selection.length === 0}
             onClick={() => change([])}
           >
-            Clear selections
+            {t('ui.clear_selections')}
           </Button>
           <Button variant="secondary" size="sm" popoverTarget={id} popoverTargetAction="hide">
-            Done
+            {t('common.done')}
           </Button>
         </div>
       </div>

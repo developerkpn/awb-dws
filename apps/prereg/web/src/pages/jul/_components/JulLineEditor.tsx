@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { Combobox, Field, IconButton, Input, Select } from '@awb/ui'
 import { useDebounce } from '@/hooks/useDebounce'
 import { useJulDrivers, useJulVehicles } from '@/hooks/jul'
@@ -29,19 +30,27 @@ export function JulLineEditor({
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
           <p className="font-semibold text-stone-900">
-            {multi ? 'Truck and driver' : `Truck ${index + 1}`}
+            {multi ? t('jul.truck_and_driver') : t('jul.truck', { index: index + 1 })}
             {!multi && (
               <span className="font-mono font-normal text-stone-500"> · DO {line.reference}</span>
             )}
           </p>
           <p className="mt-0.5 text-sm text-stone-500">
             {multi
-              ? 'One truck carries every DO below.'
-              : `${line.description}${line.available ? ` · ${unitsText(quantityUnits(line.available))} ${line.uom} available` : ''}`}
+              ? t('jul.one_truck_carries_every_do')
+              : `${line.description}${
+                  line.available
+                    ? ' ' +
+                      t('jul.available', {
+                        available: unitsText(quantityUnits(line.available)),
+                        uom: line.uom,
+                      })
+                    : ''
+                }`}
           </p>
         </div>
         {!multi && (
-          <IconButton label={`Remove truck ${index + 1}`} onClick={remove}>
+          <IconButton label={t('jul.remove_truck', { index: index + 1 })} onClick={remove}>
             <X className="size-4" />
           </IconButton>
         )}
@@ -58,21 +67,25 @@ export function JulLineEditor({
                 <p className="text-sm text-stone-500">
                   {item.description}
                   {item.available
-                    ? ` · ${unitsText(quantityUnits(item.available))} ${item.uom} available`
+                    ? ' ' +
+                      t('jul.available', {
+                        available: unitsText(quantityUnits(item.available)),
+                        uom: item.uom,
+                      })
                     : ''}
                 </p>
               </div>
               <div className="flex items-end gap-2">
-                <Field label="Quantity" required>
+                <Field label={t('common.quantity')} required>
                   <QuantityInput
                     value={item.quantity}
                     onValueChange={(value) => multi.updateQuantity(item.key, value)}
-                    placeholder={'Quantity in ' + item.uom}
+                    placeholder={t('jul.quantity_in', { uom: item.uom })}
                     required
                   />
                 </Field>
                 <IconButton
-                  label={`Remove DO ${item.reference}`}
+                  label={t('jul.remove_do', { reference: item.reference })}
                   onClick={() => multi.removeLine(item.key)}
                 >
                   <X className="size-4" />
@@ -85,7 +98,7 @@ export function JulLineEditor({
 
       <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2 xl:grid-cols-3">
         {!multi && (
-          <Field label={`Quantity (${line.uom})`} required>
+          <Field label={t('jul.quantity', { uom: line.uom })} required>
             <QuantityInput
               value={line.quantity}
               onValueChange={(quantity) =>
@@ -94,12 +107,12 @@ export function JulLineEditor({
                   quantity,
                 })
               }
-              placeholder={'Quantity in ' + line.uom}
+              placeholder={t('jul.quantity_in', { uom: line.uom })}
               required
             />
           </Field>
         )}
-        <Field label="Loading date" required>
+        <Field label={t('common.loading_date')} required>
           <Input
             type="date"
             required
@@ -112,7 +125,7 @@ export function JulLineEditor({
             }
           />
         </Field>
-        <Field label="Transport mode">
+        <Field label={t('common.transport_mode')}>
           <Select
             value={line.mediaTransport}
             onChange={(event) =>
@@ -132,19 +145,19 @@ export function JulLineEditor({
           </Select>
         </Field>
         <Field
-          label="Driver licence"
+          label={t('jul.driver_licence')}
           required
-          hint={driverName ?? 'Search by licence number or name; only drivers registered in SAP.'}
+          hint={driverName ?? t('jul.search_by_licence_number')}
         >
           <Combobox
             value={line.driverLicenseNumber ?? ''}
-            placeholder="Type a licence number or name"
+            placeholder={t('jul.type_a_licence_number')}
             required
             isLoading={drivers.isFetching}
             emptyMessage={
               license.length < 2
-                ? 'Type at least 2 characters.'
-                : 'No driver registered in SAP matches.'
+                ? t('jul.type_at_least_2_characters')
+                : t('jul.no_driver_registered_in_sap')
             }
             options={(drivers.data ?? []).map((driver) => ({
               value: driver.licenseNumber,
@@ -165,20 +178,16 @@ export function JulLineEditor({
             }
           />
         </Field>
-        <Field
-          label="Vehicle plate"
-          required
-          hint="Search by plate number; only vehicles registered in SAP."
-        >
+        <Field label={t('jul.vehicle_plate')} required hint={t('jul.search_by_plate_number_only')}>
           <Combobox
             value={line.vehiclePlateNumber ?? ''}
-            placeholder="Type a plate number"
+            placeholder={t('jul.type_a_plate_number')}
             required
             isLoading={vehicles.isFetching}
             emptyMessage={
               plate.length < 2
-                ? 'Type at least 2 characters.'
-                : 'No vehicle registered in SAP matches.'
+                ? t('jul.type_at_least_2_characters')
+                : t('jul.no_vehicle_registered_in_sap')
             }
             options={(vehicles.data ?? []).map((vehicle) => ({
               value: vehicle,
@@ -198,11 +207,11 @@ export function JulLineEditor({
             }
           />
         </Field>
-        <Field label="Remark">
+        <Field label={t('common.remark')}>
           <Input
             value={line.remark ?? ''}
             maxLength={500}
-            placeholder="Optional note for Logistics"
+            placeholder={t('jul.optional_note_for_logistics')}
             onChange={(event) =>
               update({
                 ...line,

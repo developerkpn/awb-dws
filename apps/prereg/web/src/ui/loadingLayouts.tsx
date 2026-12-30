@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { SkeletonCell, type TableColumn } from '@awb/ui'
 
 export const tableLoadingColumns: Record<
@@ -7,27 +8,27 @@ export const tableLoadingColumns: Record<
   jul: [
     {
       key: 'number',
-      header: 'Registration',
+      header: t('common.registration'),
       skeleton: <SkeletonCell lines={2} width="80%" />,
     },
     {
       key: 'customer',
-      header: 'Customer / vendor',
+      header: t('common.customer_vendor'),
       skeleton: <SkeletonCell lines={2} width="75%" />,
     },
     {
       key: 'status',
-      header: 'Status',
+      header: t('common.status'),
       skeleton: <SkeletonCell lines={2} width="70%" />,
     },
     {
       key: 'createdAt',
-      header: 'Created',
+      header: t('common.created'),
       skeleton: <SkeletonCell width="6rem" />,
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('common.actions'),
       align: 'right',
       skeleton: <SkeletonCell kind="actions" count={1} />,
     },
@@ -38,27 +39,27 @@ export const tableLoadingColumns: Record<
   requests: [
     {
       key: 'driver',
-      header: 'Driver',
+      header: t('common.driver'),
       skeleton: <SkeletonCell lines={2} width="75%" />,
     },
     {
       key: 'plant',
-      header: 'Plant',
+      header: t('common.plant'),
       skeleton: <SkeletonCell width="6rem" />,
     },
     {
       key: 'createdAt',
-      header: 'Submitted',
+      header: t('common.submitted'),
       skeleton: <SkeletonCell width="6rem" />,
     },
     {
       key: 'status',
-      header: 'Status',
+      header: t('common.status'),
       skeleton: <SkeletonCell kind="badge" width="6rem" />,
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('common.actions'),
       align: 'right',
       skeleton: <SkeletonCell kind="actions" count={2} />,
     },
@@ -69,27 +70,27 @@ export const tableLoadingColumns: Record<
   vehicles: [
     {
       key: 'vehicle',
-      header: 'Vehicle',
+      header: t('common.vehicle'),
       skeleton: <SkeletonCell width="7rem" />,
     },
     {
       key: 'plant',
-      header: 'Plant',
+      header: t('common.plant'),
       skeleton: <SkeletonCell width="6rem" />,
     },
     {
       key: 'createdAt',
-      header: 'Submitted',
+      header: t('common.submitted'),
       skeleton: <SkeletonCell width="6rem" />,
     },
     {
       key: 'status',
-      header: 'Status',
+      header: t('common.status'),
       skeleton: <SkeletonCell kind="badge" width="6rem" />,
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('common.actions'),
       align: 'right',
       skeleton: <SkeletonCell kind="actions" count={2} />,
     },
@@ -100,32 +101,32 @@ export const tableLoadingColumns: Record<
   accounts: [
     {
       key: 'name',
-      header: 'User',
+      header: t('common.user'),
       skeleton: <SkeletonCell lines={2} width="9rem" />,
     },
     {
       key: 'role',
-      header: 'Role',
+      header: t('common.role'),
       skeleton: <SkeletonCell lines={2} width="7rem" />,
     },
     {
       key: 'contact',
-      header: 'Contact',
+      header: t('common.contact'),
       skeleton: <SkeletonCell lines={2} width="9rem" />,
     },
     {
       key: 'plants',
-      header: 'Plant access',
+      header: t('common.plant_access'),
       skeleton: <SkeletonCell lines={2} width="8rem" />,
     },
     {
       key: 'status',
-      header: 'Status',
+      header: t('common.status'),
       skeleton: <SkeletonCell width="3rem" />,
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('common.actions'),
       align: 'right',
       skeleton: <SkeletonCell kind="actions" />,
     },
@@ -136,27 +137,27 @@ export const tableLoadingColumns: Record<
   roles: [
     {
       key: 'role',
-      header: 'Role',
+      header: t('common.role'),
       skeleton: <SkeletonCell lines={2} width="9rem" />,
     },
     {
       key: 'description',
-      header: 'Description',
+      header: t('common.description'),
       skeleton: <SkeletonCell lines={2} width="80%" />,
     },
     {
       key: 'permissions',
-      header: 'Access',
+      header: t('common.access'),
       skeleton: <SkeletonCell width="6rem" />,
     },
     {
       key: 'status',
-      header: 'Status',
+      header: t('common.status'),
       skeleton: <SkeletonCell width="3rem" />,
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('common.actions'),
       align: 'right',
       skeleton: <SkeletonCell kind="actions" count={1} />,
     },
@@ -167,23 +168,23 @@ export const tableLoadingColumns: Record<
   permissions: [
     {
       key: 'select',
-      header: 'Access',
+      header: t('common.access'),
       width: 70,
       skeleton: <SkeletonCell kind="checkbox" />,
     },
     {
       key: 'permission',
-      header: 'Permission',
+      header: t('common.permission'),
       skeleton: <SkeletonCell lines={2} width="75%" />,
     },
     {
       key: 'module',
-      header: 'Module',
+      header: t('common.module'),
       skeleton: <SkeletonCell width="6rem" />,
     },
     {
       key: 'action',
-      header: 'Action',
+      header: t('common.action'),
       skeleton: <SkeletonCell kind="badge" />,
     },
   ].map((column) => ({

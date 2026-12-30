@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { useForm, type FieldPath } from 'react-hook-form'
@@ -63,8 +64,16 @@ function WeighTruckForm({ data }: { data: WeighingForm }) {
         state: {
           saved:
             (data.step === 'FIRST'
-              ? `${data.plateNumber}: 1st weight saved on ${saved.weighingNumber}.`
-              : `${data.plateNumber}: 2nd weight saved on ${saved.weighingNumber}, net ${formatKg(saved.netKg)} kg.${saved.isOverTare ? ' Marked over tare.' : ''}`) +
+              ? t('weighbridge.1st_weight_saved_on', {
+                  plateNumber: data.plateNumber,
+                  weighingNumber: saved.weighingNumber,
+                })
+              : t('weighbridge.2nd_weight_saved_on_net', {
+                  plateNumber: data.plateNumber,
+                  weighingNumber: saved.weighingNumber,
+                  netKg: formatKg(saved.netKg),
+                })) +
+            (saved.isOverTare ? ` ${t('weighbridge.marked_over_tare')}` : '') +
             (saved.cctvMessage ? ` ${saved.cctvMessage}` : ''),
         },
       })
@@ -74,14 +83,14 @@ function WeighTruckForm({ data }: { data: WeighingForm }) {
           form.setError(key as FieldPath<WeighingSecondInput>, { message: messages[0] })
       }
 
-      setServerError(getErrorMessage(error, 'Unable to save the weight.'))
+      setServerError(getErrorMessage(error, t('weighbridge.unable_to_save_the_weight')))
     }
   }
 
   return (
     <DetailPage
       back={{
-        label: 'Weighbridge',
+        label: t('common.weighbridge'),
         onClick: back,
       }}
       alerts={data.hold ? <HoldAlert hold={data.hold} /> : <FormError message={serverError} />}
@@ -117,12 +126,12 @@ export default function WeighTruck() {
     return (
       <DetailPage
         back={{
-          label: 'Weighbridge',
+          label: t('common.weighbridge'),
           onClick: () => navigate('/weighbridge'),
         }}
       >
         <ErrorState
-          message={getErrorMessage(query.error, 'Unable to open this truck.')}
+          message={getErrorMessage(query.error, t('weighbridge.unable_to_open_this_truck'))}
           onRetry={() => void query.refetch()}
         />
       </DetailPage>
@@ -131,7 +140,9 @@ export default function WeighTruck() {
   if (query.isPending)
     return (
       <DetailPage>
-        <p className="py-10 text-center text-sm text-stone-500">Loading the truck…</p>
+        <p className="py-10 text-center text-sm text-stone-500">
+          {t('weighbridge.loading_the_truck')}
+        </p>
       </DetailPage>
     )
 

@@ -1,8 +1,10 @@
+import { t } from '@awb/i18n'
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { CustomError } from '@awb/server-core'
 import {
   operatorRoles,
   operatorSession,
+  type AccountLanguageInput,
   type OperatorLoginData,
   type OperatorSession,
 } from '@awb/contracts'
@@ -28,6 +30,7 @@ const present = (user: User): OperatorSession =>
     username: user.username,
     name: user.name,
     role: user.role,
+    language: user.language,
   })
 
 async function verifyPasswordOrLegacy(password: string, storedHash: string): Promise<boolean> {
@@ -98,14 +101,14 @@ export default {
     ]
 
     if (attempts.some(Boolean)) {
-      throw new CustomError('Too many login attempts. Try again later.', 429)
+      throw new CustomError(t('auth.too_many_login_attempts_try'), 429)
     }
 
     const user = await repository.findUser(input.username)
     const valid = await verifyPassword(input.password, user?.passwordHash ?? (await dummyHash))
 
     if (!user || !valid || !isConsoleUser(user)) {
-      throw new CustomError('Invalid username or password', 401)
+      throw new CustomError(t('auth.invalid_username_or_password'), 401)
     }
 
     const token = randomBytes(32).toString('base64url')
@@ -131,7 +134,7 @@ export default {
     ]
 
     if (attempts.some(Boolean)) {
-      throw new MobileApiError('Too many login attempts. Try again later.', 429)
+      throw new MobileApiError(t('auth.too_many_login_attempts_try'), 429)
     }
 
     const user = await repository.findUserWithRoles(username)
@@ -181,6 +184,9 @@ export default {
     if (session.lastSeenAt.getTime() < Date.now() - 60_000) await repository.touch(session.id)
 
     return present(session.user)
+  },
+  async setLanguage(userId: string, { language }: AccountLanguageInput) {
+    await repository.setLanguage(userId, language)
   },
   async logout(token: string) {
     await repository.removeSession(tokenHash(token))

@@ -1,3 +1,5 @@
+import { truckCount } from '@/utils/truckCount'
+import { t } from '@awb/i18n'
 import { useNavigate, useSearchParams } from 'react-router'
 import { julSortFields, julRequestStatus, type JulRequestSummary } from '@awb/contracts'
 import { Button, Input, Select, SkeletonCell, Table, type TableColumn } from '@awb/ui'
@@ -13,10 +15,10 @@ import { JUL_REQUEST_BADGE } from './julStatus'
 
 const emptyMessage = (status: string) =>
   status === 'SUBMITTED'
-    ? 'Nothing is waiting for approval.'
+    ? t('common.nothing_is_waiting_for_approval')
     : status
-      ? 'No JUL registrations with this status.'
-      : 'No JUL registrations yet.'
+      ? t('jul.no_jul_registrations')
+      : t('jul.no_jul_registrations_yet')
 
 export default function JulTable({ defaultStatus = '' }: RegistrationTableProps) {
   const navigate = useNavigate()
@@ -38,7 +40,7 @@ export default function JulTable({ defaultStatus = '' }: RegistrationTableProps)
   const columns: TableColumn<JulRequestSummary>[] = [
     {
       key: 'number',
-      header: 'Registration',
+      header: t('common.registration'),
       sortKey: 'number',
       width: '24%',
       skeleton: <SkeletonCell lines={2} width="80%" />,
@@ -48,7 +50,7 @@ export default function JulTable({ defaultStatus = '' }: RegistrationTableProps)
             {row.number}
           </p>
           <p className="mt-1 text-xs text-stone-500">
-            {row.isMulti ? 'Multi-DO · ' : ''}
+            {row.isMulti ? t('jul.multi_do') + ' ' : ''}
             {row.documents.slice(0, 2).join(', ')}
             {row.documents.length > 2 ? ` +${row.documents.length - 2}` : ''}
           </p>
@@ -57,7 +59,7 @@ export default function JulTable({ defaultStatus = '' }: RegistrationTableProps)
     },
     {
       key: 'customer',
-      header: 'Customer / vendor',
+      header: t('common.customer_vendor'),
       sortKey: 'customer',
       width: '24%',
       skeleton: <SkeletonCell lines={2} width="75%" />,
@@ -70,7 +72,7 @@ export default function JulTable({ defaultStatus = '' }: RegistrationTableProps)
     },
     {
       key: 'status',
-      header: 'Status',
+      header: t('common.status'),
       sortKey: 'status',
       width: '20%',
       skeleton: <SkeletonCell lines={2} width="70%" />,
@@ -81,23 +83,26 @@ export default function JulTable({ defaultStatus = '' }: RegistrationTableProps)
           </Badge>
           <p className="mt-1 text-xs text-stone-500">
             {row.status === 'DRAFT'
-              ? `${row.lineCount} truck${row.lineCount === 1 ? '' : 's'}`
-              : `${row.completedCount} of ${row.lineCount} loading notes ready`}
+              ? truckCount(row.lineCount)
+              : t('jul.of_loading_notes_ready', {
+                  completedCount: row.completedCount,
+                  lineCount: row.lineCount,
+                })}
           </p>
         </div>
       ),
     },
     {
       key: 'createdAt',
-      header: 'Created',
+      header: t('common.created'),
       sortKey: 'createdAt',
       width: '20%',
       skeleton: <SkeletonCell width="6rem" />,
-      render: (row) => new Date(row.createdAt).toLocaleDateString(),
+      render: (row) => new Date(row.createdAt).toLocaleDateString('en-GB'),
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('common.actions'),
       align: 'right',
       width: '12%',
       skeleton: <SkeletonCell kind="actions" count={1} />,
@@ -105,7 +110,7 @@ export default function JulTable({ defaultStatus = '' }: RegistrationTableProps)
         <Button
           variant="ghost"
           size="sm"
-          aria-label={`Open ${row.number}`}
+          aria-label={t('common.open', { number: row.number })}
           onClick={() => navigate('/jul/' + row.id)}
         >
           <ArrowRight className="size-4" />
@@ -118,14 +123,14 @@ export default function JulTable({ defaultStatus = '' }: RegistrationTableProps)
     <div className="space-y-6">
       <div className="flex flex-wrap gap-3">
         <Input
-          aria-label="Search JUL registrations"
-          placeholder="Search registrations or documents…"
+          aria-label={t('jul.search_jul_registrations')}
+          placeholder={t('common.search_registrations_or_documents')}
           value={pagination.q}
           onChange={(event) => pagination.onSearchChange(event.target.value)}
           className="sm:max-w-sm"
         />
         <Select
-          aria-label="Registration status"
+          aria-label={t('common.registration_status')}
           value={status}
           onChange={(event) => {
             const next = new URLSearchParams(params)
@@ -135,7 +140,7 @@ export default function JulTable({ defaultStatus = '' }: RegistrationTableProps)
             setParams(next)
           }}
         >
-          <option value="">All statuses</option>
+          <option value="">{t('common.all_statuses')}</option>
           {julRequestStatus.options.map((value) => (
             <option key={value} value={value}>
               {JUL_REQUEST_BADGE[value].label}
@@ -144,7 +149,10 @@ export default function JulTable({ defaultStatus = '' }: RegistrationTableProps)
         </Select>
       </div>
       {query.isError ? (
-        <ErrorState message="Unable to load JUL registrations." onRetry={() => query.refetch()} />
+        <ErrorState
+          message={t('jul.unable_to_load_jul_registrations')}
+          onRetry={() => query.refetch()}
+        />
       ) : (
         <Table
           columns={columns}

@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useRef, useState, type SyntheticEvent } from 'react'
 import { isWithinOneMonthRange, type La1ReportQuery } from '@awb/contracts'
 import ErrorState from '@/components/ErrorState'
@@ -33,37 +34,37 @@ function formatReportTimeHm(value: string | null | undefined) {
 const LA1_OPTIONS: Array<{ key: La1OptionKey; label: string; defaultChecked: boolean }> = [
   {
     key: 'truckNumber',
-    label: 'Truck Number',
+    label: t('report.truck_number'),
     defaultChecked: true,
   },
   {
     key: 'transporterName',
-    label: 'Transporter Name',
+    label: t('report.transporter_name'),
     defaultChecked: true,
   },
   {
     key: 'weighingTime',
-    label: 'Weighing Time',
+    label: t('report.weighing_time'),
     defaultChecked: true,
   },
   {
     key: 'doNumber',
-    label: 'DO No',
+    label: t('report.do_no_2'),
     defaultChecked: true,
   },
   {
     key: 'netUpToDate',
-    label: 'Net U/ Today',
+    label: t('report.net_u_today'),
     defaultChecked: false,
   },
   {
     key: 'receivedUpToDate',
-    label: 'Received U/ Today',
+    label: t('report.received_u_today'),
     defaultChecked: false,
   },
   {
     key: 'grossTare',
-    label: 'Gross / Tare',
+    label: t('report.gross_tare'),
     defaultChecked: true,
   },
 ]
@@ -75,51 +76,51 @@ const DEFAULT_SELECTED: La1OptionKey[] = LA1_OPTIONS.filter((o) => o.defaultChec
 const COLUMNS: La1Column[] = [
   {
     key: 'reportDate',
-    label: 'Date',
+    label: t('report.date'),
     visible: () => true,
     value: (r) => formatReportDate(r.reportDate),
   },
   {
     key: 'referenceNumber',
-    label: 'Reference No.',
+    label: t('report.reference_no'),
     visible: () => true,
     value: (r) => r.referenceNumber,
   },
   {
     key: 'plateNumber',
-    label: 'Truck No.',
+    label: t('report.truck_no'),
     visible: (s) => s.has('truckNumber'),
     value: (r) => r.plateNumber,
   },
   {
     key: 'firstWeighedAt',
-    label: 'In',
+    label: t('report.in'),
     group: 'time',
     visible: (s) => s.has('weighingTime'),
     value: (r) => formatReportTimeHm(r.firstWeighedAt),
   },
   {
     key: 'secondWeighedAt',
-    label: 'Out',
+    label: t('report.out'),
     group: 'time',
     visible: (s) => s.has('weighingTime'),
     value: (r) => formatReportTimeHm(r.secondWeighedAt),
   },
   {
     key: 'doNumber',
-    label: 'DO No.',
+    label: t('report.do_no'),
     visible: (s) => s.has('doNumber'),
     value: (r) => r.doNumber,
   },
   {
     key: 'transporterName',
-    label: 'Transporter Name',
+    label: t('report.transporter_name'),
     visible: (s) => s.has('transporterName'),
     value: (r) => r.transporterName ?? '',
   },
   {
     key: 'grossKg',
-    label: 'Gross',
+    label: t('common.gross'),
     group: 'weight',
     align: 'right',
     visible: (s) => s.has('grossTare'),
@@ -128,7 +129,7 @@ const COLUMNS: La1Column[] = [
   },
   {
     key: 'tareKg',
-    label: 'Tare',
+    label: t('common.tare'),
     group: 'weight',
     align: 'right',
     visible: (s) => s.has('grossTare'),
@@ -137,7 +138,7 @@ const COLUMNS: La1Column[] = [
   },
   {
     key: 'receivedKg',
-    label: 'Received',
+    label: t('report.received'),
     group: 'weight',
     align: 'right',
     visible: () => true,
@@ -146,7 +147,7 @@ const COLUMNS: La1Column[] = [
   },
   {
     key: 'deductionKg',
-    label: 'Deduction',
+    label: t('report.deduction'),
     group: 'weight',
     align: 'right',
     visible: () => true,
@@ -155,7 +156,7 @@ const COLUMNS: La1Column[] = [
   },
   {
     key: 'netKg',
-    label: 'Net',
+    label: t('report.net'),
     group: 'weight',
     align: 'right',
     visible: () => true,
@@ -164,7 +165,7 @@ const COLUMNS: La1Column[] = [
   },
   {
     key: 'receivedUpToDateKg',
-    label: 'Received U/ Today',
+    label: t('report.received_u_today'),
     group: 'weight',
     align: 'right',
     visible: (s) => s.has('receivedUpToDate'),
@@ -173,7 +174,7 @@ const COLUMNS: La1Column[] = [
   },
   {
     key: 'netUpToDateKg',
-    label: 'Net U/ Today',
+    label: t('report.net_u_today'),
     group: 'weight',
     align: 'right',
     visible: (s) => s.has('netUpToDate'),
@@ -183,20 +184,20 @@ const COLUMNS: La1Column[] = [
 ]
 
 const REPORT_TITLES: Record<ReportDirection, string> = {
-  ALL: 'RECEIVING PER SUPPLIER REPORT (LA1)',
-  INBOUND: 'GOOD RECEIVE PER SUPPLIER REPORT (LA1)',
-  OUTBOUND: 'GOOD ISSUE PER SUPPLIER REPORT (LA1)',
+  ALL: t('report.receiving_per_supplier_report_la1'),
+  INBOUND: t('report.good_receive_per_supplier_report'),
+  OUTBOUND: t('report.good_issue_per_supplier_report'),
 }
 
 const DIRECTION_LABELS: Record<ReportDirection, string> = {
-  ALL: 'All',
-  INBOUND: 'Good Receive',
-  OUTBOUND: 'Good Issue',
+  ALL: t('common.all'),
+  INBOUND: t('report.good_receive'),
+  OUTBOUND: t('report.good_issue'),
 }
 
 const LOOKUP_TITLE: Record<La1LookupKind, string> = {
-  commodity: 'Pilih Komoditi',
-  relation: 'Pilih Supplier / Relasi',
+  commodity: t('report.choose_commodity_2'),
+  relation: t('report.choose_supplier_relation'),
 }
 
 function La1LookupModal({
@@ -226,20 +227,26 @@ function La1LookupModal({
         <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Cari kode atau nama..."
+          placeholder={t('report.search_code_or_name')}
           autoFocus
         />
         <div className="max-h-72 overflow-y-auto rounded-lg border border-stone-200">
           {isLoading ? (
-            <div className="p-4 text-center text-sm text-stone-500">Memuat...</div>
+            <div className="p-4 text-center text-sm text-stone-500">{t('report.loading')}</div>
           ) : !items.length ? (
-            <div className="p-4 text-center text-sm text-stone-500">Data tidak ditemukan.</div>
+            <div className="p-4 text-center text-sm text-stone-500">
+              {t('report.no_data_found')}
+            </div>
           ) : (
             <table className="w-full text-left text-xs">
               <thead className="sticky top-0 bg-stone-50 text-stone-600">
                 <tr>
-                  <th className="border-b border-stone-200 px-3 py-2 font-semibold">Kode</th>
-                  <th className="border-b border-stone-200 px-3 py-2 font-semibold">Nama</th>
+                  <th className="border-b border-stone-200 px-3 py-2 font-semibold">
+                    {t('report.code')}
+                  </th>
+                  <th className="border-b border-stone-200 px-3 py-2 font-semibold">
+                    {t('report.name')}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100">
@@ -294,16 +301,16 @@ export default function La1Report() {
   const submit = (event: SyntheticEvent) => {
     event.preventDefault()
 
-    if (!from || !to) return setFormError('Enter the start and end date.')
+    if (!from || !to) return setFormError(t('report.enter_the_start_and_end'))
 
-    if (to < from) return setFormError('The end date must be on or after the start date.')
+    if (to < from) return setFormError(t('report.the_end_date_must_be'))
 
     if (!isWithinOneMonthRange(from, to))
-      return setFormError('The date range cannot exceed 1 month.')
+      return setFormError(t('report.the_date_range_cannot_exceed'))
 
-    if (!commodityCode.trim()) return setFormError('Enter the Commodity code.')
+    if (!commodityCode.trim()) return setFormError(t('report.enter_the_commodity_code'))
 
-    if (!relationCode.trim()) return setFormError('Enter the Supplier code.')
+    if (!relationCode.trim()) return setFormError(t('report.enter_the_supplier_code'))
 
     setFormError(null)
     setAppliedDirection(direction)
@@ -324,8 +331,8 @@ export default function La1Report() {
       {mode === 'filter' && (
         <div className="no-print">
           <PageHeader
-            title="Receiving per supplier (LA1)"
-            subtitle="Receiving Per Supplier Report (LA1) — rincian timbangan per truk."
+            title={t('common.receiving_per_supplier_la1')}
+            subtitle={t('report.receiving_per_supplier_la1_weighing')}
           />
         </div>
       )}
@@ -336,13 +343,13 @@ export default function La1Report() {
           className="no-print space-y-5 rounded-2xl border border-stone-200 p-5"
         >
           <div className="space-y-1.5 border-b border-stone-200 pb-4">
-            <p className="text-xs font-medium text-stone-600">Report Type</p>
+            <p className="text-xs font-medium text-stone-600">{t('report.report_type')}</p>
             <div className="flex flex-wrap gap-5 text-sm">
               {(
                 [
-                  ['ALL', 'All'],
-                  ['INBOUND', 'Good Receive'],
-                  ['OUTBOUND', 'Good Issue'],
+                  ['ALL', t('common.all')],
+                  ['INBOUND', t('report.good_receive')],
+                  ['OUTBOUND', t('report.good_issue')],
                 ] as const
               ).map(([value, label]) => (
                 <label key={value} className="flex items-center gap-1.5">
@@ -359,13 +366,13 @@ export default function La1Report() {
           </div>
 
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <Field label="From" required>
+            <Field label={t('report.from')} required>
               <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
             </Field>
-            <Field label="To" required hint="Maksimal 1 bulan">
+            <Field label={t('report.to_2')} required hint={t('report.up_to_1_month')}>
               <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
             </Field>
-            <Field label="Commodity" required>
+            <Field label={t('report.commodity')} required>
               <div className="flex gap-1.5">
                 <Input
                   placeholder="8010-10.11102"
@@ -382,10 +389,10 @@ export default function La1Report() {
                 </Button>
               </div>
             </Field>
-            <Field label="Supplier" required>
+            <Field label={t('report.supplier')} required>
               <div className="flex gap-1.5">
                 <Input
-                  placeholder="Kode supplier / relasi"
+                  placeholder={t('report.supplier_relation_code')}
                   value={relationCode}
                   onChange={(e) => setRelationCode(e.target.value)}
                 />
@@ -421,10 +428,10 @@ export default function La1Report() {
                 checked={hideTableLine}
                 onChange={(e) => setHideTableLine(e.target.checked)}
               />
-              Hide Table Line
+              {t('report.hide_table_line')}
             </label>
             <Button type="submit" isLoading={query.isFetching}>
-              Process
+              {t('report.process')}
             </Button>
           </div>
 
@@ -440,7 +447,7 @@ export default function La1Report() {
                 icon={<ArrowLeft />}
                 onClick={() => setMode('filter')}
               >
-                Ubah Filter
+                {t('report.change_filter')}
               </Button>
               <p className="text-xs text-stone-600">
                 <strong className="text-stone-900">{DIRECTION_LABELS[appliedDirection]}</strong> ·{' '}
@@ -448,7 +455,10 @@ export default function La1Report() {
                 {report && (
                   <>
                     {' '}
-                    · <strong className="text-stone-900">{report.totals.rowCount} records</strong>
+                    ·{' '}
+                    <strong className="text-stone-900">
+                      {t('report.records', { rowCount: report.totals.rowCount })}
+                    </strong>
                   </>
                 )}
               </p>
@@ -464,8 +474,12 @@ export default function La1Report() {
 
                   const lines = [
                     [
-                      'No',
-                      ...columns.map((c) => (c.group === 'time' ? `Time ${c.label}` : c.label)),
+                      t('report.no_2'),
+                      ...columns.map((c) =>
+                        c.group === 'time'
+                          ? t('report.time_with_label', { label: c.label })
+                          : c.label,
+                      ),
                     ],
                     ...report.rows.map((row, idx) => [
                       String(idx + 1),
@@ -477,7 +491,7 @@ export default function La1Report() {
                   downloadCsv(`la1-${report.from}-${report.to}.csv`, toCsv(lines))
                 }}
               >
-                Export CSV
+                {t('report.export_csv')}
               </Button>
               <Button
                 variant="secondary"
@@ -493,7 +507,7 @@ export default function La1Report() {
                   )
                 }
               >
-                Export HTML
+                {t('report.export_html')}
               </Button>
               <Button
                 variant="secondary"
@@ -502,16 +516,16 @@ export default function La1Report() {
                 disabled={!report}
                 onClick={() => window.print()}
               >
-                Print
+                {t('common.print')}
               </Button>
             </div>
           </div>
 
-          {query.isPending && <LoadingState message="Memuat laporan LA1..." />}
+          {query.isPending && <LoadingState message={t('report.loading_the_la1_report')} />}
 
           {query.isError && (
             <ErrorState
-              message={getErrorMessage(query.error, 'Unable to load the LA1 report.')}
+              message={getErrorMessage(query.error, t('report.unable_to_load_the_la1'))}
               onRetry={() => void query.refetch()}
             />
           )}
@@ -539,24 +553,27 @@ export default function La1Report() {
               </div>
               <div className="max-w-md space-y-0.5 pt-1 text-xs text-stone-700">
                 <p className="grid grid-cols-[96px_1fr] border-b border-stone-200 pb-0.5">
-                  <span>Commodity</span>
+                  <span>{t('report.commodity')}</span>
                   <strong>
                     : {report.commodityCode}
                     {report.commodityName ? ` - ${report.commodityName}` : ''}
                   </strong>
                 </p>
                 <p className="grid grid-cols-[96px_1fr] border-b border-stone-200 pb-0.5">
-                  <span>Relation</span>
+                  <span>{t('common.relation_2')}</span>
                   <strong>: {report.relationName || report.relationCode}</strong>
                 </p>
                 <p className="grid grid-cols-[96px_1fr] border-b border-stone-200 pb-0.5">
-                  <span>Selected Date</span>
+                  <span>{t('report.selected_date_2')}</span>
                   <strong>
-                    : {formatReportDate(report.from)} to {formatReportDate(report.to)}
+                    {t('report.to_3', {
+                      from: formatReportDate(report.from),
+                      to: formatReportDate(report.to),
+                    })}
                   </strong>
                 </p>
                 <p className="grid grid-cols-[96px_1fr]">
-                  <span>Report Date</span>
+                  <span>{t('common.report_date')}</span>
                   <strong>: {formatReportDate(report.plant.generatedAt)}</strong>
                 </p>
               </div>
@@ -566,7 +583,7 @@ export default function La1Report() {
                   <thead className="sticky top-0 z-10 bg-stone-100">
                     <tr>
                       <th rowSpan={2} className={cellClass}>
-                        No.
+                        {t('report.no')}
                       </th>
                       {(() => {
                         let renderedTime = false
@@ -580,7 +597,7 @@ export default function La1Report() {
 
                             return (
                               <th key="time-group" colSpan={timeSpan} className={cellClass}>
-                                Time
+                                {t('report.time_2')}
                               </th>
                             )
                           }
@@ -592,7 +609,7 @@ export default function La1Report() {
 
                             return (
                               <th key="weight-group" colSpan={weightSpan} className={cellClass}>
-                                Weight
+                                {t('report.weight')}
                               </th>
                             )
                           }
@@ -619,7 +636,7 @@ export default function La1Report() {
                     {report.rows.length === 0 && (
                       <tr>
                         <td className={`${cellClass} text-center`} colSpan={columns.length + 1}>
-                          No data in this period.
+                          {t('report.no_data_in_this_period')}
                         </td>
                       </tr>
                     )}
@@ -657,16 +674,16 @@ export default function La1Report() {
 
               <div className="grid grid-cols-3 gap-6 pt-8 text-center text-xs text-stone-700">
                 <div>
-                  <p className="font-semibold">Dibuat Oleh</p>
+                  <p className="font-semibold">{t('report.prepared_by')}</p>
                   <div className="mx-auto mt-14 w-44 border-b border-stone-400" />
                   <p className="mt-1 font-medium text-stone-900">{report.plant.generatedBy}</p>
                 </div>
                 <div>
-                  <p className="font-semibold">Dicek Oleh</p>
+                  <p className="font-semibold">{t('report.checked_by')}</p>
                   <div className="mx-auto mt-14 w-44 border-b border-stone-400" />
                 </div>
                 <div>
-                  <p className="font-semibold">Disetujui Oleh</p>
+                  <p className="font-semibold">{t('report.approved_by')}</p>
                   <div className="mx-auto mt-14 w-44 border-b border-stone-400" />
                 </div>
               </div>

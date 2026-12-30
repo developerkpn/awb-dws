@@ -428,7 +428,7 @@ describe('cctv at the weighbridge', () => {
 
     expect(res.status).toBe(200)
     expect(res.body.data).toMatchObject({ stageCode: 'wb_in' })
-    expect(res.body.data.cctvMessage).toContain('menunggu keputusan manajer')
+    expect(res.body.data.cctvMessage).toContain('waits for a manager to decide')
 
     const row = await prisma.registration.findUniqueOrThrow({
       where: { id },
@@ -540,7 +540,7 @@ describe('cctv at the weighbridge', () => {
     const first = await weighIn(id)
 
     expect(first.status).toBe(409)
-    expect(first.body.error).toContain('timbang lagi')
+    expect(first.body.error).toContain('weigh again')
 
     expect(
       await prisma.cctvLog.count({

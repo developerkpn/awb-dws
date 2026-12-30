@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import type { BelPoItemChoice, BelTransportMode } from '@awb/contracts'
 import { Button, Combobox, Field, Input, Select } from '@awb/ui'
 import QuantityInput from '@/components/QuantityInput'
@@ -63,8 +64,10 @@ export default function BelLineEditor({
     >
       <div className="mb-4 flex items-center justify-between">
         <h3 className="text-sm font-semibold text-stone-900">
-          Allocation #{index + 1}
-          {selectedPo ? ` · PO ${selectedPo.poNumber}/${selectedPo.poItem}` : ''}
+          {t('bel.allocation', {
+            index: index + 1,
+            po: selectedPo ? ` · PO ${selectedPo.poNumber}/${selectedPo.poItem}` : '',
+          })}
         </h3>
         {canRemove && (
           <Button
@@ -74,28 +77,36 @@ export default function BelLineEditor({
             icon={<X className="size-3.5" />}
             onClick={onRemove}
           >
-            Remove line
+            {t('bel.remove_line')}
           </Button>
         )}
       </div>
 
       <div className="grid gap-5 sm:grid-cols-3">
         <Field
-          label={`Quantity${selectedPo ? ` (${selectedPo.uom})` : ''}`}
+          label={t('bel.quantity', {
+            uom: selectedPo ? ` (${selectedPo.uom})` : '',
+          })}
           hint={
             selectedPo
-              ? `Max ${unitsText(remainingForLine > 0n ? remainingForLine : 0n)} ${selectedPo.uom}`
-              : 'Select a PO item first'
+              ? t('bel.max', {
+                  remainingForLine: unitsText(remainingForLine > 0n ? remainingForLine : 0n),
+                  uom: selectedPo.uom,
+                })
+              : t('bel.select_a_po_item_first')
           }
           error={
             exceedsQuota && selectedPo
-              ? `Exceeds remaining PO quota (${unitsText(remainingForLine > 0n ? remainingForLine : 0n)} ${selectedPo.uom})`
+              ? t('bel.exceeds_remaining_po_quota', {
+                  remainingForLine: unitsText(remainingForLine > 0n ? remainingForLine : 0n),
+                  uom: selectedPo.uom,
+                })
               : null
           }
           required
         >
           <QuantityInput
-            aria-label={`Quantity line ${index + 1}`}
+            aria-label={t('bel.quantity_line', { index: index + 1 })}
             placeholder="0"
             value={line.quantity}
             onValueChange={(nextQuantity) =>
@@ -107,9 +118,9 @@ export default function BelLineEditor({
           />
         </Field>
 
-        <Field label="Planned loading date" required>
+        <Field label={t('bel.planned_loading_date')} required>
           <Input
-            aria-label={`Loading date line ${index + 1}`}
+            aria-label={t('bel.loading_date_line', { index: index + 1 })}
             type="date"
             value={line.loadingDate}
             onChange={(event) =>
@@ -121,9 +132,9 @@ export default function BelLineEditor({
           />
         </Field>
 
-        <Field label="Transport mode" required>
+        <Field label={t('common.transport_mode')} required>
           <Select
-            aria-label={`Transport mode line ${index + 1}`}
+            aria-label={t('bel.transport_mode_line', { index: index + 1 })}
             value={line.mediaTransport}
             onChange={(event) =>
               onChange({
@@ -140,14 +151,14 @@ export default function BelLineEditor({
           </Select>
         </Field>
 
-        <Field label="Driver (SIM)" hint="Registered SAP master driver" required>
+        <Field label={t('bel.driver_sim')} hint={t('bel.registered_sap_master_driver')} required>
           <Combobox
-            aria-label={`Driver SIM line ${index + 1}`}
-            placeholder="Search license number or driver name..."
+            aria-label={t('bel.driver_sim_line', { index: index + 1 })}
+            placeholder={t('bel.search_license_number_or_driver')}
             value={line.driverLicenseNumber}
             options={driverOptions}
             isLoading={drivers.isFetching}
-            emptyMessage="No registered SAP driver matched."
+            emptyMessage={t('bel.no_registered_sap_driver_matched')}
             onInputChange={(nextValue) =>
               onChange({
                 ...line,
@@ -163,14 +174,18 @@ export default function BelLineEditor({
           />
         </Field>
 
-        <Field label="Vehicle (Plate)" hint="Registered SAP master vehicle" required>
+        <Field
+          label={t('bel.vehicle_plate')}
+          hint={t('bel.registered_sap_master_vehicle')}
+          required
+        >
           <Combobox
-            aria-label={`Vehicle plate line ${index + 1}`}
-            placeholder="Search vehicle plate..."
+            aria-label={t('bel.vehicle_plate_line', { index: index + 1 })}
+            placeholder={t('bel.search_vehicle_plate')}
             value={line.vehiclePlateNumber}
             options={vehicleOptions}
             isLoading={vehicles.isFetching}
-            emptyMessage="No registered SAP vehicle matched."
+            emptyMessage={t('bel.no_registered_sap_vehicle_matched')}
             onInputChange={(nextValue) =>
               onChange({
                 ...line,
@@ -186,10 +201,10 @@ export default function BelLineEditor({
           />
         </Field>
 
-        <Field label="Remark">
+        <Field label={t('common.remark')}>
           <Input
-            aria-label={`Remark line ${index + 1}`}
-            placeholder="Optional remark for logistics"
+            aria-label={t('bel.remark_line', { index: index + 1 })}
+            placeholder={t('bel.optional_remark_for_logistics')}
             value={line.remark}
             onChange={(event) =>
               onChange({

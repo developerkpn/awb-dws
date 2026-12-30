@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import bcrypt from 'bcrypt'
 import { CustomError } from '@awb/server-core'
@@ -5,7 +6,7 @@ import { env } from '../config/env'
 
 export function validatePassword(password: string) {
   if (!password || Buffer.byteLength(password, 'utf8') > 72) {
-    throw new CustomError('Password must contain between 1 and 72 UTF-8 bytes', 422)
+    throw new CustomError(t('common.password_must_contain_between_1'), 422)
   }
 }
 

@@ -1,3 +1,5 @@
+import { t } from '@awb/i18n'
+import { rich } from '@awb/ui'
 import { useState } from 'react'
 import type { WeighingQueueItem } from '@awb/contracts'
 import { useCancelWeighing } from '@/hooks/weighbridge'
@@ -24,7 +26,7 @@ export function CancelTruckButton({
     setError(null)
 
     if (reason.trim().length < 3) {
-      setError('Enter why the truck is cancelled.')
+      setError(t('weighbridge.enter_why_the_truck'))
 
       return
     }
@@ -35,10 +37,23 @@ export function CancelTruckButton({
       setIsOpen(false)
 
       onCancelled(
-        `${row.plateNumber}: ${cancelled.weighingNumber ? `weighing ${cancelled.weighingNumber}` : cancelled.registrationNumber} cancelled; its RFID card is free again.${cancelled.needsLaneCheck ? ' Its weighbridge could not be freed: check whether the truck is still on it and open the barrier behind it.' : ''}`,
+        [
+          cancelled.weighingNumber
+            ? t('weighbridge.weighing_cancelled', {
+                plateNumber: row.plateNumber,
+                number: cancelled.weighingNumber,
+              })
+            : t('weighbridge.registration_cancelled', {
+                plateNumber: row.plateNumber,
+                number: cancelled.registrationNumber,
+              }),
+          cancelled.needsLaneCheck && t('weighbridge.could_not_be_freed'),
+        ]
+          .filter(Boolean)
+          .join(' '),
       )
     } catch (failure) {
-      setError(getErrorMessage(failure, 'Unable to cancel the truck.'))
+      setError(getErrorMessage(failure, t('weighbridge.unable_to_cancel_the_truck')))
     }
   }
 
@@ -58,23 +73,28 @@ export function CancelTruckButton({
           setIsOpen(true)
         }}
       >
-        Cancel
+        {t('common.cancel')}
       </Button>
       {isOpen && (
-        <Modal title="Cancel truck" size="md" onClose={() => setIsOpen(false)}>
+        <Modal title={t('weighbridge.cancel_truck')} size="md" onClose={() => setIsOpen(false)}>
           <div className="space-y-4 text-sm">
             <p className="text-stone-700">
-              Cancel <span className="font-semibold">{row.plateNumber}</span> (
-              <span className="font-mono">{row.registrationNumber}</span>)? The truck leaves without{' '}
-              {row.firstWeightKg ? 'a second weight' : 'being weighed'}, the registration is
-              cancelled and the RFID card is freed. This cannot be undone.
+              {rich(
+                row.firstWeightKg
+                  ? 'weighbridge.cancel_after_first_weight'
+                  : 'weighbridge.cancel_before_weighing',
+                {
+                  plate: <span className="font-semibold">{row.plateNumber}</span>,
+                  number: <span className="font-mono">{row.registrationNumber}</span>,
+                },
+              )}
             </p>
-            <Field label="Reason" required>
+            <Field label={t('common.reason')} required>
               <Textarea
                 rows={3}
                 maxLength={500}
                 autoFocus
-                placeholder="e.g. LANGSIR PK, CARGO HABIS"
+                placeholder={t('weighbridge.e_g_langsir_pk_cargo')}
                 value={reason}
                 onChange={(event) => setReason(event.target.value)}
               />
@@ -82,7 +102,7 @@ export function CancelTruckButton({
             <FormError message={error} />
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => setIsOpen(false)}>
-                Keep truck
+                {t('weighbridge.keep_truck')}
               </Button>
               <Button
                 type="button"
@@ -90,7 +110,7 @@ export function CancelTruckButton({
                 isLoading={cancel.isPending}
                 onClick={() => void confirm()}
               >
-                Cancel truck
+                {t('weighbridge.cancel_truck')}
               </Button>
             </div>
           </div>

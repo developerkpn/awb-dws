@@ -1,5 +1,7 @@
+import { t } from '@awb/i18n'
 import { NavLink, useLocation, useNavigate } from 'react-router'
-import { ThemeControl } from '@awb/ui'
+import type { Language } from '@awb/i18n'
+import { LanguageControl, ThemeControl, useConfirm } from '@awb/ui'
 import {
   LayoutDashboard,
   Users,
@@ -12,7 +14,7 @@ import {
   Truck,
 } from '@/ui/icons'
 import { PERMISSION } from '@/constant/PERMISSION'
-import { useAuth } from '@/hooks/auth'
+import { useAuth, useChangeLanguage } from '@/hooks/auth'
 import { hasPermission } from '@/utils/permission'
 import { canReview, isStaff } from '@/utils/role'
 import { getErrorMessage } from '@/utils/errorHandler'
@@ -44,15 +46,17 @@ function NavItemLink({ item, collapsed }: { item: NavItem; collapsed: boolean })
 
 export default function SideBar({ collapsed }: { collapsed: boolean }) {
   const { user, logoutMutation } = useAuth()
+  const changeLanguage = useChangeLanguage()
+  const confirm = useConfirm()
   const navigate = useNavigate()
 
   const groups: NavGroup[] = [
     {
-      label: 'General',
+      label: t('nav.general'),
       items: [
         {
           to: '/',
-          label: 'Overview',
+          label: t('common.overview'),
           icon: <LayoutDashboard className="size-4.5" />,
           end: true,
           show: true,
@@ -60,59 +64,73 @@ export default function SideBar({ collapsed }: { collapsed: boolean }) {
       ],
     },
     {
-      label: 'Administration',
+      label: t('common.administration'),
       items: [
         {
           to: '/users',
-          label: 'User management',
+          label: t('common.user_management'),
           icon: <Users className="size-4.5" />,
           show: user?.role === 'ADMIN' && hasPermission(user, PERMISSION.USER.READ),
         },
         {
           to: '/roles',
-          label: 'Roles & permissions',
+          label: t('common.roles_permissions'),
           icon: <ShieldCheck className="size-4.5" />,
           show: user?.role === 'ADMIN' && hasPermission(user, PERMISSION.ROLE.READ),
         },
         {
           to: '/sap-master',
-          label: 'SAP drivers & trucks',
+          label: t('common.sap_drivers_trucks'),
           icon: <Download className="size-4.5" />,
           show: user?.role === 'ADMIN',
         },
       ],
     },
     {
-      label: 'Operations',
+      label: t('nav.operations'),
       items: [
         {
           to: '/registrations',
-          label: 'Registrations',
+          label: t('common.registrations'),
           icon: <ClipboardList className="size-4.5" />,
           also: ['/jul', '/bel'],
           show: isStaff(user) && hasPermission(user, PERMISSION.PREREG.READ),
         },
         {
           to: '/bel',
-          label: 'BEL registrations',
+          label: t('common.bel_registrations'),
           icon: <PackageOpen className="size-4.5" />,
           show: user?.role === 'VENDOR' && hasPermission(user, PERMISSION.PREREG.READ),
         },
         {
           to: '/jul',
-          label: 'JUL registrations',
+          label: t('common.jul_registrations'),
           icon: <ClipboardList className="size-4.5" />,
           show: user?.role === 'CUSTOMER' && hasPermission(user, PERMISSION.PREREG.READ),
         },
         {
           to: '/driver-requests',
-          label: 'Drivers & vehicles',
+          label: t('common.drivers_vehicles'),
           icon: <Truck className="size-4.5" />,
           show: canReview(user) || hasPermission(user, PERMISSION.PREREG.CREATE),
         },
       ],
     },
   ]
+
+  // The page reloads in the new language, so anything typed and not saved would be lost.
+  const chooseLanguage = async (language: Language) => {
+    if (
+      await confirm({
+        title: t('nav.change_the_language'),
+        description: t('nav.the_page_reloads'),
+        confirmLabel: t('nav.change_language'),
+      })
+    )
+      changeLanguage.mutate(language)
+  }
+
+  const actionError = logoutMutation.error ?? changeLanguage.error
 
   const logout = async () => {
     try {
@@ -126,7 +144,7 @@ export default function SideBar({ collapsed }: { collapsed: boolean }) {
   return (
     <aside
       id="app-sidebar"
-      aria-label="Sidebar"
+      aria-label={t('nav.sidebar')}
       className={`relative z-30 flex h-full shrink-0 flex-col bg-[#f4f5f7] transition-[width] duration-200 ${collapsed ? 'w-[72px]' : 'w-60'}`}
     >
       <div
@@ -163,15 +181,15 @@ export default function SideBar({ collapsed }: { collapsed: boolean }) {
       </nav>
 
       <div className="mx-3 mb-4 shrink-0 border-t border-stone-200/80 pt-4 space-y-3">
-        {logoutMutation.error && !collapsed && (
+        {actionError && !collapsed && (
           <p role="alert" className="rounded-md bg-brand-50 px-3 py-2 text-xs text-brand-700">
-            {getErrorMessage(logoutMutation.error)}
+            {getErrorMessage(actionError)}
           </p>
         )}
         <div className={`flex ${collapsed ? 'flex-col' : ''} items-center gap-2`}>
           <span
             role="img"
-            aria-label="Account profile"
+            aria-label={t('nav.account_profile')}
             title={user?.name}
             className="flex size-9 shrink-0 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-500"
           >
@@ -185,14 +203,17 @@ export default function SideBar({ collapsed }: { collapsed: boolean }) {
           )}
           <button
             type="button"
-            title="Sign out"
-            aria-label="Sign out"
+            title={t('nav.sign_out')}
+            aria-label={t('nav.sign_out')}
             disabled={logoutMutation.isPending}
             onClick={() => void logout()}
             className="flex size-8 shrink-0 items-center justify-center rounded-lg text-stone-400 transition-colors hover:bg-white hover:text-brand-700 disabled:opacity-50"
           >
             <LogOut className="size-4.5 shrink-0" />
           </button>
+        </div>
+        <div className={`flex ${collapsed ? 'flex-col' : ''} items-center gap-2`}>
+          <LanguageControl onChoose={(language) => void chooseLanguage(language)} />
           <ThemeControl />
         </div>
       </div>

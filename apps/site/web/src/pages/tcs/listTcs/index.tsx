@@ -1,9 +1,10 @@
+import { t } from '@awb/i18n'
 import { Screen } from '@awb/ui'
 
 export default function TcsPage() {
   return (
-    <Screen title="TCS stations">
-      <p>Inspection, sampling, lab and loading/unloading with the officers' results (UI-10).</p>
+    <Screen title={t('tcs.tcs_stations')}>
+      <p>{t('tcs.inspection_sampling_lab_and_loading')}</p>
     </Screen>
   )
 }

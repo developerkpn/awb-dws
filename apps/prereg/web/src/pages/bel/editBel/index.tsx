@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useEffect, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router'
 import type { BelPoItemChoice } from '@awb/contracts'
@@ -44,7 +45,7 @@ export default function BelForm() {
   const navigate = useNavigate()
   const { user } = useAuth()
 
-  useDocumentTitle(isEdit ? 'Edit BEL registration' : 'New BEL registration')
+  useDocumentTitle(isEdit ? t('bel.edit_bel_registration') : t('common.new_bel_registration'))
 
   const isVendor = user?.role === 'VENDOR'
   const detailQuery = useBelDetail(id)
@@ -108,9 +109,9 @@ export default function BelForm() {
   if (isEdit && detailQuery.isError) {
     return (
       <div className="space-y-6">
-        <PageHeader title="Edit BEL registration" />
+        <PageHeader title={t('bel.edit_bel_registration')} />
         <ErrorState
-          message={getErrorMessage(detailQuery.error, 'Could not load BEL registration.')}
+          message={getErrorMessage(detailQuery.error, t('bel.could_not_load_bel_registration'))}
           onRetry={() => void detailQuery.refetch()}
         />
       </div>
@@ -158,32 +159,32 @@ export default function BelForm() {
   const totalAllocated = selectedDocumentId ? (totalByDoc.get(selectedDocumentId) ?? 0n) : 0n
 
   const validateDraft = (submitImmediately: boolean): string | null => {
-    if (!effectiveVendorId) return 'Select a vendor account first.'
+    if (!effectiveVendorId) return t('bel.select_a_vendor_account_first')
 
-    if (!selectedDocumentId) return 'Select a purchase order first.'
+    if (!selectedDocumentId) return t('bel.select_a_purchase_order_first')
 
-    if (!lines.length) return 'Add at least one PO allocation line.'
+    if (!lines.length) return t('bel.add_at_least_one_po')
 
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i]!
 
-      if (!line.documentId) return `Line #${i + 1}: select a PO item.`
+      if (!line.documentId) return t('bel.line_select_a_po_item', { i: i + 1 })
 
       if (!line.quantity || quantityUnits(line.quantity) <= 0n) {
-        return `Line #${i + 1}: enter a positive quantity.`
+        return t('bel.line_enter_a_positive_quantity', { i: i + 1 })
       }
 
       if (submitImmediately) {
         if (!line.driverLicenseNumber.trim()) {
-          return `Line #${i + 1}: driver SIM number is required.`
+          return t('bel.line_driver_sim_number', { i: i + 1 })
         }
 
         if (!line.vehiclePlateNumber.trim()) {
-          return `Line #${i + 1}: vehicle plate number is required.`
+          return t('bel.line_vehicle_plate_number', { i: i + 1 })
         }
 
         if (!line.loadingDate) {
-          return `Line #${i + 1}: loading date is required.`
+          return t('bel.line_loading_date_is_required', { i: i + 1 })
         }
       }
 
@@ -195,7 +196,7 @@ export default function BelForm() {
         const docTotal = totalByDoc.get(selected.id) ?? 0n
 
         if (docTotal > available) {
-          return `Line #${i + 1}: allocated quantity exceeds remaining PO balance.`
+          return t('bel.line_allocated_quantity_exceeds_remaining', { i: i + 1 })
         }
       }
     }
@@ -241,7 +242,7 @@ export default function BelForm() {
 
       navigate(`/bel/${saved.id}`)
     } catch (error) {
-      setFormError(getErrorMessage(error, 'Failed to save BEL registration.'))
+      setFormError(getErrorMessage(error, t('bel.failed_to_save_bel_registration')))
     }
   }
 
@@ -256,8 +257,8 @@ export default function BelForm() {
       }}
     >
       <PageHeader
-        title={isEdit ? 'Edit BEL registration' : 'New BEL registration'}
-        subtitle="Select a purchase order, then allocate quantities to vehicles."
+        title={isEdit ? t('bel.edit_bel_registration') : t('common.new_bel_registration')}
+        subtitle={t('bel.select_a_purchase_order_then')}
         action={
           <Button
             type="button"
@@ -265,7 +266,7 @@ export default function BelForm() {
             onClick={() => navigate(isEdit ? `/bel/${id}` : '/bel')}
           >
             <ArrowLeft className="size-4" />
-            Back
+            {t('common.back')}
           </Button>
         }
       />
@@ -282,26 +283,26 @@ export default function BelForm() {
       <fieldset disabled={busy} className="space-y-6">
         <Card>
           <CardHeader>
-            <h2 className="font-semibold text-stone-900">Purchase order</h2>
+            <h2 className="font-semibold text-stone-900">{t('bel.purchase_order')}</h2>
           </CardHeader>
           <CardBody className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               {isVendor ? (
-                <Field label="Vendor">
+                <Field label={t('bel.vendor')}>
                   <p className="mt-2 text-sm font-semibold text-stone-900">
                     {user?.name} · {user?.username}
                   </p>
                 </Field>
               ) : isEdit ? (
-                <Field label="Vendor">
+                <Field label={t('bel.vendor')}>
                   <p className="mt-2 text-sm font-semibold text-stone-900">
                     {detailQuery.data?.vendor.name} · {detailQuery.data?.vendor.username}
                   </p>
                 </Field>
               ) : (
-                <Field label="Vendor account" required>
+                <Field label={t('bel.vendor_account')} required>
                   <Select
-                    aria-label="Vendor account"
+                    aria-label={t('bel.vendor_account')}
                     value={selectedVendorId}
                     onChange={(event) => {
                       setSelectedVendorId(event.target.value)
@@ -309,7 +310,7 @@ export default function BelForm() {
                       setLines([emptyLine()])
                     }}
                   >
-                    <option value="">Select vendor...</option>
+                    <option value="">{t('bel.select_vendor')}</option>
                     {(vendorsQuery.data ?? []).map((vendor) => (
                       <option key={vendor.id} value={vendor.id}>
                         {vendor.name} · {vendor.username}
@@ -319,18 +320,18 @@ export default function BelForm() {
                 </Field>
               )}
 
-              <Field label="Purchase order" required>
+              <Field label={t('bel.purchase_order')} required>
                 <Combobox
-                  aria-label="Purchase order"
+                  aria-label={t('bel.purchase_order')}
                   value={poQuery ?? (selectedPo ? poLabel(selectedPo) : '')}
                   disabled={!effectiveVendorId}
                   isLoading={poItemsQuery.isLoading}
                   placeholder={
-                    selectedPo ? poLabel(selectedPo) : 'Search PO number, material or plant...'
+                    selectedPo ? poLabel(selectedPo) : t('bel.search_po_number_material')
                   }
                   filterOptions
                   emptyMessage={
-                    poChoices.length ? 'No PO item matches.' : 'No open PO items for this vendor.'
+                    poChoices.length ? t('bel.no_po_item_matches') : t('bel.no_open_po_items')
                   }
                   options={poChoices.map((choice) => {
                     const available =
@@ -340,7 +341,12 @@ export default function BelForm() {
                     return {
                       value: choice.id,
                       label: poLabel(choice),
-                      description: `${choice.material} · ${choice.plantName} · ${unitsText(available > 0n ? available : 0n)} ${choice.uom} remaining`,
+                      description: t('bel.remaining', {
+                        material: choice.material,
+                        plantName: choice.plantName,
+                        available: unitsText(available > 0n ? available : 0n),
+                        uom: choice.uom,
+                      }),
                     }
                   })}
                   onFocus={() => setPoQuery('')}
@@ -356,14 +362,14 @@ export default function BelForm() {
 
             {effectiveVendorId && poItemsQuery.isError && (
               <ErrorState
-                message={getErrorMessage(poItemsQuery.error, 'Could not load SAP PO items.')}
+                message={getErrorMessage(poItemsQuery.error, t('bel.could_not_load_sap_po'))}
                 onRetry={() => void poItemsQuery.refetch()}
               />
             )}
 
             {effectiveVendorId && !poItemsQuery.isLoading && !poChoices.length && (
               <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 ring-1 ring-amber-200">
-                No eligible open trade PO items returned for this vendor.
+                {t('bel.no_eligible_open_trade_po')}
               </p>
             )}
 
@@ -388,17 +394,17 @@ export default function BelForm() {
                   onClick={() => setLines((current) => [...current, emptyLine(selectedDocumentId)])}
                 >
                   <Plus className="size-4" />
-                  Add allocation
+                  {t('bel.add_allocation')}
                 </Button>
               ) : undefined
             }
           >
-            <h2 className="font-semibold text-stone-900">Allocations & transport</h2>
+            <h2 className="font-semibold text-stone-900">{t('bel.allocations_transport')}</h2>
           </CardHeader>
           <CardBody className="space-y-4">
             {!selectedDocumentId ? (
               <p className="py-6 text-center text-sm text-stone-500">
-                Choose a purchase order above to add vehicle allocations.
+                {t('bel.choose_a_purchase_order_above')}
               </p>
             ) : (
               lines.map((line, index) => {
@@ -440,7 +446,7 @@ export default function BelForm() {
             disabled={busy}
             onClick={() => navigate(isEdit ? `/bel/${id}` : '/bel')}
           >
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             type="button"
@@ -448,10 +454,10 @@ export default function BelForm() {
             disabled={busy}
             onClick={() => void persist(false)}
           >
-            Save draft
+            {t('common.save_draft')}
           </Button>
           <Button type="submit" disabled={busy}>
-            Save & submit
+            {t('bel.save_submit')}
           </Button>
         </div>
       </fieldset>

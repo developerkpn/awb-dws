@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { weighingSteps, type WeighingStep } from '@awb/contracts'
 import type { StepTabsProps } from '@/types/weighbridge'
 
@@ -11,22 +12,26 @@ export const STEP: Record<
   }
 > = {
   FIRST: {
-    title: 'Weigh in',
-    hint: '1st weight · registered at the gate',
-    empty: 'No trucks waiting to weigh in.',
-    emptyHint: 'Trucks show up here as soon as they are registered at the gate.',
+    title: t('weighbridge.weigh_in'),
+    hint: t('weighbridge.1st_weight_registered_at'),
+    empty: t('weighbridge.no_trucks_waiting_to_weigh'),
+    emptyHint: t('weighbridge.trucks_show_up_here_as'),
   },
   SECOND: {
-    title: 'Weigh out',
-    hint: '2nd weight · done loading or unloading',
-    empty: 'No trucks waiting to weigh out.',
-    emptyHint: 'Trucks show up here after their first weight, once loading or unloading is done.',
+    title: t('weighbridge.weigh_out'),
+    hint: t('weighbridge.2nd_weight_done_loading'),
+    empty: t('common.no_trucks_waiting_to_weigh'),
+    emptyHint: t('weighbridge.trucks_show_up_here_after'),
   },
 }
 
 export function StepTabs({ step, counts, onChange }: StepTabsProps) {
   return (
-    <div role="tablist" aria-label="Weighing step" className="grid gap-3 sm:grid-cols-2">
+    <div
+      role="tablist"
+      aria-label={t('weighbridge.weighing_step')}
+      className="grid gap-3 sm:grid-cols-2"
+    >
       {weighingSteps.map((value, index) => {
         const active = step === value
 
@@ -62,7 +67,7 @@ export function StepTabs({ step, counts, onChange }: StepTabsProps) {
               >
                 {counts?.[value] ?? '–'}
               </span>
-              <span className="block text-xs text-stone-500">waiting</span>
+              <span className="block text-xs text-stone-500">{t('weighbridge.waiting')}</span>
             </span>
           </button>
         )

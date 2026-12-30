@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { z } from 'zod'
 import { belRequestStatus, belSortFields, belTransportMode } from '@awb/contracts'
 import { quantity } from '../../lib/quantity'
@@ -28,8 +29,12 @@ export const belListQuery = z.object({
 export const positiveQuantity = z
   .string()
   .trim()
-  .regex(/^\d+(\.\d{1,6})?$/, 'Quantity must be a positive number with up to 6 decimals')
-  .refine((value) => quantity(value) > 0n, 'Quantity must be positive')
+  .regex(/^\d+(\.\d{1,6})?$/, {
+    error: () => t('bel.quantity_must_be_a_positive'),
+  })
+  .refine((value) => quantity(value) > 0n, {
+    error: () => t('bel.quantity_must_be_positive'),
+  })
 
 const line = z.object({
   id: z.uuid().optional(),

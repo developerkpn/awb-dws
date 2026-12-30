@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { CustomError } from '@awb/server-core'
 import { prisma } from '../../config/prisma'
 import type { AccountSortField, SortDirection } from '@awb/contracts'
@@ -27,7 +28,7 @@ async function ensureUsername(tx: Prisma.TransactionClient, data: AccountData, i
     select: { id: true },
   })
 
-  if (collision) throw new CustomError('Username is already in use', 409)
+  if (collision) throw new CustomError(t('internal_user.username_is_already_in_use'), 409)
 }
 
 export default {
@@ -196,7 +197,7 @@ export default {
         include: { role: true },
       })
 
-      if (!existing) throw new CustomError('User not found', 404)
+      if (!existing) throw new CustomError(t('internal_user.user_not_found'), 404)
 
       const removingAdmin =
         existing.isActive &&
@@ -215,7 +216,7 @@ export default {
           },
         })) <= 1
       ) {
-        throw new CustomError('The last active administrator cannot be disabled or demoted', 409)
+        throw new CustomError(t('internal_user.the_last_active_administrator_cannot'), 409)
       }
 
       const fields: Prisma.UserUpdateInput = {
@@ -225,13 +226,13 @@ export default {
 
       if (change.data) {
         if (change.data.accountType !== existing.accountType)
-          throw new CustomError('Account type cannot be changed', 422)
+          throw new CustomError(t('internal_user.account_type_cannot_be_changed'), 422)
 
         await ensureUsername(tx, change.data, id)
         const { plantIds, roleId, ...values } = change.data
 
         if (values.username !== existing.username)
-          throw new CustomError('Username cannot be changed', 422)
+          throw new CustomError(t('internal_user.username_cannot_be_changed'), 422)
 
         Object.assign(fields, values, {
           role: {

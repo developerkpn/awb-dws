@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { Badge } from '@/ui'
 import type { JulDocumentDetailsProps } from '@/types/jul'
 import { today } from '@/utils/date'
@@ -11,29 +12,29 @@ export function JulDocumentDetails({ document, allocated }: JulDocumentDetailsPr
   const percent = available > 0n ? Math.min(100, Number((used * 100n) / available)) : 0
 
   const figures = [
-    ['Contract quantity', quantity(document.contractQuantity)],
-    ['Open in SAP', quantity(document.sapOutstandingQuantity)],
-    ['Available to register', quantity(document.availableQuantity)],
-    ['In this registration', `${unitsText(used)} ${document.uom}`],
+    [t('jul.contract_quantity'), quantity(document.contractQuantity)],
+    [t('jul.open_in_sap'), quantity(document.sapOutstandingQuantity)],
+    [t('jul.available_to_register'), quantity(document.availableQuantity)],
+    [t('jul.in_this_registration'), `${unitsText(used)} ${document.uom}`],
   ]
 
   const more = [
-    ['Material', document.material],
-    ['Company', document.company],
-    ['Contract document', document.contractNumber],
-    ['Held quantity', quantity(document.heldQuantity)],
-    ['Unit of measure', document.uom],
-    ['Request date', today()],
+    [t('common.material'), document.material],
+    [t('common.company'), document.company],
+    [t('jul.contract_document'), document.contractNumber],
+    [t('jul.held_quantity'), quantity(document.heldQuantity)],
+    [t('jul.unit_of_measure'), document.uom],
+    [t('common.request_date'), today()],
     ...(document.buyerReference
       ? [
-          ['Reference DO', document.buyerReference],
-          ['Buyer', document.buyerName ?? '-'],
+          [t('jul.reference_do'), document.buyerReference],
+          [t('common.buyer'), document.buyerName ?? '-'],
         ]
       : []),
     ...(document.stoNumber
       ? [
-          ['STO number', document.stoNumber],
-          ['Trans. type', document.transportType ?? '-'],
+          [t('jul.sto_number'), document.stoNumber],
+          [t('jul.trans_type'), document.transportType ?? '-'],
         ]
       : []),
   ]
@@ -52,7 +53,7 @@ export function JulDocumentDetails({ document, allocated }: JulDocumentDetailsPr
           </p>
         </div>
         <Badge variant={document.paid ? 'active' : 'danger'}>
-          {document.paid ? 'Down payment OK' : 'Down payment insufficient'}
+          {document.paid ? t('jul.down_payment_ok') : t('jul.down_payment_insufficient')}
         </Badge>
       </div>
 
@@ -75,7 +76,9 @@ export function JulDocumentDetails({ document, allocated }: JulDocumentDetailsPr
           />
         </div>
         <p className={remaining < 0n ? 'text-sm text-rose-700' : 'text-sm text-stone-600'}>
-          {remaining < 0n ? 'Over the available quantity by ' : 'Left after these trucks: '}
+          {remaining < 0n
+            ? t('jul.over_the_available_quantity_by')
+            : t('jul.left_after_these_trucks')}{' '}
           <span className="font-semibold">
             {unitsText(remaining < 0n ? -remaining : remaining)} {document.uom}
           </span>
@@ -84,7 +87,7 @@ export function JulDocumentDetails({ document, allocated }: JulDocumentDetailsPr
 
       <details className="text-sm">
         <summary className="cursor-pointer text-stone-600 hover:text-stone-900">
-          More DO details
+          {t('jul.more_do_details')}
         </summary>
         <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {more.map(([label, value]) => (

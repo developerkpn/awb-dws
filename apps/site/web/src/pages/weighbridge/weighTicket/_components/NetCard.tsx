@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import type { WeighingTicket } from '@awb/contracts'
 import { DetailCard } from '@/components/DetailPage'
 import { Scale } from '@/ui/icons'
@@ -36,25 +37,25 @@ export function NetCard({ ticket }: { ticket: WeighingTicket }) {
   const unloads = Number(weights.firstWeightKg) >= Number(weights.secondWeightKg ?? 0)
 
   return (
-    <DetailCard title="Net" icon={<Scale className="size-4 text-stone-400" />}>
+    <DetailCard title={t('common.net')} icon={<Scale className="size-4 text-stone-400" />}>
       <div className="divide-y divide-stone-100 text-sm">
         <Line
-          label="WB IN"
+          label={t('weighbridge.wb_in')}
           hint={formatDateTime(weights.firstWeighedAt)}
           value={weights.firstWeightKg}
         />
         <Line
-          label="WB OUT"
+          label={t('weighbridge.wb_out')}
           hint={formatDateTime(weights.secondWeighedAt)}
           value={weights.secondWeightKg}
         />
         <Line
-          label="Received"
-          hint={unloads ? 'WB IN − WB OUT' : 'WB OUT − WB IN'}
+          label={t('common.received')}
+          hint={unloads ? t('weighbridge.wb_in_wb_out') : t('weighbridge.wb_out_wb_in')}
           value={weights.receivedKg}
         />
-        <Line label="Deduction" value={weights.deductionKg} />
-        <Line label="NET" hint="Received − deduction" value={weights.netKg} strong />
+        <Line label={t('common.deduction')} value={weights.deductionKg} />
+        <Line label="NET" hint={t('weighbridge.received_deduction')} value={weights.netKg} strong />
       </div>
 
       {ticket.dos.length > 1 && (
@@ -62,9 +63,9 @@ export function NetCard({ ticket }: { ticket: WeighingTicket }) {
           <thead>
             <tr className="text-left text-xs text-stone-500">
               <th className="py-1.5 font-medium">DO</th>
-              <th className="py-1.5 text-right font-medium">Received</th>
-              <th className="py-1.5 text-right font-medium">Deduction</th>
-              <th className="py-1.5 text-right font-medium">NET</th>
+              <th className="py-1.5 text-right font-medium">{t('common.received')}</th>
+              <th className="py-1.5 text-right font-medium">{t('common.deduction')}</th>
+              <th className="py-1.5 text-right font-medium">{t('weighbridge.net')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-stone-100">

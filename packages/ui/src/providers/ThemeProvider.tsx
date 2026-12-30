@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import '../styles/font.css'
 import '../styles/tokens.css'
 
 export type ThemePreference = 'light' | 'dark' | 'system'

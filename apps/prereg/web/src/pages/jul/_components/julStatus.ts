@@ -1,76 +1,77 @@
+import { formatDate, t } from '@awb/i18n'
 import type { JulLineBadgeMap, JulRequestBadgeMap } from '@/types/jul'
 import { STATUS_TONE } from '@/utils/status'
 
 export const JUL_REQUEST_BADGE: JulRequestBadgeMap = {
   DRAFT: {
-    label: 'Draft',
+    label: t('common.draft'),
     variant: STATUS_TONE.idle,
   },
   SUBMITTED: {
-    label: 'Waiting for approval',
+    label: t('common.waiting_for_approval'),
     variant: STATUS_TONE.waiting,
   },
   PROCESSING: {
-    label: 'Creating loading notes',
+    label: t('jul.creating_loading_notes'),
     variant: STATUS_TONE.waiting,
   },
   COMPLETED: {
-    label: 'Ready',
+    label: t('jul.ready'),
     variant: STATUS_TONE.done,
   },
   PARTIAL: {
-    label: 'Partly ready',
+    label: t('jul.partly_ready'),
     variant: STATUS_TONE.waiting,
   },
   CANCELLED: {
-    label: 'Cancelled',
+    label: t('common.cancelled'),
     variant: STATUS_TONE.stopped,
   },
   EXPIRED: {
-    label: 'Expired',
+    label: t('common.expired'),
     variant: STATUS_TONE.stopped,
   },
 }
 
 export const JUL_LINE_BADGE: JulLineBadgeMap = {
   DRAFT: {
-    label: 'Draft',
+    label: t('common.draft'),
     variant: STATUS_TONE.idle,
   },
   SUBMITTED: {
-    label: 'Waiting for approval',
+    label: t('common.waiting_for_approval'),
     variant: STATUS_TONE.waiting,
   },
   APPROVED: {
-    label: 'Approved',
+    label: t('common.approved'),
     variant: STATUS_TONE.waiting,
   },
   SAP_PENDING: {
-    label: 'Creating loading note',
+    label: t('common.creating_loading_note'),
     variant: STATUS_TONE.waiting,
   },
   SAP_UNKNOWN: {
-    label: 'Checking SAP',
+    label: t('common.checking_sap'),
     variant: STATUS_TONE.waiting,
   },
   SAP_RETRY: {
-    label: 'SAP retry needed',
+    label: t('common.sap_retry_needed'),
     variant: STATUS_TONE.waiting,
   },
   SAP_FAILED: {
-    label: 'SAP failed',
+    label: t('jul.sap_failed'),
     variant: STATUS_TONE.stopped,
   },
   COMPLETED: {
-    label: 'Loading note ready',
+    label: t('common.loading_note_ready'),
     variant: STATUS_TONE.done,
   },
   CANCELLED: {
-    label: 'Cancelled',
+    label: t('common.cancelled'),
     variant: STATUS_TONE.stopped,
   },
   EXPIRED: {
-    label: 'Expired',
+    label: t('common.expired'),
     variant: STATUS_TONE.stopped,
   },
 }
@@ -78,15 +79,8 @@ export const JUL_LINE_BADGE: JulLineBadgeMap = {
 /** Lines that no loading note has reached yet; cancelling releases their quantity. */
 export const OPEN_LINE_STATUSES = ['DRAFT', 'SUBMITTED', 'SAP_RETRY', 'SAP_FAILED']
 
-/** DRAFT_UPDATED → Draft updated */
-export function historyLabel(action: string) {
-  const text = action.replaceAll('_', ' ').toLowerCase()
-
-  return text.charAt(0).toUpperCase() + text.slice(1)
-}
-
 export function dateTimeText(value: string) {
-  return new Date(value).toLocaleString('en-GB', {
+  return formatDate(new Date(value), {
     timeZone: 'Asia/Jakarta',
     dateStyle: 'medium',
     timeStyle: 'short',
@@ -97,7 +91,7 @@ export function dateTimeText(value: string) {
 export function dateText(value: string | null | undefined) {
   if (!value) return '—'
 
-  return new Date(value + 'T00:00:00Z').toLocaleDateString('en-GB', {
+  return formatDate(new Date(value + 'T00:00:00Z'), {
     timeZone: 'UTC',
     dateStyle: 'medium',
   })

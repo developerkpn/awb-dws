@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import {
@@ -28,24 +29,24 @@ import { StageCell } from './_components/StageCell'
 import { TimeCell } from './_components/TimeCell'
 
 const PHASE_LABEL: Record<RegistrationPhase, string> = {
-  WB_IN: 'Weighbridge in',
-  PROCESS: 'In process',
-  WB_OUT: 'Weighbridge out',
-  REGIST_OUT: 'Registration out',
-  COMPLETED: 'Completed',
-  REJECTED: 'Rejected',
-  CANCELLED: 'Cancelled',
+  WB_IN: t('registration.weighbridge_in'),
+  PROCESS: t('registration.in_process'),
+  WB_OUT: t('registration.weighbridge_out'),
+  REGIST_OUT: t('common.registration_out'),
+  COMPLETED: t('registration.completed'),
+  REJECTED: t('common.rejected'),
+  CANCELLED: t('common.cancelled'),
 }
 
 const EMPTY: Record<PhaseTab['value'], string> = {
-  WB_IN: 'No trucks waiting for the weighbridge.',
-  PROCESS: 'No trucks in sampling, lab, loading or unloading.',
-  WB_OUT: 'No trucks waiting to weigh out.',
-  REGIST_OUT: 'No trucks waiting to register out.',
-  COMPLETED: 'No completed registrations.',
-  REJECTED: 'No rejected registrations.',
-  CANCELLED: 'No cancelled registrations.',
-  ALL: 'No registrations yet.',
+  WB_IN: t('registration.no_trucks_waiting'),
+  PROCESS: t('registration.no_trucks_in_sampling_lab'),
+  WB_OUT: t('common.no_trucks_waiting_to_weigh'),
+  REGIST_OUT: t('registration.no_trucks_waiting_to_register'),
+  COMPLETED: t('registration.no_completed_registrations'),
+  REJECTED: t('registration.no_rejected_registrations'),
+  CANCELLED: t('registration.no_cancelled_registrations'),
+  ALL: t('registration.no_registrations_yet'),
 }
 
 function parsePhase(value: string | null): PhaseTab['value'] {
@@ -88,7 +89,7 @@ export default function ListRegistration() {
   const tabs: PhaseTab[] = [
     {
       value: 'ALL',
-      label: 'All',
+      label: t('common.all'),
       count: counts?.all,
     },
     ...registrationPhases.map((value) => ({
@@ -113,7 +114,7 @@ export default function ListRegistration() {
   const columns: TableColumn<RegistrationListItem>[] = [
     {
       key: 'plateNumber',
-      header: 'Truck',
+      header: t('common.truck'),
       sortKey: 'plateNumber',
       width: '15%',
       skeleton: <SkeletonCell lines={2} width="70%" />,
@@ -122,17 +123,18 @@ export default function ListRegistration() {
           <p className="font-semibold text-stone-900">{row.plateNumber}</p>
           <p className="mt-0.5 text-xs text-stone-500">
             <span className="font-mono">{row.number}</span>
-            {row.tankerNumber && ` · Tanker ${row.tankerNumber}`}
+            {row.tankerNumber &&
+              ' ' + t('registration.tanker_with_tanker_number', { tankerNumber: row.tankerNumber })}
           </p>
           {row.cardNumber && (
             <p className="mt-0.5 flex items-center gap-1 text-xs text-stone-600">
-              <Contactless aria-label="RFID card" className="size-3.5 text-stone-400" />
+              <Contactless aria-label={t('common.rfid_card')} className="size-3.5 text-stone-400" />
               <span className="truncate font-mono">{row.cardNumber}</span>
             </p>
           )}
           {row.queueTicketNumber && (
             <p className="mt-0.5 truncate text-xs text-stone-600">
-              Queue <span className="font-mono">{row.queueTicketNumber}</span>
+              {t('common.queue')} <span className="font-mono">{row.queueTicketNumber}</span>
             </p>
           )}
         </div>
@@ -140,7 +142,7 @@ export default function ListRegistration() {
     },
     {
       key: 'driverName',
-      header: 'Driver & transporter',
+      header: t('common.driver_transporter'),
       sortKey: 'driverName',
       width: '17%',
       skeleton: <SkeletonCell lines={2} width="75%" />,
@@ -151,28 +153,28 @@ export default function ListRegistration() {
             <DriverPhotoButton row={row} />
           </div>
           <p className="mt-0.5 line-clamp-1 text-xs text-stone-500">
-            {row.transporterName || row.transporterCode || 'No transporter'}
+            {row.transporterName || row.transporterCode || t('common.no_transporter')}
           </p>
         </div>
       ),
     },
     {
       key: 'load',
-      header: 'Load',
+      header: t('common.load'),
       width: hasAction ? '28%' : '37%',
       skeleton: <SkeletonCell lines={2} width="85%" />,
       render: (row) => <LoadCell row={row} />,
     },
     {
       key: 'stage',
-      header: 'Stage',
+      header: t('registration.stage'),
       width: '18%',
       skeleton: <SkeletonCell lines={2} width="80%" />,
       render: (row) => <StageCell row={row} />,
     },
     {
       key: 'registeredAt',
-      header: 'Time in plant',
+      header: t('registration.time_in_plant'),
       sortKey: 'registeredAt',
       width: '13%',
       skeleton: <SkeletonCell lines={2} width="60%" />,
@@ -197,7 +199,7 @@ export default function ListRegistration() {
                   disabled={!row.hasTicket}
                   onClick={() => navigate(`/weighbridge/${row.id}/ticket`)}
                 >
-                  Ticket
+                  {t('registration.ticket')}
                 </Button>
               ),
           },
@@ -208,21 +210,23 @@ export default function ListRegistration() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Truck registrations"
-        subtitle="Trucks registered at the gate."
+        title={t('common.truck_registrations')}
+        subtitle={t('registration.trucks_registered_at_the_gate')}
         action={
           <Button onClick={() => navigate('/registrations/new')}>
             <Plus className="size-4" />
-            New registration
+            {t('common.new_registration')}
           </Button>
         }
       />
 
-      <FormSuccess message={checkedOut ?? (created ? `Registration ${created} saved.` : null)} />
+      <FormSuccess
+        message={checkedOut ?? (created ? t('registration.registration_saved', { created }) : null)}
+      />
 
       <div
         role="tablist"
-        aria-label="Registration stage"
+        aria-label={t('registration.registration_stage')}
         className="flex gap-1 overflow-x-auto border-b border-stone-200"
       >
         {tabs.map((tab) => (
@@ -252,8 +256,8 @@ export default function ListRegistration() {
 
       <div className="flex flex-wrap items-center gap-3">
         <Input
-          aria-label="Search registrations"
-          placeholder="Search plate, driver, PO/DO, registration…"
+          aria-label={t('common.search_registrations')}
+          placeholder={t('registration.search_plate_driver_po_do')}
           leadingIcon={<Search className="size-4" />}
           value={pagination.q}
           onChange={(event) => pagination.onSearchChange(event.target.value)}
@@ -262,7 +266,7 @@ export default function ListRegistration() {
         <div className="flex items-center gap-2 text-sm text-stone-600">
           <Input
             type="date"
-            aria-label="From date"
+            aria-label={t('common.from_date')}
             value={from}
             max={to || undefined}
             onChange={(event) => setFilter('from', event.target.value)}
@@ -270,7 +274,7 @@ export default function ListRegistration() {
           <span>–</span>
           <Input
             type="date"
-            aria-label="To date"
+            aria-label={t('common.to_date')}
             value={to}
             min={from || undefined}
             onChange={(event) => setFilter('to', event.target.value)}
@@ -280,7 +284,7 @@ export default function ListRegistration() {
 
       {query.isError ? (
         <ErrorState
-          message={getErrorMessage(query.error, 'Unable to load registrations.')}
+          message={getErrorMessage(query.error, t('registration.unable_to_load_registrations'))}
           onRetry={() => void query.refetch()}
         />
       ) : (

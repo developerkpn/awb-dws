@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import type { ReactNode } from 'react'
 import type { WeighingDoLine, WeighingForm } from '@awb/contracts'
 import { Package } from '@/ui/icons'
@@ -11,7 +12,7 @@ function deduction(line: WeighingDoLine) {
     Number(line.deductionPercent) > 0 && `${Number(line.deductionPercent)}%`,
   ].filter(Boolean)
 
-  return parts.length ? parts.join(' + ') : 'None'
+  return parts.length ? parts.join(' + ') : t('common.none')
 }
 
 function Figure({ label, value, strong }: { label: string; value: ReactNode; strong?: boolean }) {
@@ -49,7 +50,7 @@ function DoLine({
             {line.transactionCode}
           </span>
           <span className="truncate font-semibold text-stone-900">
-            {line.commodityName || line.commodityCode || 'No commodity'}
+            {line.commodityName || line.commodityCode || t('common.no_commodity')}
           </span>
         </p>
         <p className="mt-1 truncate font-mono text-xs text-stone-500">
@@ -60,35 +61,35 @@ function DoLine({
 
       <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
         <DetailInfo
-          label="Relation"
+          label={t('common.relation')}
           value={line.relationName}
           sub={line.relationCode}
           className="col-span-2"
         />
         <DetailInfo label="PO" value={poLabel(line.poNumber, line.poItem)} />
-        <DetailInfo label="Contract" value={line.contractNumber} />
+        <DetailInfo label={t('common.contract')} value={line.contractNumber} />
         {(line.piNumber || line.estate || ownTransporter) && (
           <>
-            <DetailInfo label="PI / SI No." value={line.piNumber} />
-            <DetailInfo label="Estate" value={line.estate} className="col-span-2" />
+            <DetailInfo label={t('weighbridge.pi_si_no')} value={line.piNumber} />
+            <DetailInfo label={t('common.estate')} value={line.estate} className="col-span-2" />
             {ownTransporter && (
-              <DetailInfo label="Transporter on DO" value={line.transporterCode} />
+              <DetailInfo label={t('weighbridge.transporter_on_do')} value={line.transporterCode} />
             )}
           </>
         )}
       </dl>
 
       <dl className="grid grid-cols-2 gap-x-6 gap-y-3 rounded-xl bg-stone-50 px-4 py-3 sm:grid-cols-4">
-        <Figure label="Left on DO" value={kg(line.outstandingKg)} strong />
-        <Figure label="DO quantity" value={kg(line.quantityKg)} />
-        <Figure label="Other party net" value={kg(line.otherPartyNet)} />
-        <Figure label="Deduction" value={deduction(line)} />
+        <Figure label={t('weighbridge.left_on_do')} value={kg(line.outstandingKg)} strong />
+        <Figure label={t('weighbridge.do_quantity')} value={kg(line.quantityKg)} />
+        <Figure label={t('weighbridge.other_party_net')} value={kg(line.otherPartyNet)} />
+        <Figure label={t('common.deduction')} value={deduction(line)} />
         {(line.loadingNoteNumber || line.netKg !== null) && (
           <>
-            <Figure label="Loading note" value={line.loadingNoteNumber ?? '—'} />
-            <Figure label="Planned" value={kg(line.loadingNotePlannedKg)} />
+            <Figure label={t('weighbridge.loading_note')} value={line.loadingNoteNumber ?? '—'} />
+            <Figure label={t('weighbridge.planned')} value={kg(line.loadingNotePlannedKg)} />
             <Figure
-              label="Limit at weigh out"
+              label={t('weighbridge.limit_at_weigh_out')}
               value={
                 <>
                   {kg(line.limitKg)}
@@ -100,13 +101,13 @@ function DoLine({
                 </>
               }
             />
-            <Figure label="Net on this DO" value={kg(line.netKg)} strong />
+            <Figure label={t('weighbridge.net_on_this_do')} value={kg(line.netKg)} strong />
           </>
         )}
         {line.receivedKg !== null && Number(line.deductedKg) > 0 && (
           <>
-            <Figure label="Gross less tare on this DO" value={kg(line.receivedKg)} />
-            <Figure label="Deducted on this DO" value={kg(line.deductedKg)} />
+            <Figure label={t('weighbridge.gross_less_tare')} value={kg(line.receivedKg)} />
+            <Figure label={t('weighbridge.deducted_on_this_do')} value={kg(line.deductedKg)} />
           </>
         )}
       </dl>
@@ -122,7 +123,7 @@ export function DeliveryOrdersCard({ data }: { data: WeighingForm }) {
       icon={<Package className="size-4 text-stone-400" />}
       title={
         <>
-          Delivery orders
+          {t('weighbridge.delivery_orders')}
           {data.dos.length > 1 && (
             <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-600">
               {data.dos.length}
@@ -136,7 +137,9 @@ export function DeliveryOrdersCard({ data }: { data: WeighingForm }) {
           <DoLine key={line.lineNumber} line={line} transporterCode={data.transporterCode} />
         ))}
         {data.dos.length === 0 && (
-          <p className="px-5 py-6 text-sm text-stone-500">No DO on this registration.</p>
+          <p className="px-5 py-6 text-sm text-stone-500">
+            {t('weighbridge.no_do_on_this_registration')}
+          </p>
         )}
       </div>
     </DetailCard>
