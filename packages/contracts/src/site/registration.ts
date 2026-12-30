@@ -399,6 +399,8 @@ export type RegistrationPrefillField =
 export interface OriginTicketFigures {
   netBeforeDeductionKg: number | null
   deductionKg: number | null
+  /** Net after deduction; the mill net of the PO/DO when the truck carries one. */
+  netKg: number | null
   /** Every QC value on the ticket, also before a DO says which items the plant wants. */
   qualities: RegistrationQualityInput[]
 }

@@ -115,6 +115,7 @@ export interface DisclosureProps {
 
 export interface DoCardProps extends RegistrationSectionProps {
   index: number
+  ticket: OriginTicketFigures | null
   expanded: boolean
   onExpand: () => void
   onCollapse: () => void

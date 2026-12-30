@@ -63,6 +63,7 @@ export function LoadSection({ form, ticket }: LoadSectionProps) {
             key={field.id}
             form={form}
             index={index}
+            ticket={ticket}
             expanded={expanded === index}
             onExpand={() => setExpanded(index)}
             onCollapse={() => setExpanded(null)}

@@ -249,6 +249,7 @@ describe('registration from a code the driver brings', () => {
       expect(graded.body.data.originTicket).toMatchObject({
         netBeforeDeductionKg: 12000,
         deductionKg: 386,
+        netKg: 11614,
       })
 
       expect(graded.body.data.values.dos[0].factoryNet).toBe('11614')
@@ -258,6 +259,7 @@ describe('registration from a code the driver brings', () => {
       expect(plain.body.data.originTicket).toMatchObject({
         netBeforeDeductionKg: 12000,
         deductionKg: null,
+        netKg: 12000,
       })
     })
 

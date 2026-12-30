@@ -130,6 +130,7 @@ export async function upstreamPrefill(ticket: UpstreamTicket): Promise<Registrat
     originTicket: {
       netBeforeDeductionKg: ticket.netBeforeDeductionKg,
       deductionKg: ticket.deductionKg,
+      netKg: ticket.netKg,
       qualities,
     },
     values: {
