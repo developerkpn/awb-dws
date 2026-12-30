@@ -864,11 +864,13 @@ describe('gate registrations', () => {
         transactionTypes: expect.arrayContaining([
           {
             code: 'BEL',
+            name: 'PEMBELIAN',
             requiresLoadingNote: false,
             requiresTanker: false,
           },
           {
             code: 'JUL',
+            name: 'PENJUALAN',
             requiresLoadingNote: false,
             requiresTanker: false,
           },

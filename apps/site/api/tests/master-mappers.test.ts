@@ -37,6 +37,7 @@ describe('master mappers', () => {
     expect(
       wbTruck({
         Truck_Number: 'kb 2345 qz',
+        Tipe: 'k',
         Transporter_Code: 'jnp03',
         Transporter_Name: 'JNP',
         Tanker_No: 'BST 01',
@@ -46,6 +47,7 @@ describe('master mappers', () => {
       }),
     ).toEqual({
       plateNumber: 'KB 2345 QZ',
+      plateType: 'K',
       transporterCode: 'JNP03',
       transporterName: 'JNP',
       tankerNumber: 'BST 01',
@@ -59,12 +61,16 @@ describe('master mappers', () => {
         License_No: ' 000815290110 ',
         Name: null,
         Black_List: 'Y',
+        Reason: '  OVERLOAD MUATAN ',
+        Change_Date: new Date('2025-05-01T10:00:00Z'),
         Birth_Date: new Date('1990-01-01T00:00:00Z'),
       }),
     ).toMatchObject({
       licenseNumber: '000815290110',
       name: '000815290110',
       isBlacklisted: true,
+      blacklistReason: 'OVERLOAD MUATAN',
+      blacklistedAt: new Date('2025-05-01T10:00:00Z'),
       birthDate: new Date('1990-01-01T00:00:00Z'),
     })
 

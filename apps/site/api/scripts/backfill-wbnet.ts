@@ -49,12 +49,12 @@ const QUERIES = {
   transporter: `SELECT Transporter_Code, Transporter_Name, Address, Phone, SAP_Code, Black_List FROM wb_transporter WHERE ${scope()} AND ${notDeleted()}`,
   qualityItem: `SELECT Yield_Code, Yield_Name, SAP_Code FROM wb_yield WHERE ${scope()} AND ${notDeleted()}`,
   tanker: `SELECT Tanker_No, Truck_Number, Capacity, Check_Tanker, CheckTankerTol, CheckTankerKG FROM wb_tanker WHERE ${scope()} AND ${notDeleted()}`,
-  vehicle: `SELECT t.Truck_Number, t.Transporter_Code, tr.Transporter_Name, t.Tanker_No, t.Min_Tare, t.Max_Tare, t.Black_List
+  vehicle: `SELECT t.Truck_Number, t.Tipe, t.Transporter_Code, tr.Transporter_Name, t.Tanker_No, t.Min_Tare, t.Max_Tare, t.Black_List
     FROM wb_truck t
     LEFT JOIN wb_transporter tr ON tr.Coy = t.Coy AND tr.Location_Code = t.Location_Code
       AND tr.Transporter_Code = t.Transporter_Code AND ${notDeleted('tr.')}
     WHERE ${scope('t.')} AND ${notDeleted('t.')}`,
-  driver: `SELECT License_No, Name, Address, Phone, Birth_Place, Birth_Date, Truck_Number, Black_List
+  driver: `SELECT License_No, Name, Address, Phone, Birth_Place, Birth_Date, Truck_Number, Black_List, Reason, Change_Date
     FROM wb_driver WHERE ${scope()} AND ${notDeleted()}`,
   contract: `SELECT Do_No, Do_Date, Contract, Transaction_Code, Comm_Code, Relation_Code, Transporter_Code, Estate1_Code, PI_No,
       Quantity, Tolerance, Franco, PO, PO_Item, SO, SO_Item, STO, closed, closed_date

@@ -80,6 +80,7 @@ export type QueueTicketMode = z.infer<typeof queueTicketMode>
 /** Internal plant rule of a transaction type (loading note and tanker requirements). */
 export interface TransactionTypeRule {
   code: string
+  name: string
   requiresLoadingNote: boolean
   requiresTanker: boolean
 }

@@ -13,6 +13,7 @@ import managerRouter from '../modules/manager/manager.routes'
 import masterRouter from '../modules/master/master.routes'
 import mobileUpdateRouter from '../modules/mobile-update/mobile-update.routes'
 import registrationRouter from '../modules/registration/registration.routes'
+import reportRouter from '../modules/report/report.routes'
 import stageRouter from '../modules/stage/stage.routes'
 import stationRouter from '../modules/station/station.routes'
 import syncRouter from '../modules/sync/sync.routes'
@@ -28,6 +29,7 @@ router.use('/auth', sameOrigin, authRouter)
 router.use('/registrations', sameOrigin, registrationRouter)
 router.use('/masters', sameOrigin, masterRouter)
 router.use('/weighbridge', sameOrigin, weighbridgeRouter)
+router.use('/reports', sameOrigin, reportRouter)
 router.use('/tcs', tcsRouter)
 router.use('/sync', syncRouter)
 router.use('/gate', gateRouter)
