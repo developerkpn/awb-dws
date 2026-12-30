@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useId } from 'react'
 import { DEFAULT_PAGE_SIZE } from '@awb/contracts'
 import { Button } from '../atoms/Button'
@@ -28,7 +29,7 @@ export function Pagination({
   const sizes = [...new Set([20, 50, 100, limit])].sort((a, b) => a - b)
 
   return (
-    <nav className="ui-pagination" aria-label="Table pagination">
+    <nav className="ui-pagination" aria-label={t('ui.table_pagination')}>
       <span className="ui-pagination-summary" aria-live="polite">
         {isLoading ? (
           <Skeleton
@@ -38,14 +39,18 @@ export function Pagination({
             }}
           />
         ) : (
-          `${start}–${end} of ${total} results`
+          t('ui.of_results', {
+            start,
+            end,
+            total,
+          })
         )}
       </span>
       <div className="ui-pagination-controls">
-        <label htmlFor={id}>Rows per page</label>
+        <label htmlFor={id}>{t('ui.rows_per_page')}</label>
         <select
           id={id}
-          aria-label="Rows per page"
+          aria-label={t('ui.rows_per_page')}
           value={limit}
           disabled={isLoading}
           onChange={(event) => onPageSizeChange(Number(event.target.value))}
@@ -65,26 +70,29 @@ export function Pagination({
               }}
             />
           ) : (
-            `Page ${page} of ${pages}`
+            t('ui.page_of', {
+              page,
+              pages,
+            })
           )}
         </span>
         <Button
           variant="secondary"
           size="sm"
-          aria-label="Previous page"
+          aria-label={t('ui.previous_page')}
           disabled={page <= 1 || isLoading}
           onClick={() => onPageChange(page - 1)}
         >
-          Previous
+          {t('ui.previous')}
         </Button>
         <Button
           variant="secondary"
           size="sm"
-          aria-label="Next page"
+          aria-label={t('ui.next_page')}
           disabled={page >= pages || isLoading}
           onClick={() => onPageChange(page + 1)}
         >
-          Next
+          {t('common.next')}
         </Button>
       </div>
     </nav>

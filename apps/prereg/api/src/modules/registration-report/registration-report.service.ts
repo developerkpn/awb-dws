@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import ExcelJS from 'exceljs'
 import type { SessionUser } from '@awb/contracts'
 import { CustomError } from '@awb/server-core'
@@ -14,12 +15,12 @@ const MAX_EXPORT_ROWS = 10_000
 
 async function resolveScope(user: SessionUser, partnerFilter?: string): Promise<ReportScope> {
   if (!REPORT_ROLES.includes(user.role as (typeof REPORT_ROLES)[number])) {
-    throw new CustomError('Registration report is not available for this account role', 403)
+    throw new CustomError(t('registration_report.registration_report_is_not_available'), 403)
   }
 
   if (user.role === 'CUSTOMER') {
     if (partnerFilter) {
-      throw new CustomError('Only internal accounts can filter by customer or vendor', 403)
+      throw new CustomError(t('registration_report.only_internal_accounts_can_filter'), 403)
     }
 
     return {
@@ -31,7 +32,7 @@ async function resolveScope(user: SessionUser, partnerFilter?: string): Promise<
 
   if (user.role === 'VENDOR') {
     if (partnerFilter) {
-      throw new CustomError('Only internal accounts can filter by customer or vendor', 403)
+      throw new CustomError(t('registration_report.only_internal_accounts_can_filter'), 403)
     }
 
     return {
@@ -91,7 +92,10 @@ export default {
 
     if (total > MAX_EXPORT_ROWS) {
       throw new CustomError(
-        `Export matches ${total} rows, exceeding the ${MAX_EXPORT_ROWS} row limit; narrow your filters and retry`,
+        t('registration_report.export_matches_rows_exceeding', {
+          total,
+          MAX_EXPORT_ROWS,
+        }),
         422,
       )
     }
@@ -101,7 +105,7 @@ export default {
     workbook.creator = 'AWB Downstream'
     workbook.created = new Date()
 
-    const sheet = workbook.addWorksheet('Registration Report', {
+    const sheet = workbook.addWorksheet(t('registration_report.registration_report'), {
       views: [
         {
           state: 'frozen',
@@ -112,82 +116,82 @@ export default {
 
     sheet.columns = [
       {
-        header: 'No. Registrasi',
+        header: t('registration_report.registration_no'),
         key: 'registrationNumber',
         width: 24,
       },
       {
-        header: 'Jenis',
+        header: t('registration_report.type'),
         key: 'type',
         width: 10,
       },
       {
-        header: 'No. DO / PO',
+        header: t('registration_report.do_po_no'),
         key: 'documentNumber',
         width: 18,
       },
       {
-        header: 'Item PO',
+        header: t('registration_report.po_item'),
         key: 'documentItem',
         width: 12,
       },
       {
-        header: 'No. STO',
+        header: t('registration_report.sto_no'),
         key: 'stoNumber',
         width: 16,
       },
       {
-        header: 'Kode Customer/Vendor',
+        header: t('registration_report.customer_vendor_code'),
         key: 'partnerCode',
         width: 20,
       },
       {
-        header: 'Nama Customer/Vendor',
+        header: t('registration_report.customer_vendor_name'),
         key: 'partnerName',
         width: 30,
       },
       {
-        header: 'Plant',
+        header: t('common.plant'),
         key: 'plantName',
         width: 24,
       },
       {
-        header: 'No. Loading Note',
+        header: t('registration_report.no_loading_note'),
         key: 'loadingNoteNumber',
         width: 22,
       },
       {
-        header: 'Tanggal Request',
+        header: t('registration_report.request_date'),
         key: 'requestDate',
         width: 16,
       },
       {
-        header: 'Tanggal Muat',
+        header: t('registration_report.loading_date'),
         key: 'loadingDate',
         width: 16,
       },
       {
-        header: 'SIM Supir',
+        header: t('registration_report.driver_licence'),
         key: 'driverLicenseNumber',
         width: 22,
       },
       {
-        header: 'Nama Supir',
+        header: t('common.driver_name'),
         key: 'driverName',
         width: 24,
       },
       {
-        header: 'Plat Kendaraan',
+        header: t('registration_report.vehicle_plate'),
         key: 'vehiclePlateNumber',
         width: 18,
       },
       {
-        header: 'Moda',
+        header: t('registration_report.mode'),
         key: 'mediaTransport',
         width: 10,
       },
       {
-        header: 'Kuantitas Rencana',
+        header: t('registration_report.planned_quantity'),
         key: 'plannedQuantity',
         width: 18,
       },
@@ -197,7 +201,7 @@ export default {
         width: 10,
       },
       {
-        header: 'Status',
+        header: t('common.status'),
         key: 'status',
         width: 16,
       },

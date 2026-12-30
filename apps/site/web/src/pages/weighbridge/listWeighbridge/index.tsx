@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import {
@@ -98,7 +99,7 @@ export default function ListWeighbridge() {
   const columns: TableColumn<WeighingQueueItem>[] = [
     {
       key: 'plateNumber',
-      header: 'Truck',
+      header: t('common.truck'),
       sortKey: 'plateNumber',
       width: '16%',
       skeleton: <SkeletonCell lines={2} width="70%" />,
@@ -108,13 +109,13 @@ export default function ListWeighbridge() {
           <p className="mt-0.5 font-mono text-xs text-stone-500">{row.registrationNumber}</p>
           {row.cardNumber && (
             <p className="mt-0.5 flex items-center gap-1 text-xs text-stone-600">
-              <Contactless aria-label="RFID card" className="size-3.5 text-stone-400" />
+              <Contactless aria-label={t('common.rfid_card')} className="size-3.5 text-stone-400" />
               <span className="truncate font-mono">{row.cardNumber}</span>
             </p>
           )}
           {row.queueTicketNumber && (
             <p className="mt-0.5 truncate text-xs text-stone-600">
-              Queue <span className="font-mono">{row.queueTicketNumber}</span>
+              {t('common.queue')} <span className="font-mono">{row.queueTicketNumber}</span>
             </p>
           )}
         </div>
@@ -122,7 +123,7 @@ export default function ListWeighbridge() {
     },
     {
       key: 'driverName',
-      header: 'Driver & transporter',
+      header: t('common.driver_transporter'),
       sortKey: 'driverName',
       width: '17%',
       skeleton: <SkeletonCell lines={2} width="75%" />,
@@ -130,14 +131,14 @@ export default function ListWeighbridge() {
         <div className="min-w-0">
           <p className="line-clamp-1 text-stone-900">{row.driverName || '—'}</p>
           <p className="mt-0.5 line-clamp-1 text-xs text-stone-500">
-            {row.transporterName || row.transporterCode || 'No transporter'}
+            {row.transporterName || row.transporterCode || t('common.no_transporter')}
           </p>
         </div>
       ),
     },
     {
       key: 'load',
-      header: 'Load',
+      header: t('common.load'),
       width: `${loadWidth}%`,
       skeleton: <SkeletonCell lines={2} width="85%" />,
       render: (row) => <LoadCell row={row} />,
@@ -146,7 +147,7 @@ export default function ListWeighbridge() {
       ? [
           {
             key: 'firstWeight',
-            header: '1st weight',
+            header: t('weighbridge.1st_weight'),
             align: 'right' as const,
             width: '13%',
             skeleton: <SkeletonCell lines={2} width="60%" />,
@@ -165,9 +166,11 @@ export default function ListWeighbridge() {
       : []),
     {
       key: 'waiting',
-      header: 'Waiting',
+      header: t('weighbridge.waiting_2'),
       sortKey: isSecond ? 'firstWeighedAt' : 'registeredAt',
-      sortHint: isSecond ? 'Sort by first weight time,' : 'Sort by registration time,',
+      sortHint: isSecond
+        ? t('weighbridge.sort_by_first_weight_time')
+        : t('weighbridge.sort_by_registration_time'),
       width: '15%',
       skeleton: <SkeletonCell lines={2} width="60%" />,
       render: (row) => <WaitCell row={row} now={now} />,
@@ -192,8 +195,8 @@ export default function ListWeighbridge() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Weighbridge"
-        subtitle="Find the truck on the scale, then press Weigh in or Weigh out."
+        title={t('common.weighbridge')}
+        subtitle={t('weighbridge.find_the_truck')}
         action={
           query.data && (
             <PcWeighbridge weighbridge={query.data.weighbridge} pcIp={query.data.pcIp} />
@@ -211,8 +214,8 @@ export default function ListWeighbridge() {
 
       <div className="flex flex-wrap items-center gap-3">
         <Input
-          aria-label="Search trucks"
-          placeholder="Search plate, card, PO/DO, driver…"
+          aria-label={t('weighbridge.search_trucks')}
+          placeholder={t('weighbridge.search_plate_card_po_do')}
           leadingIcon={<Search className="size-4" />}
           value={pagination.q}
           onChange={(event) => pagination.onSearchChange(event.target.value)}
@@ -221,7 +224,7 @@ export default function ListWeighbridge() {
         <div className="flex items-center gap-2 text-sm text-stone-600">
           <Input
             type="date"
-            aria-label="From date"
+            aria-label={t('common.from_date')}
             value={from}
             max={to || undefined}
             onChange={(event) => setFilter('from', event.target.value)}
@@ -229,7 +232,7 @@ export default function ListWeighbridge() {
           <span>–</span>
           <Input
             type="date"
-            aria-label="To date"
+            aria-label={t('common.to_date')}
             value={to}
             min={from || undefined}
             onChange={(event) => setFilter('to', event.target.value)}
@@ -240,20 +243,20 @@ export default function ListWeighbridge() {
             <span
               className={`size-1.5 rounded-full bg-emerald-500 ${query.isFetching ? 'animate-pulse' : ''}`}
             />
-            Updated{' '}
+            {t('weighbridge.updated')}{' '}
             {new Date(query.dataUpdatedAt).toLocaleTimeString('en-GB', {
               hour: '2-digit',
               minute: '2-digit',
               second: '2-digit',
             })}{' '}
-            · refreshes every 15 s
+            {t('weighbridge.refreshes_every_15_s')}
           </p>
         )}
       </div>
 
       {query.isError ? (
         <ErrorState
-          message={getErrorMessage(query.error, 'Unable to load the weighbridge queue.')}
+          message={getErrorMessage(query.error, t('weighbridge.unable_to_load_the_weighbridge'))}
           onRetry={() => void query.refetch()}
         />
       ) : (

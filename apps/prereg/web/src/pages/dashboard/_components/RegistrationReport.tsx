@@ -17,48 +17,49 @@ import ErrorState from '@/components/ErrorState'
 import { Badge } from '@/ui/Badge'
 import { isStaff } from '@/utils/role'
 import { STATUS_TONE } from '@/utils/status'
+import { currentLanguage, formatDate, t } from '@awb/i18n'
 import type { StatusBadgeInfo } from '@/types/ui'
 import { FileDownload, RefreshCw } from '@/ui/icons'
 
 const STATUS_BADGE: Record<RegistrationReportStatus, StatusBadgeInfo> = {
   SUBMITTED: {
-    label: 'Waiting for approval',
+    label: t('common.waiting_for_approval'),
     variant: STATUS_TONE.waiting,
   },
   APPROVED: {
-    label: 'Approved',
+    label: t('common.approved'),
     variant: STATUS_TONE.done,
   },
   REJECTED: {
-    label: 'Rejected',
+    label: t('common.rejected'),
     variant: STATUS_TONE.stopped,
   },
   PARTIAL: {
-    label: 'Partly approved',
+    label: t('common.partly_approved'),
     variant: STATUS_TONE.waiting,
   },
   CANCELLED: {
-    label: 'Cancelled',
+    label: t('common.cancelled'),
     variant: STATUS_TONE.stopped,
   },
   EXPIRED: {
-    label: 'Expired',
+    label: t('common.expired'),
     variant: STATUS_TONE.stopped,
   },
   COMPLETED: {
-    label: 'Loading note ready',
+    label: t('common.loading_note_ready'),
     variant: STATUS_TONE.done,
   },
   SAP_PENDING: {
-    label: 'Creating loading note',
+    label: t('common.creating_loading_note'),
     variant: STATUS_TONE.waiting,
   },
   SAP_RETRY: {
-    label: 'SAP retry needed',
+    label: t('common.sap_retry_needed'),
     variant: STATUS_TONE.waiting,
   },
   SAP_UNKNOWN: {
-    label: 'Checking SAP',
+    label: t('common.checking_sap'),
     variant: STATUS_TONE.waiting,
   },
 }
@@ -66,7 +67,7 @@ const STATUS_BADGE: Record<RegistrationReportStatus, StatusBadgeInfo> = {
 function fmt(date: string | null | undefined) {
   if (!date) return '—'
 
-  return new Date(date).toLocaleDateString('en-GB', {
+  return formatDate(new Date(date), {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -164,13 +165,16 @@ export default function RegistrationReport() {
     qs.set('sortBy', sortBy)
     qs.set('sortDirection', sortDirection)
 
+    // A download opens its own request, so the language goes in the address.
+    qs.set('language', currentLanguage())
+
     window.open('/api/registration-reports/export?' + qs.toString(), '_blank')
   }
 
   const columns: TableColumn<RegistrationReportRow>[] = [
     {
       key: 'registrationNumber',
-      header: 'Registration',
+      header: t('common.registration'),
       sortKey: 'registrationNumber',
       width: '15%',
       skeleton: <SkeletonCell lines={2} width="80%" />,
@@ -183,7 +187,7 @@ export default function RegistrationReport() {
     },
     {
       key: 'documentNumber',
-      header: 'DO / PO number',
+      header: t('dashboard.do_po_number'),
       sortKey: 'documentNumber',
       width: '12%',
       skeleton: <SkeletonCell lines={2} width="75%" />,
@@ -191,17 +195,21 @@ export default function RegistrationReport() {
         <div>
           <p>{row.documentNumber}</p>
           {row.documentItem && (
-            <p className="mt-1 text-xs text-stone-500">Item {row.documentItem}</p>
+            <p className="mt-1 text-xs text-stone-500">
+              {t('dashboard.item', { documentItem: row.documentItem })}
+            </p>
           )}
           {row.loadingNoteNumber && (
-            <p className="mt-1 text-xs text-stone-500">LN {row.loadingNoteNumber}</p>
+            <p className="mt-1 text-xs text-stone-500">
+              {t('dashboard.ln', { loadingNoteNumber: row.loadingNoteNumber })}
+            </p>
           )}
         </div>
       ),
     },
     {
       key: 'partnerName',
-      header: 'Customer / vendor',
+      header: t('common.customer_vendor'),
       sortKey: 'partnerName',
       width: '13%',
       skeleton: <SkeletonCell lines={2} width="80%" />,
@@ -214,7 +222,7 @@ export default function RegistrationReport() {
     },
     {
       key: 'requestedAt',
-      header: 'Request date',
+      header: t('common.request_date'),
       sortKey: 'requestedAt',
       width: '10%',
       skeleton: <SkeletonCell width="6rem" />,
@@ -222,7 +230,7 @@ export default function RegistrationReport() {
     },
     {
       key: 'loadingDate',
-      header: 'Loading date',
+      header: t('common.loading_date'),
       sortKey: 'loadingDate',
       width: '10%',
       skeleton: <SkeletonCell width="6rem" />,
@@ -230,7 +238,7 @@ export default function RegistrationReport() {
     },
     {
       key: 'driverName',
-      header: 'Driver / vehicle',
+      header: t('dashboard.driver_vehicle'),
       sortKey: 'driverName',
       width: '12%',
       skeleton: <SkeletonCell lines={2} width="70%" />,
@@ -245,7 +253,7 @@ export default function RegistrationReport() {
     },
     {
       key: 'plannedQuantity',
-      header: 'Planned qty',
+      header: t('dashboard.planned_qty'),
       sortKey: 'plannedQuantity',
       width: '10%',
       skeleton: <SkeletonCell width="5rem" />,
@@ -257,7 +265,7 @@ export default function RegistrationReport() {
     },
     {
       key: 'status',
-      header: 'Status',
+      header: t('common.status'),
       sortKey: 'status',
       width: '18%',
       skeleton: <SkeletonCell width="6rem" />,
@@ -277,32 +285,32 @@ export default function RegistrationReport() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <Input
-          aria-label="Search registrations"
-          placeholder="Search registration, DO/PO, plate, license…"
+          aria-label={t('common.search_registrations')}
+          placeholder={t('dashboard.search_registration_do_po_plate')}
           value={pagination.q}
           onChange={(e) => pagination.onSearchChange(e.target.value)}
           className="sm:max-w-sm"
         />
 
         <Select
-          aria-label="Registration type"
+          aria-label={t('common.registration_type')}
           value={type}
           onChange={(e) => updateParam({ type: e.target.value })}
         >
-          <option value="">All types</option>
-          {registrationReportTypes.map((t) => (
-            <option key={t} value={t}>
-              {t}
+          <option value="">{t('dashboard.all_types')}</option>
+          {registrationReportTypes.map((value) => (
+            <option key={value} value={value}>
+              {value}
             </option>
           ))}
         </Select>
 
         <Select
-          aria-label="Status"
+          aria-label={t('common.status')}
           value={status}
           onChange={(e) => updateParam({ status: e.target.value })}
         >
-          <option value="">All statuses</option>
+          <option value="">{t('common.all_statuses')}</option>
           {registrationReportStatuses.map((s) => (
             <option key={s} value={s}>
               {STATUS_BADGE[s].label}
@@ -312,11 +320,11 @@ export default function RegistrationReport() {
 
         {isInternal && options.data && options.data.plants.length > 0 && (
           <Select
-            aria-label="Plant"
+            aria-label={t('common.plant')}
             value={plantId}
             onChange={(e) => updateParam({ plantId: e.target.value })}
           >
-            <option value="">All plants</option>
+            <option value="">{t('common.all_plants')}</option>
             {options.data.plants.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
@@ -327,11 +335,11 @@ export default function RegistrationReport() {
 
         {isInternal && options.data && options.data.partners.length > 0 && (
           <Select
-            aria-label="Customer / vendor"
+            aria-label={t('common.customer_vendor')}
             value={partnerId}
             onChange={(e) => updateParam({ partnerId: e.target.value })}
           >
-            <option value="">All partners</option>
+            <option value="">{t('dashboard.all_partners')}</option>
             {options.data.partners.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name} · {p.type}
@@ -343,27 +351,27 @@ export default function RegistrationReport() {
 
       <div className="flex flex-wrap items-center gap-3">
         <Select
-          aria-label="Date field"
+          aria-label={t('dashboard.date_field')}
           value={dateField}
           onChange={(e) => updateParam({ dateField: e.target.value })}
         >
-          <option value="request">Request date</option>
-          <option value="loading">Loading date</option>
+          <option value="request">{t('common.request_date')}</option>
+          <option value="loading">{t('common.loading_date')}</option>
         </Select>
         <div className="w-40">
           <Input
             type="date"
-            aria-label="Date from"
+            aria-label={t('dashboard.date_from')}
             value={dateFrom}
             max={dateTo || undefined}
             onChange={(e) => updateParam({ dateFrom: e.target.value })}
           />
         </div>
-        <span className="text-sm text-stone-500">to</span>
+        <span className="text-sm text-stone-500">{t('common.to')}</span>
         <div className="w-40">
           <Input
             type="date"
-            aria-label="Date to"
+            aria-label={t('dashboard.date_to')}
             value={dateTo}
             min={dateFrom || undefined}
             onChange={(e) => updateParam({ dateTo: e.target.value })}
@@ -374,19 +382,22 @@ export default function RegistrationReport() {
           {hasActiveFilters && (
             <Button variant="ghost" size="sm" onClick={handleReset}>
               <RefreshCw className="size-3.5" />
-              Reset
+              {t('common.reset')}
             </Button>
           )}
 
           <Button variant="outline" onClick={handleExport}>
             <FileDownload className="size-4" />
-            Export Excel
+            {t('dashboard.export_excel')}
           </Button>
         </div>
       </div>
 
       {query.isError ? (
-        <ErrorState message="Unable to load registration report." onRetry={() => query.refetch()} />
+        <ErrorState
+          message={t('dashboard.unable_to_load_registration_report')}
+          onRetry={() => query.refetch()}
+        />
       ) : (
         <Table
           columns={columns}
@@ -403,7 +414,7 @@ export default function RegistrationReport() {
             total: query.data?.total ?? 0,
             isLoading: query.isFetching,
           }}
-          emptyMessage="No registration records found."
+          emptyMessage={t('dashboard.no_registration_records_found')}
         />
       )}
     </div>

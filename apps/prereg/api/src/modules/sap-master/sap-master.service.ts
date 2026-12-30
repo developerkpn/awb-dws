@@ -1,4 +1,5 @@
-import { CustomError } from '@awb/server-core'
+import { t } from '@awb/i18n'
+import { CustomError, savedText } from '@awb/server-core'
 import type { SapMasterImport, SapMasterSummary, SessionUser } from '@awb/contracts'
 import { licenseKey, plateKey } from '../../lib/master-data'
 import sap from '../sap/sap.service'
@@ -62,7 +63,10 @@ async function run(id: string) {
     await repository.finishImport(id)
   } catch (error) {
     await repository
-      .finishImport(id, error instanceof Error ? error.message : 'SAP download failed')
+      .finishImport(
+        id,
+        error instanceof Error ? error.message : savedText('sap_master.download_failed'),
+      )
       .catch(() => console.error('SAP master import status could not be saved'))
   }
 }
@@ -116,7 +120,7 @@ export default {
   async startImport(user: SessionUser) {
     const row = await repository.startImport(user.id)
 
-    if (!row) throw new CustomError('A SAP download is already running', 409)
+    if (!row) throw new CustomError(t('sap_master.a_sap_download_is_already'), 409)
 
     void run(row.id)
 

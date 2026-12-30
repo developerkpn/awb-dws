@@ -1,3 +1,5 @@
+import { t } from '@awb/i18n'
+import { rich } from '@awb/ui'
 import { useState } from 'react'
 import { isSapNotAvailable, usePullMaster } from '@/hooks/master'
 import { Button } from '@/ui/Button'
@@ -20,7 +22,7 @@ export function PullButton({ kind, size = 'sm' }: PullButtonProps) {
       await pull.mutateAsync(kind)
     } catch (err) {
       if (isSapNotAvailable(err)) setNotAvailable(true)
-      else setError(getErrorMessage(err, 'The pull from SAP failed.'))
+      else setError(getErrorMessage(err, t('master.the_pull_from_sap_failed')))
     }
   }
 
@@ -34,7 +36,7 @@ export function PullButton({ kind, size = 'sm' }: PullButtonProps) {
         onClick={() => void run()}
       >
         <CloudSync className="size-4" />
-        Pull from SAP
+        {t('master.pull_from_sap')}
       </Button>
       {error && (
         <p role="alert" className="text-xs text-brand-700">
@@ -42,14 +44,17 @@ export function PullButton({ kind, size = 'sm' }: PullButtonProps) {
         </p>
       )}
       {notAvailable && (
-        <Modal title="SAP service in progress" onClose={() => setNotAvailable(false)} size="sm">
+        <Modal
+          title={t('master.sap_service_in_progress')}
+          onClose={() => setNotAvailable(false)}
+          size="sm"
+        >
           <div className="space-y-4">
             <p className="text-sm text-stone-600">
-              The SAP service for <strong>{label.toLowerCase()}</strong> has not been created yet,
-              so it cannot be pulled. Until it is, this data comes from the WB.NET backfill.
+              {rich('master.no_sap_service', { label: <strong>{label.toLowerCase()}</strong> })}
             </p>
             <div className="flex justify-end">
-              <Button onClick={() => setNotAvailable(false)}>OK</Button>
+              <Button onClick={() => setNotAvailable(false)}>{t('master.ok')}</Button>
             </div>
           </div>
         </Modal>

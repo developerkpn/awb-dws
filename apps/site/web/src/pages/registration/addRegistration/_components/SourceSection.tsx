@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useEffect, useState } from 'react'
 import type { FieldPath } from 'react-hook-form'
 import type {
@@ -31,13 +32,13 @@ const KEPT_FIELDS = new Set([
 const ORIGIN_OPTIONS = [
   {
     value: 'INTERCOMPANY',
-    label: 'Intercompany',
-    description: 'Type the WB ticket number; data comes from staging',
+    label: t('registration.intercompany'),
+    description: t('registration.type_the_wb_ticket_number'),
   },
   {
     value: 'OTHER_PARTY',
-    label: 'Other party',
-    description: 'Scan the QR the driver brings',
+    label: t('registration.other_party'),
+    description: t('registration.scan_the_qr_the_driver'),
   },
 ] as const
 
@@ -121,8 +122,8 @@ export function SourceSection({
       if (intercompany !== upstream) {
         setOriginError(
           intercompany
-            ? `${code} is not a WB ticket from staging; choose Other party for a QR code`
-            : `${code} is a WB ticket from staging; choose Intercompany`,
+            ? t('registration.is_not_a_wb_ticket', { code })
+            : t('registration.is_a_wb_ticket', { code }),
         )
 
         return
@@ -141,10 +142,10 @@ export function SourceSection({
 
     if (hasTyped()) {
       const ok = await confirm({
-        title: 'Replace what is typed?',
-        description: `The form is filled again from ${prefill.code}. The card and photo stay.`,
-        confirmLabel: 'Replace',
-        cancelLabel: 'Keep my values',
+        title: t('registration.replace_what_is_typed'),
+        description: t('registration.the_form_is_filled_again', { code: prefill.code }),
+        confirmLabel: t('common.replace'),
+        cancelLabel: t('registration.keep_my_values'),
       })
 
       if (!ok) {
@@ -179,10 +180,10 @@ export function SourceSection({
 
     if (filled || (choices && hasTyped())) {
       const ok = await confirm({
-        title: 'Change the truck origin?',
-        description: 'What is filled in is cleared. The card, queue ticket and photo stay.',
-        confirmLabel: 'Change and clear',
-        cancelLabel: 'Keep my values',
+        title: t('registration.change_the_truck_origin'),
+        description: t('registration.what_is_filled'),
+        confirmLabel: t('registration.change_and_clear'),
+        cancelLabel: t('registration.keep_my_values'),
       })
 
       if (!ok) return
@@ -199,18 +200,20 @@ export function SourceSection({
   const codeError =
     sourceError ??
     originError ??
-    (lookup.isError ? getErrorMessage(lookup.error, 'The code was not found') : undefined)
+    (lookup.isError
+      ? getErrorMessage(lookup.error, t('registration.the_code_was_not_found'))
+      : undefined)
 
   return (
     <Section
       id="source"
-      title="Truck origin"
-      description="Intercompany: type the WB ticket number and press Check. Other party: scan the QR the driver brings or type its code. The form fills in; check it before saving."
+      title={t('registration.truck_origin')}
+      description={t('registration.intercompany_type_the_wb_ticket')}
       invalid={!!sourceError}
     >
       <div className="mb-4">
         <ChoiceGroup
-          label="Truck origin"
+          label={t('registration.truck_origin')}
           value={origin}
           options={ORIGIN_OPTIONS}
           disabled={lookup.isPending}
@@ -219,9 +222,9 @@ export function SourceSection({
       </div>
       <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
         <Field
-          label={intercompany ? 'WB ticket number' : 'Code'}
+          label={intercompany ? t('registration.wb_ticket_number') : t('common.code')}
           error={codeError}
-          hint="Leave empty to fill in the form by hand."
+          hint={t('registration.leave_empty_to_fill')}
         >
           <div className="relative">
             <Input
@@ -229,8 +232,8 @@ export function SourceSection({
               spellCheck={false}
               placeholder={
                 intercompany
-                  ? 'Type the WB ticket number'
-                  : 'Scan the QR or type the code or number'
+                  ? t('registration.type_the_wb_ticket_number_2')
+                  : t('registration.scan_the_qr_or_type')
               }
               className={`uppercase placeholder:normal-case ${intercompany ? '' : 'pr-12'}`}
               value={typed}
@@ -250,8 +253,8 @@ export function SourceSection({
             {!intercompany && (
               <button
                 type="button"
-                title="Scan with the camera"
-                aria-label="Scan with the camera"
+                title={t('registration.scan_with_the_camera')}
+                aria-label={t('registration.scan_with_the_camera')}
                 disabled={lookup.isPending}
                 onClick={() => setScanning(true)}
                 className="absolute inset-y-1 right-1 flex items-center rounded-md px-2.5 text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-800 disabled:opacity-50"
@@ -269,13 +272,20 @@ export function SourceSection({
           onClick={() => void search()}
         >
           {intercompany ? <Search className="size-4" /> : <QrCode className="size-4" />}
-          {lookup.isPending ? 'Looking up…' : intercompany ? 'Check' : 'Fill in'}
+          {lookup.isPending
+            ? t('registration.looking_up')
+            : intercompany
+              ? t('registration.check')
+              : t('registration.fill_in')}
         </Button>
       </div>
       {choices ? (
         <div className="mt-4 space-y-3 rounded-lg bg-stone-50 p-4 ring-1 ring-stone-200">
           <p className="font-medium text-stone-900">
-            {choices.number} · {choices.partnerName}: pick the truck at the gate
+            {t('registration.pick_the_truck_at', {
+              number: choices.number,
+              partnerName: choices.partnerName,
+            })}
           </p>
           <ul className="divide-y divide-stone-200 rounded-lg bg-white ring-1 ring-stone-200">
             {choices.trucks.map((truck) => (
@@ -287,9 +297,11 @@ export function SourceSection({
                   className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 text-left text-sm hover:bg-stone-50 disabled:opacity-60"
                 >
                   <span className="font-mono font-semibold text-stone-900">
-                    {truck.plateNumber ?? 'No plate'}
+                    {truck.plateNumber ?? t('registration.no_plate')}
                   </span>
-                  <span className="text-stone-600">{truck.driverName ?? 'No driver'}</span>
+                  <span className="text-stone-600">
+                    {truck.driverName ?? t('registration.no_driver')}
+                  </span>
                   <span className="text-stone-600">
                     {truck.documents.join(', ')}
                     {truck.loadingDate ? ` · ${truck.loadingDate}` : ''}
@@ -300,7 +312,7 @@ export function SourceSection({
             ))}
           </ul>
           <Button type="button" variant="ghost" size="sm" onClick={closeChoices}>
-            Back
+            {t('common.back')}
           </Button>
         </div>
       ) : (
@@ -312,7 +324,7 @@ export function SourceSection({
                 {filled.title}
               </p>
               <IconButton
-                label="Clear and fill in by hand"
+                label={t('registration.clear_and_fill')}
                 onClick={clear}
                 className="-my-1.5 -mr-1.5 shrink-0 text-stone-500 hover:bg-emerald-100 hover:text-stone-900"
               >

@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { Input } from '@/ui/Field'
 import { Button } from '@/ui/Button'
 import { FormError } from '@/ui/Field'
@@ -9,8 +10,8 @@ export function LoginForm({ form, error, isLoading, onSubmit, onForgotPassword }
       <FormError message={error} />
 
       <Input
-        aria-label="Username"
-        placeholder="Username"
+        aria-label={t('common.username')}
+        placeholder={t('common.username')}
         autoComplete="username"
         required
         {...form.register('username')}
@@ -23,14 +24,14 @@ export function LoginForm({ form, error, isLoading, onSubmit, onForgotPassword }
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
           <label htmlFor="password" className="block text-sm font-medium text-stone-700">
-            Password
+            {t('auth.password')}
           </label>
           <button
             type="button"
             onClick={onForgotPassword}
             className="text-xs font-medium text-brand-700 hover:text-brand-800"
           >
-            Forgot password?
+            {t('auth.forgot_password')}
           </button>
         </div>
         <Input
@@ -54,11 +55,11 @@ export function LoginForm({ form, error, isLoading, onSubmit, onForgotPassword }
           disabled={isLoading}
           className="size-4 rounded border-stone-300 accent-brand-600"
         />
-        Remember me on this device
+        {t('auth.remember_me_on_this_device')}
       </label>
 
       <Button type="submit" isLoading={isLoading} className="w-full">
-        Sign in
+        {t('common.sign_in')}
       </Button>
     </form>
   )

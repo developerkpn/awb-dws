@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { Fragment, useRef, useState, type ReactNode, type SyntheticEvent } from 'react'
 import {
   isWithinOneMonthRange,
@@ -61,72 +62,72 @@ const INITIAL: GoodsFormState = {
 const GOODS_OPTIONS: GoodsOption[] = [
   {
     key: 'doSoNumber',
-    label: 'DO/SO No.',
+    label: t('report.do_so_no'),
     defaultChecked: true,
   },
   {
     key: 'contractNumber',
-    label: 'Contract No.',
+    label: t('report.contract_no'),
     defaultChecked: false,
   },
   {
     key: 'party',
-    label: 'Party',
+    label: t('report.party'),
     defaultChecked: true,
   },
   {
     key: 'stoNumber',
-    label: 'No STO',
+    label: t('common.sto_no'),
     defaultChecked: false,
   },
   {
     key: 'poNumber',
-    label: 'PO No.',
+    label: t('report.po_no'),
     defaultChecked: false,
   },
   {
     key: 'time',
-    label: 'Jam',
+    label: t('report.time'),
     defaultChecked: true,
   },
   {
     key: 'differentHour',
-    label: 'Selisih Jam',
+    label: t('report.time_difference'),
     defaultChecked: false,
   },
   {
     key: 'sealNumber',
-    label: 'Segel',
+    label: t('common.seal'),
     defaultChecked: false,
   },
   {
     key: 'returnKg',
-    label: 'Return in KG',
+    label: t('report.return_in_kg'),
     defaultChecked: false,
   },
   {
     key: 'transporter',
-    label: 'Pengangkutan',
+    label: t('common.transporter_2'),
     defaultChecked: false,
   },
   {
     key: 'transporterName',
-    label: 'Nama Pengangkutan',
+    label: t('common.transporter_name'),
     defaultChecked: false,
   },
   {
     key: 'relation',
-    label: 'Relasi',
+    label: t('common.relation'),
     defaultChecked: true,
   },
   {
     key: 'relationName',
-    label: 'Nama Relasi',
+    label: t('common.relation_name'),
     defaultChecked: false,
   },
   {
     key: 'estate',
-    label: 'Estate',
+    label: t('report.estate'),
     defaultChecked: false,
   },
   {
@@ -136,181 +137,181 @@ const GOODS_OPTIONS: GoodsOption[] = [
   },
   {
     key: 'wbCode',
-    label: 'WB Code',
+    label: t('common.wb_code'),
     defaultChecked: false,
   },
   {
     key: 'otherPartyRef',
-    label: 'Other Party Ref',
+    label: t('report.other_party_ref'),
     defaultChecked: false,
   },
   {
     key: 'returnPack',
-    label: 'Return in Pack',
+    label: t('report.return_in_pack'),
     defaultChecked: false,
   },
 
   {
     key: 'otherPartyQty',
-    label: 'Kuantiti Other(Qty Kebun)',
+    label: t('report.other_party_quantity_estate_qty'),
     defaultChecked: false,
   },
   {
     key: 'estateQuality',
-    label: 'Kualitas Kebun',
+    label: t('report.estate_quality'),
     defaultChecked: false,
   },
   {
     key: 'deliveryDateTime',
-    label: 'Tanggal/Jam Pengiriman',
+    label: t('common.delivery_date_time'),
     defaultChecked: true,
   },
   {
     key: 'registrationDateTime',
-    label: 'Tanggal/Jam Registrasi',
+    label: t('report.registration_date_time'),
     defaultChecked: false,
   },
   {
     key: 'deduction',
-    label: 'Tampilkan Potongan',
+    label: t('report.show_deductions'),
     defaultChecked: false,
   },
   {
     key: 'createdBy',
-    label: 'Create By',
+    label: t('common.create_by'),
     defaultChecked: false,
   },
   {
     key: 'yellowPlate',
-    label: 'Yellow Plate',
+    label: t('report.yellow_plate'),
     defaultChecked: false,
   },
   {
     key: 'direction',
-    label: 'Outbound/Inbound',
+    label: t('report.outbound_inbound'),
     defaultChecked: false,
   },
   {
     key: 'lossKg',
-    label: 'Loss in KG',
+    label: t('common.loss_in_kg'),
     defaultChecked: false,
   },
 
   {
     key: 'grossTare',
-    label: 'Berat Kotor/Tara',
+    label: t('common.gross_tare'),
     defaultChecked: true,
   },
   {
     key: 'factoryQuality',
-    label: 'Kualitas Pabrik',
+    label: t('report.factory_quality'),
     defaultChecked: false,
   },
   {
     key: 'weightDiff',
-    label: 'Selisih Berat',
+    label: t('report.weight_difference'),
     defaultChecked: false,
   },
   {
     key: 'tank',
-    label: 'Tank',
+    label: t('report.tank'),
     defaultChecked: false,
   },
   {
     key: 'gunnyAsDeduction',
-    label: 'Tampilan Goni Sebagai Potong',
+    label: t('report.show_gunny_as_deduction'),
     defaultChecked: false,
   },
   {
     key: 'changedBy',
-    label: 'Change By',
+    label: t('common.change_by'),
     defaultChecked: false,
   },
   {
     key: 'commodityName',
-    label: 'Nama Komoditi',
+    label: t('common.commodity_name'),
     defaultChecked: false,
   },
   {
     key: 'registrationInOut',
-    label: 'Registration In & Out',
+    label: t('report.registration_in_out'),
     defaultChecked: false,
   },
   {
     key: 'doSap',
-    label: 'DO SAP',
+    label: t('common.sap_do'),
     defaultChecked: true,
   },
   {
     key: 'doSapItem',
-    label: 'DO SAP Item',
+    label: t('report.sap_do_item'),
     defaultChecked: true,
   },
 
   {
     key: 'licenseNumber',
-    label: 'No SIM',
+    label: t('common.driver_licence_no_2'),
     defaultChecked: true,
   },
   {
     key: 'ticketRemark',
-    label: 'Keterangan Untuk Tiket',
+    label: t('common.remark_for_ticket'),
     defaultChecked: false,
   },
   {
     key: 'reportRemark',
-    label: 'Keterangan Untuk Laporan',
+    label: t('common.remark_for_report'),
     defaultChecked: false,
   },
   {
     key: 'additionalInfo',
-    label: 'Additional Info',
+    label: t('common.additional_info_2'),
     defaultChecked: false,
   },
   {
     key: 'loadingQty',
-    label: 'Loading Quantity',
+    label: t('common.loading_quantity'),
     defaultChecked: false,
   },
   {
     key: 'qualityDeductionKg',
-    label: 'Quality Deduction KG',
+    label: t('report.quality_deduction_kg'),
     defaultChecked: false,
   },
   {
     key: 'internalNo',
-    label: 'Internal No',
+    label: t('common.internal_no'),
     defaultChecked: false,
   },
 
   {
     key: 'driverName',
-    label: 'Nama Supir',
+    label: t('common.driver_name'),
     defaultChecked: true,
   },
   {
     key: 'deliveryNote',
-    label: 'Delivery Note',
+    label: t('common.delivery_note_2'),
     defaultChecked: true,
   },
   {
     key: 'commodityConversion',
-    label: 'Konversi Komoditi',
+    label: t('common.commodity_conversion'),
     defaultChecked: false,
   },
   {
     key: 'piSiNo',
-    label: 'PI / SI No',
+    label: t('common.pi_si_no'),
     defaultChecked: false,
   },
   {
     key: 'materialStuffing',
-    label: 'Material Stuffing',
+    label: t('common.material_stuffing'),
     defaultChecked: false,
   },
   {
     key: 'showOsUntilToday',
-    label: 'Show OS, Until Today in Total Vendor',
+    label: t('report.show_os_until_today'),
     defaultChecked: false,
   },
 ]
@@ -339,39 +340,39 @@ function buildColumns(direction: 'INBOUND' | 'OUTBOUND'): GoodsColumn[] {
   return [
     {
       key: 'reportDate',
-      label: direction === 'INBOUND' ? 'Tanggal Penerimaan' : 'Tanggal Pengeluaran',
+      label: direction === 'INBOUND' ? t('common.receive_date') : t('common.issue_date'),
       visible: () => true,
       value: (r) => formatReportDate(r.reportDate),
     },
     {
       key: 'deliveryDateTime',
-      label: 'Tanggal Pengiriman Vendor',
+      label: t('common.vendor_delivery_date'),
       visible: has('deliveryDateTime'),
       value: (r) => (r.vendorSentAt ? formatReportDate(r.vendorSentAt) : ''),
     },
     {
       key: 'time',
-      label: 'Jam 1st',
+      label: t('common.1st_time'),
       group: 'time',
       visible: has('time'),
       value: (r) => formatReportTime(r.firstWeighedAt),
     },
     {
       key: 'time2',
-      label: 'Jam 2nd',
+      label: t('common.2nd_time'),
       group: 'time',
       visible: has('time'),
       value: (r) => formatReportTime(r.secondWeighedAt),
     },
     {
       key: 'differentHour',
-      label: 'Selisih Jam',
+      label: t('report.time_difference'),
       visible: has('differentHour'),
       value: (r) => r.differentHour ?? '',
     },
     {
       key: 'registrationDateTime',
-      label: 'Tanggal/Jam Registrasi',
+      label: t('report.registration_date_time'),
       visible: has('registrationDateTime'),
       value: (r) =>
         r.registeredAt
@@ -380,7 +381,7 @@ function buildColumns(direction: 'INBOUND' | 'OUTBOUND'): GoodsColumn[] {
     },
     {
       key: 'registrationInOut',
-      label: 'Registration In & Out',
+      label: t('report.registration_in_out'),
       visible: has('registrationInOut'),
       value: (r) =>
         r.registeredAt
@@ -389,127 +390,128 @@ function buildColumns(direction: 'INBOUND' | 'OUTBOUND'): GoodsColumn[] {
     },
     {
       key: 'referenceNumber',
-      label: 'No Ref',
+      label: t('common.ref_no'),
       visible: () => true,
       value: (r) => r.referenceNumber,
     },
     {
       key: 'transactionCode',
-      label: 'Tx.',
+      label: t('report.tx'),
       visible: () => true,
       value: (r) => r.transactionCode,
     },
     {
       key: 'direction',
-      label: 'Outbound/Inbound',
+      label: t('report.outbound_inbound'),
       visible: has('direction'),
-      value: (r) => (r.direction === 'I' ? 'Inbound' : r.direction === 'O' ? 'Outbound' : ''),
+      value: (r) =>
+        r.direction === 'I' ? t('report.inbound') : r.direction === 'O' ? t('report.outbound') : '',
     },
     {
       key: 'commodityCode',
-      label: 'Komoditi',
+      label: t('common.commodity_2'),
       visible: () => true,
       value: (r) => r.commodityCode ?? '',
     },
     {
       key: 'commodityName',
-      label: 'Nama Komoditi',
+      label: t('common.commodity_name'),
       visible: has('commodityName'),
       value: (r) => r.commodityName ?? '',
     },
     {
       key: 'driverName',
-      label: 'Nama Supir',
+      label: t('common.driver_name'),
       visible: has('driverName'),
       value: (r) => r.driverName ?? '',
     },
     {
       key: 'licenseNumber',
-      label: 'Nomor SIM',
+      label: t('common.driver_licence_no'),
       visible: has('licenseNumber'),
       value: (r) => r.licenseNumber ?? '',
     },
     {
       key: 'relationCode',
-      label: 'Kode Relasi',
+      label: t('report.relation_code'),
       visible: has('relation'),
       value: (r) => r.relationCode ?? '',
     },
     {
       key: 'relationName',
-      label: 'Nama Relasi',
+      label: t('common.relation_name'),
       visible: has('relationName'),
       value: (r) => r.relationName ?? '',
     },
     {
       key: 'estate',
-      label: 'Estate',
+      label: t('report.estate'),
       visible: has('estate'),
       value: (r) => r.estate ?? '',
     },
     {
       key: 'doNumber',
-      label: 'Nomor DO',
+      label: t('common.do_number'),
       visible: has('doSoNumber'),
       value: (r) => r.doNumber,
     },
     {
       key: 'contractNumber',
-      label: 'Contract No.',
+      label: t('report.contract_no'),
       visible: has('contractNumber'),
       value: (r) => r.contractNumber ?? '',
     },
     {
       key: 'stoNumber',
-      label: 'No STO',
+      label: t('common.sto_no'),
       visible: has('stoNumber'),
       value: (r) => r.stoNumber ?? '',
     },
     {
       key: 'poNumber',
-      label: 'PO No.',
+      label: t('report.po_no'),
       visible: has('poNumber'),
       value: (r) => r.poNumber ?? '',
     },
     {
       key: 'piNumber',
-      label: 'PI / SI No',
+      label: t('common.pi_si_no'),
       visible: has('piSiNo'),
       value: (r) => r.piNumber ?? '',
     },
     {
       key: 'doSapNumber',
-      label: 'DO SAP',
+      label: t('common.sap_do'),
       visible: has('doSap'),
       value: (r) => r.doSapNumber ?? '',
     },
     {
       key: 'doSapItem',
-      label: 'Barang DO SAP',
+      label: t('report.sap_do_material'),
       visible: has('doSapItem'),
       value: (r) => r.doSapItem ?? '',
     },
     {
       key: 'deliveryNote',
-      label: 'Delivery Note',
+      label: t('common.delivery_note_2'),
       visible: has('deliveryNote'),
       value: (r) => r.deliveryNote ?? '',
     },
     {
       key: 'internalNumber',
-      label: 'Internal No',
+      label: t('common.internal_no'),
       visible: has('internalNo'),
       value: (r) => r.internalNumber ?? '',
     },
     {
       key: 'wbCode',
-      label: 'WB Code',
+      label: t('common.wb_code'),
       visible: has('wbCode'),
       value: (r) => r.wbCode ?? '',
     },
     {
       key: 'tank',
-      label: 'Tank',
+      label: t('report.tank'),
       visible: has('tank'),
       value: (r) => r.tank ?? '',
     },
@@ -521,38 +523,38 @@ function buildColumns(direction: 'INBOUND' | 'OUTBOUND'): GoodsColumn[] {
     },
     {
       key: 'transporterCode',
-      label: 'Pengangkutan',
+      label: t('common.transporter_2'),
       visible: has('transporter'),
       value: (r) => r.transporterCode ?? '',
     },
     {
       key: 'transporterName',
-      label: 'Nama Pengangkutan',
+      label: t('common.transporter_name'),
       visible: has('transporterName'),
       value: (r) => r.transporterName ?? '',
     },
     {
       key: 'plateNumber',
-      label: 'Nomor Truck',
+      label: t('common.truck_number'),
       visible: () => true,
       value: (r) => r.plateNumber,
     },
     {
       key: 'yellowPlate',
-      label: 'Yellow Plate',
+      label: t('report.yellow_plate'),
       visible: has('yellowPlate'),
       value: (r) => (r.yellowPlate ? 'Y' : ''),
     },
     {
       key: 'partyKg',
-      label: 'Party',
+      label: t('report.party'),
       align: 'right',
       visible: has('party'),
       value: (r) => formatKg(r.partyKg),
     },
     {
       key: 'weightedInKg',
-      label: 'Weighted In',
+      label: t('report.weighted_in'),
       align: 'right',
       visible: (s, t) =>
         (s.has('party') || s.has('showOsUntilToday')) && (t === 'DAILY' || t === 'DO_DETAILS'),
@@ -560,13 +562,13 @@ function buildColumns(direction: 'INBOUND' | 'OUTBOUND'): GoodsColumn[] {
     },
     {
       key: 'otherPartyRef',
-      label: 'Other Party Ref',
+      label: t('report.other_party_ref'),
       visible: has('otherPartyRef'),
       value: (r) => r.otherPartyReference ?? '',
     },
     {
       key: 'otherPartyNetKg',
-      label: 'Qty Kebun',
+      label: t('report.estate_qty'),
       align: 'right',
       visible: has('otherPartyQty'),
       value: (r) => formatKg(r.otherPartyNetKg),
@@ -575,7 +577,7 @@ function buildColumns(direction: 'INBOUND' | 'OUTBOUND'): GoodsColumn[] {
     },
     {
       key: 'factoryGrossKg',
-      label: 'Berat Kotor',
+      label: t('report.gross'),
       group: 'weight',
       align: 'right',
       visible: has('grossTare'),
@@ -585,7 +587,7 @@ function buildColumns(direction: 'INBOUND' | 'OUTBOUND'): GoodsColumn[] {
     },
     {
       key: 'factoryTareKg',
-      label: 'Tare',
+      label: t('common.tare'),
       group: 'weight',
       align: 'right',
       visible: has('grossTare'),
@@ -605,7 +607,7 @@ function buildColumns(direction: 'INBOUND' | 'OUTBOUND'): GoodsColumn[] {
     },
     {
       key: 'subTotalKg',
-      label: 'Sub',
+      label: t('report.sub'),
       group: 'pabrik',
       align: 'right',
       visible: (s, t) => (s.has('party') || s.has('showOsUntilToday')) && t === 'DAILY',
@@ -613,7 +615,7 @@ function buildColumns(direction: 'INBOUND' | 'OUTBOUND'): GoodsColumn[] {
     },
     {
       key: 'uTodayKg',
-      label: 'U/ Today',
+      label: t('report.u_today'),
       group: 'pabrik',
       align: 'right',
       visible: (s, t) =>
@@ -622,7 +624,7 @@ function buildColumns(direction: 'INBOUND' | 'OUTBOUND'): GoodsColumn[] {
     },
     {
       key: 'outstandingKg',
-      label: 'Outstanding',
+      label: t('report.outstanding'),
       group: 'pabrik',
       align: 'right',
       visible: (s, t) =>
@@ -631,7 +633,7 @@ function buildColumns(direction: 'INBOUND' | 'OUTBOUND'): GoodsColumn[] {
     },
     {
       key: 'deductionKg',
-      label: 'Potongan',
+      label: t('common.deduction_2'),
       align: 'right',
       visible: has('deduction'),
       value: (r) => formatKg(r.deductionKg),
@@ -640,7 +642,7 @@ function buildColumns(direction: 'INBOUND' | 'OUTBOUND'): GoodsColumn[] {
     },
     {
       key: 'gunnyAsDeductionKg',
-      label: 'Goni sbg Potong',
+      label: t('report.gunny_as_deduction'),
       align: 'right',
       visible: has('gunnyAsDeduction'),
       value: (r) => formatKg(r.gunnyAsDeductionKg),
@@ -648,7 +650,7 @@ function buildColumns(direction: 'INBOUND' | 'OUTBOUND'): GoodsColumn[] {
     },
     {
       key: 'qualityDeductionKg',
-      label: 'Quality Deduction KG',
+      label: t('report.quality_deduction_kg'),
       align: 'right',
       visible: has('qualityDeductionKg'),
       value: (r) => formatKg(r.qualityDeductionKg),
@@ -656,7 +658,7 @@ function buildColumns(direction: 'INBOUND' | 'OUTBOUND'): GoodsColumn[] {
     },
     {
       key: 'diffKg',
-      label: 'Selisih Berat',
+      label: t('report.weight_difference'),
       align: 'right',
       visible: has('weightDiff'),
       value: (r) => formatKg(r.diffKg),
@@ -665,7 +667,7 @@ function buildColumns(direction: 'INBOUND' | 'OUTBOUND'): GoodsColumn[] {
     },
     {
       key: 'returnKg',
-      label: 'Return in KG',
+      label: t('report.return_in_kg'),
       align: 'right',
       visible: has('returnKg'),
       value: (r) => formatKg(r.returnKg),
@@ -674,7 +676,7 @@ function buildColumns(direction: 'INBOUND' | 'OUTBOUND'): GoodsColumn[] {
     },
     {
       key: 'returnPack',
-      label: 'Return in Pack',
+      label: t('report.return_in_pack'),
       align: 'right',
       visible: has('returnPack'),
       value: (r) => formatKg(r.returnPack),
@@ -683,7 +685,7 @@ function buildColumns(direction: 'INBOUND' | 'OUTBOUND'): GoodsColumn[] {
     },
     {
       key: 'lossKg',
-      label: 'Loss in KG',
+      label: t('common.loss_in_kg'),
       align: 'right',
       visible: has('lossKg'),
       value: (r) => formatKg(r.lossKg),
@@ -692,26 +694,26 @@ function buildColumns(direction: 'INBOUND' | 'OUTBOUND'): GoodsColumn[] {
     },
     {
       key: 'estateQuality',
-      label: 'Kualitas Kebun',
+      label: t('report.estate_quality'),
       visible: has('estateQuality'),
       value: (r) => r.estateQuality ?? '',
     },
     {
       key: 'factoryQuality',
-      label: 'Kualitas Pabrik',
+      label: t('report.factory_quality'),
       visible: has('factoryQuality'),
       value: (r) => r.factoryQuality ?? '',
     },
     {
       key: 'loadingQuantityKg',
-      label: 'Loading Quantity',
+      label: t('common.loading_quantity'),
       align: 'right',
       visible: has('loadingQty'),
       value: (r) => formatKg(r.loadingQuantityKg),
     },
     {
       key: 'conversion',
-      label: 'Konversi Komoditi',
+      label: t('common.commodity_conversion'),
       align: 'right',
       visible: has('commodityConversion'),
       value: (r) => {
@@ -722,44 +724,44 @@ function buildColumns(direction: 'INBOUND' | 'OUTBOUND'): GoodsColumn[] {
     },
     {
       key: 'materialStuffingKg',
-      label: 'Material Stuffing',
+      label: t('common.material_stuffing'),
       align: 'right',
       visible: has('materialStuffing'),
       value: (r) => formatKg(r.materialStuffingKg),
     },
     {
       key: 'sealNumber',
-      label: 'Segel',
+      label: t('common.seal'),
       visible: has('sealNumber'),
       value: (r) => r.sealNumber ?? '',
     },
     {
       key: 'ticketRemark',
-      label: 'Keterangan Tiket',
+      label: t('report.ticket_remark'),
       visible: has('ticketRemark'),
       value: (r) => r.ticketRemark ?? '',
     },
     {
       key: 'reportRemark',
-      label: 'Keterangan Laporan',
+      label: t('report.report_remark'),
       visible: has('reportRemark'),
       value: (r) => r.reportRemark ?? '',
     },
     {
       key: 'additionalInfo',
-      label: 'Additional Info',
+      label: t('common.additional_info_2'),
       visible: has('additionalInfo'),
       value: (r) => r.additionalInfo ?? '',
     },
     {
       key: 'createdByName',
-      label: 'Create By',
+      label: t('common.create_by'),
       visible: has('createdBy'),
       value: (r) => r.createdByName ?? '',
     },
     {
       key: 'changedByName',
-      label: 'Change By',
+      label: t('common.change_by'),
       visible: has('changedBy'),
       value: (r) => r.changedByName ?? '',
     },
@@ -767,10 +769,10 @@ function buildColumns(direction: 'INBOUND' | 'OUTBOUND'): GoodsColumn[] {
 }
 
 const REPORT_SUBTITLES: Record<GoodsReportType, string> = {
-  DAILY: 'DAILY REPORT',
-  CUMULATIVE_DAILY: 'CUMULATIVE DAILY REPORT',
-  CUMULATIVE_MONTHLY: 'CUMULATIVE MONTHLY REPORT',
-  DO_DETAILS: 'DO DETAILS',
+  DAILY: t('report.daily_report'),
+  CUMULATIVE_DAILY: t('report.cumulative_daily_report'),
+  CUMULATIVE_MONTHLY: t('report.cumulative_monthly_report'),
+  DO_DETAILS: t('report.do_details'),
 }
 
 const CELL = 'border border-stone-300 px-2 py-1 whitespace-nowrap'
@@ -861,7 +863,7 @@ function buildGoodsCsvLines(
   totals: GoodsReportTotals,
   columns: GoodsColumn[],
 ): string[][] {
-  const header = ['No.', ...columns.map((c) => c.label)]
+  const header = [t('report.no'), ...columns.map((c) => c.label)]
 
   if (reportType !== 'DAILY') {
     return [
@@ -874,13 +876,13 @@ function buildGoodsCsvLines(
   const lines: string[][] = [header]
 
   for (const comGroup of groupDailyRows(rows)) {
-    lines.push([`Kode Komoditi : ${comGroup.commodityCode}`])
+    lines.push([t('report.commodity_code', { commodityCode: comGroup.commodityCode })])
 
     for (const venGroup of comGroup.vendors) {
-      lines.push([`Relasi : ${venGroup.relationCode}`])
+      lines.push([t('report.relation', { relationCode: venGroup.relationCode })])
 
       for (const doGroup of venGroup.dos) {
-        lines.push([`Nomor DO : ${doGroup.doNumber}`])
+        lines.push([t('report.do_number_with_do_number', { doNumber: doGroup.doNumber })])
 
         for (let idx = 0; idx < doGroup.rows.length; idx++) {
           const row = doGroup.rows[idx]!
@@ -890,7 +892,7 @@ function buildGoodsCsvLines(
 
         lines.push(
           buildGoodsCsvSubtotalRow(
-            `Sub Total of DO/SO ${doGroup.doNumber}`,
+            t('report.sub_total_of_do_so', { doNumber: doGroup.doNumber }),
             columns,
             doGroup.rows,
             true,
@@ -900,7 +902,7 @@ function buildGoodsCsvLines(
 
       lines.push(
         buildGoodsCsvSubtotalRow(
-          `Sub Total of Vendor ${venGroup.relationCode}`,
+          t('report.sub_total_of_vendor', { relationCode: venGroup.relationCode }),
           columns,
           venGroup.rows,
           false,
@@ -910,7 +912,7 @@ function buildGoodsCsvLines(
 
     lines.push(
       buildGoodsCsvSubtotalRow(
-        `Sub Total of Commodity ${comGroup.commodityCode}`,
+        t('report.sub_total_of_commodity', { commodityCode: comGroup.commodityCode }),
         columns,
         comGroup.rows,
         false,
@@ -918,7 +920,7 @@ function buildGoodsCsvLines(
     )
   }
 
-  lines.push(['GRAND TOTAL', '', ...columns.slice(1).map((c) => c.total?.(totals) ?? '')])
+  lines.push([t('report.grand_total'), '', ...columns.slice(1).map((c) => c.total?.(totals) ?? '')])
 
   return lines
 }
@@ -930,7 +932,7 @@ function GoodsTableHeadRows({ columns }: { columns: GoodsColumn[] }) {
   if (!hasTimeGroup && !hasPabrikGroup) {
     return (
       <tr className="bg-stone-100 text-center font-semibold">
-        <th className={CELL}>No.</th>
+        <th className={CELL}>{t('report.no')}</th>
         {columns.map((c) => (
           <th key={c.key} className={CELL}>
             {c.label}
@@ -943,7 +945,7 @@ function GoodsTableHeadRows({ columns }: { columns: GoodsColumn[] }) {
   if (!hasPabrikGroup) {
     const topCells: ReactNode[] = [
       <th key="no" className={CELL} rowSpan={2}>
-        No.
+        {t('report.no')}
       </th>,
     ]
 
@@ -959,7 +961,7 @@ function GoodsTableHeadRows({ columns }: { columns: GoodsColumn[] }) {
 
         topCells.push(
           <th key={`grp-time-${i}`} className={`${CELL} text-center`} colSpan={span}>
-            Weighing In &amp; Out
+            {t('report.weighing_in_out')}
           </th>,
         )
 
@@ -993,7 +995,7 @@ function GoodsTableHeadRows({ columns }: { columns: GoodsColumn[] }) {
 
   const row1: ReactNode[] = [
     <th key="no" className={CELL} rowSpan={3}>
-      No.
+      {t('report.no')}
     </th>,
   ]
 
@@ -1010,7 +1012,7 @@ function GoodsTableHeadRows({ columns }: { columns: GoodsColumn[] }) {
 
       row1.push(
         <th key={`grp-time-${i}`} className={`${CELL} text-center`} colSpan={span} rowSpan={2}>
-          Weighing In &amp; Out
+          {t('report.weighing_in_out')}
         </th>,
       )
 
@@ -1037,7 +1039,7 @@ function GoodsTableHeadRows({ columns }: { columns: GoodsColumn[] }) {
 
       row1.push(
         <th key={`grp-pabrik-${i}`} className={`${CELL} text-center`} colSpan={pabrikSpan}>
-          Pabrik
+          {t('report.factory')}
         </th>,
       )
 
@@ -1053,7 +1055,7 @@ function GoodsTableHeadRows({ columns }: { columns: GoodsColumn[] }) {
 
           row2.push(
             <th key={`grp-weight-${i + j}`} className={`${CELL} text-center`} colSpan={weightSpan}>
-              Weight
+              {t('report.weight')}
             </th>,
           )
 
@@ -1178,12 +1180,12 @@ export default function GoodsReport() {
   const submit = (event: SyntheticEvent) => {
     event.preventDefault()
 
-    if (!form.from || !form.to) return setFormError('Enter the start and end date.')
+    if (!form.from || !form.to) return setFormError(t('report.enter_the_start_and_end'))
 
-    if (form.to < form.from) return setFormError('The end date must be on or after the start date.')
+    if (form.to < form.from) return setFormError(t('report.the_end_date_must_be'))
 
     if (!isWithinOneMonthRange(form.from, form.to))
-      return setFormError('The date range cannot exceed 1 month.')
+      return setFormError(t('report.the_date_range_cannot_exceed'))
 
     setFormError(null)
 
@@ -1217,8 +1219,8 @@ export default function GoodsReport() {
       {mode === 'filter' && (
         <div className="no-print">
           <PageHeader
-            title="Goods receive/issue"
-            subtitle="Laporan Barang WB Sistem — Harian, Kumulatif Harian, Kumulatif Bulanan, dan DO Details."
+            title={t('common.goods_receive_issue')}
+            subtitle={t('report.wb_system_goods_report_daily')}
           />
         </div>
       )}
@@ -1230,12 +1232,12 @@ export default function GoodsReport() {
         >
           <div className="flex flex-wrap gap-8 border-b border-stone-200 pb-4">
             <div className="space-y-1.5">
-              <p className="text-xs font-medium text-stone-600">Transaction</p>
+              <p className="text-xs font-medium text-stone-600">{t('report.transaction')}</p>
               <div className="flex flex-wrap gap-4 text-sm">
                 {(
                   [
-                    ['INBOUND', 'Penerimaan'],
-                    ['OUTBOUND', 'Pengeluaran'],
+                    ['INBOUND', t('report.goods_receive')],
+                    ['OUTBOUND', t('report.goods_issue')],
                   ] as const
                 ).map(([value, label]) => (
                   <label key={value} className="flex items-center gap-1.5">
@@ -1252,13 +1254,13 @@ export default function GoodsReport() {
             </div>
 
             <div className="space-y-1.5">
-              <p className="text-xs font-medium text-stone-600">KB / Non KB</p>
+              <p className="text-xs font-medium text-stone-600">{t('report.kb_non_kb')}</p>
               <div className="flex flex-wrap gap-4 text-sm">
                 {(
                   [
-                    ['ALL', 'All'],
+                    ['ALL', t('common.all')],
                     ['KALBAR', 'KB'],
-                    ['NON_KALBAR', 'Non KB'],
+                    ['NON_KALBAR', t('report.non_kb')],
                   ] as const
                 ).map(([value, label]) => (
                   <label key={value} className="flex items-center gap-1.5">
@@ -1275,14 +1277,14 @@ export default function GoodsReport() {
             </div>
 
             <div className="space-y-1.5">
-              <p className="text-xs font-medium text-stone-600">Nama Laporan</p>
+              <p className="text-xs font-medium text-stone-600">{t('report.report_name')}</p>
               <div className="flex flex-wrap gap-4 text-sm">
                 {(
                   [
-                    ['DAILY', 'Laporan Harian'],
-                    ['CUMULATIVE_DAILY', 'Kumulatif Harian'],
-                    ['CUMULATIVE_MONTHLY', 'Kumulatif Bulanan'],
-                    ['DO_DETAILS', 'DO Details'],
+                    ['DAILY', t('report.daily_report_2')],
+                    ['CUMULATIVE_DAILY', t('report.cumulative_daily')],
+                    ['CUMULATIVE_MONTHLY', t('report.cumulative_monthly')],
+                    ['DO_DETAILS', t('report.do_details_2')],
                   ] as const
                 ).map(([value, label]) => (
                   <label key={value} className="flex items-center gap-1.5">
@@ -1300,20 +1302,20 @@ export default function GoodsReport() {
           </div>
 
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <Field label="Date" required>
+            <Field label={t('report.date')} required>
               <Input type="date" value={form.from} onChange={(e) => set('from', e.target.value)} />
             </Field>
-            <Field label="Jam">
+            <Field label={t('report.time')}>
               <Input
                 type="time"
                 value={form.timeFrom}
                 onChange={(e) => set('timeFrom', e.target.value)}
               />
             </Field>
-            <Field label="Sampai" required hint="Maksimal 1 bulan">
+            <Field label={t('report.to')} required hint={t('report.up_to_1_month')}>
               <Input type="date" value={form.to} onChange={(e) => set('to', e.target.value)} />
             </Field>
-            <Field label="Jam">
+            <Field label={t('report.time')}>
               <Input
                 type="time"
                 value={form.timeTo}
@@ -1321,7 +1323,7 @@ export default function GoodsReport() {
               />
             </Field>
 
-            <Field label="Tipe Transaksi">
+            <Field label={t('report.transaction_type')}>
               <div className="flex gap-1.5">
                 <Input
                   placeholder="BEL / JUL..."
@@ -1338,14 +1340,14 @@ export default function GoodsReport() {
                 </Button>
               </div>
             </Field>
-            <Field label="Ref No">
+            <Field label={t('report.ref_no')}>
               <Input
                 placeholder="EUK1..."
                 value={form.referenceNumber}
                 onChange={(e) => set('referenceNumber', e.target.value)}
               />
             </Field>
-            <Field label="Transporter">
+            <Field label={t('common.transporter')}>
               <div className="flex gap-1.5">
                 <Input
                   value={form.transporterCode}
@@ -1361,7 +1363,7 @@ export default function GoodsReport() {
                 </Button>
               </div>
             </Field>
-            <Field label="Commodity">
+            <Field label={t('report.commodity')}>
               <div className="flex gap-1.5">
                 <Input
                   placeholder="8010-10.11102"
@@ -1379,7 +1381,7 @@ export default function GoodsReport() {
               </div>
             </Field>
 
-            <Field label="DO No.">
+            <Field label={t('report.do_no')}>
               <div className="flex gap-1.5">
                 <Input value={form.doNumber} onChange={(e) => set('doNumber', e.target.value)} />
                 <Button
@@ -1392,14 +1394,14 @@ export default function GoodsReport() {
                 </Button>
               </div>
             </Field>
-            <Field label="Tank">
+            <Field label={t('report.tank')}>
               <Input value={form.tankCode} onChange={(e) => set('tankCode', e.target.value)} />
             </Field>
             <Field label="Q.Standard">
               <div className="flex items-center gap-1.5">
                 <input
                   type="checkbox"
-                  aria-label="Filter Q.Standard"
+                  aria-label={t('report.filter_q_standard')}
                   checked={form.qStandardOnly}
                   onChange={(e) => {
                     const checked = e.target.checked
@@ -1413,7 +1415,7 @@ export default function GoodsReport() {
                 />
                 <Input
                   disabled={!form.qStandardOnly}
-                  placeholder="Nilai Q.Standard..."
+                  placeholder={t('report.q_standard_value')}
                   value={form.qStandard}
                   onChange={(e) => set('qStandard', e.target.value)}
                 />
@@ -1442,24 +1444,24 @@ export default function GoodsReport() {
                     }))
                   }}
                 />
-                Non Q.Standard
+                {t('report.non_q_standard')}
               </label>
             </div>
           </div>
 
           <div className="flex flex-wrap items-end justify-between gap-4 rounded-xl border border-stone-200 bg-stone-50/50 p-4">
             <div className="space-y-1.5">
-              <p className="text-xs font-medium text-stone-600">Diurut Berdasarkan</p>
+              <p className="text-xs font-medium text-stone-600">{t('report.sort_by')}</p>
               <div className="flex flex-wrap gap-4 text-sm">
                 {(
                   [
-                    ['DO_NUMBER', 'No DO'],
-                    ['CONTRACT', 'Kontrak'],
-                    ['RELATION', 'Relasi'],
-                    ['ESTATE', 'Kebun'],
-                    ['TANK', 'Tank'],
-                    ['PO_NUMBER', 'No PO'],
-                    ['COMMODITY', 'Komoditi'],
+                    ['DO_NUMBER', t('common.do_no')],
+                    ['CONTRACT', t('report.contract')],
+                    ['RELATION', t('common.relation')],
+                    ['ESTATE', t('common.estate_2')],
+                    ['TANK', t('report.tank')],
+                    ['PO_NUMBER', t('common.po_no')],
+                    ['COMMODITY', t('common.commodity_2')],
                   ] as const
                 ).map(([value, label]) => (
                   <label key={value} className="flex items-center gap-1.5">
@@ -1476,7 +1478,7 @@ export default function GoodsReport() {
             </div>
             <label className="flex items-center gap-3 text-sm">
               <span className="whitespace-nowrap font-medium text-stone-700">
-                Sisa Partai Minimal
+                {t('report.minimum_remaining_party')}
               </span>
               <Input
                 type="number"
@@ -1490,16 +1492,19 @@ export default function GoodsReport() {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <label className="flex items-center gap-2 text-sm font-medium">
               <input type="checkbox" checked={allSelected} onChange={toggleAll} />
-              Checked / Unchecked All ({visible.length} dari {GOODS_OPTIONS.length})
+              {t('report.check_uncheck_all_of', {
+                count: visible.length,
+                count2: GOODS_OPTIONS.length,
+              })}
             </label>
             <Button type="submit" isLoading={query.isFetching}>
-              Proses
+              {t('report.process_2')}
             </Button>
           </div>
 
           <details open>
             <summary className="cursor-pointer text-sm font-medium text-stone-700">
-              Tampilan Kolom
+              {t('report.columns_shown')}
             </summary>
             <div
               className="mt-3 grid grid-flow-col gap-x-6 gap-y-2 overflow-x-auto pb-1"
@@ -1528,7 +1533,7 @@ export default function GoodsReport() {
                 checked={form.includeOpen}
                 onChange={(e) => set('includeOpen', e.target.checked)}
               />
-              Termasuk Truk Gantung
+              {t('report.include_trucks_not_weighed_out')}
             </label>
           </div>
 
@@ -1544,17 +1549,22 @@ export default function GoodsReport() {
                 icon={<ArrowLeft />}
                 onClick={() => setMode('filter')}
               >
-                Ubah Filter
+                {t('report.change_filter')}
               </Button>
               <p className="text-xs text-stone-600">
                 <strong className="text-stone-900">
-                  {form.direction === 'INBOUND' ? 'Penerimaan' : 'Pengeluaran'}
+                  {form.direction === 'INBOUND'
+                    ? t('report.goods_receive')
+                    : t('report.goods_issue')}
                 </strong>{' '}
                 · {formatReportDate(applied?.from)} s/d {formatReportDate(applied?.to)}
                 {report && (
                   <>
                     {' '}
-                    · <strong className="text-stone-900">{report.totals.rowCount} records</strong>
+                    ·{' '}
+                    <strong className="text-stone-900">
+                      {t('report.records', { rowCount: report.totals.rowCount })}
+                    </strong>
                   </>
                 )}
               </p>
@@ -1581,7 +1591,7 @@ export default function GoodsReport() {
                   )
                 }}
               >
-                Export CSV
+                {t('report.export_csv')}
               </Button>
               <Button
                 variant="secondary"
@@ -1593,13 +1603,13 @@ export default function GoodsReport() {
                   downloadReportHtml(
                     `goods-${report.reportType.toLowerCase()}-${report.from}-${report.to}.html`,
                     form.direction === 'INBOUND'
-                      ? 'WEIGHING LIST OF GOODS RECEIVE'
-                      : 'WEIGHING LIST OF GOODS ISSUE',
+                      ? t('report.weighing_list_of_goods_receive')
+                      : t('report.weighing_list_of_goods_issue'),
                     reportRef.current,
                   )
                 }
               >
-                Export HTML
+                {t('report.export_html')}
               </Button>
               <Button
                 variant="secondary"
@@ -1608,16 +1618,16 @@ export default function GoodsReport() {
                 disabled={!report}
                 onClick={() => window.print()}
               >
-                Print
+                {t('common.print')}
               </Button>
             </div>
           </div>
 
-          {query.isPending && <LoadingState message="Memuat laporan barang..." />}
+          {query.isPending && <LoadingState message={t('report.loading_the_goods_report')} />}
 
           {query.isError && (
             <ErrorState
-              message={getErrorMessage(query.error, 'Unable to load the report.')}
+              message={getErrorMessage(query.error, t('report.unable_to_load_the_report'))}
               onRetry={() => void query.refetch()}
             />
           )}
@@ -1629,8 +1639,8 @@ export default function GoodsReport() {
             >
               <h2 className="text-lg font-bold text-stone-900">
                 {form.direction === 'INBOUND'
-                  ? 'WEIGHING LIST OF GOODS RECEIVE'
-                  : 'WEIGHING LIST OF GOODS ISSUE'}
+                  ? t('report.weighing_list_of_goods_receive')
+                  : t('report.weighing_list_of_goods_issue')}
               </h2>
               <div className="text-sm text-stone-800">
                 <p>
@@ -1650,13 +1660,17 @@ export default function GoodsReport() {
                   {REPORT_SUBTITLES[report.reportType]}
                 </p>
                 <p>
-                  Selected Date :{' '}
+                  {t('report.selected_date')}{' '}
                   <strong>
-                    {formatReportDate(report.from)} to {formatReportDate(report.to)}
+                    {t('report.to_with_from_and_to', {
+                      from: formatReportDate(report.from),
+                      to: formatReportDate(report.to),
+                    })}
                   </strong>
                 </p>
                 <p>
-                  Report Date : <strong>{formatReportDate(report.plant.generatedAt)}</strong>
+                  {t('report.report_date')}{' '}
+                  <strong>{formatReportDate(report.plant.generatedAt)}</strong>
                 </p>
               </div>
 
@@ -1667,7 +1681,7 @@ export default function GoodsReport() {
                     <tbody>
                       <tr>
                         <td className={`${CELL} text-center`} colSpan={columns.length + 1}>
-                          No data in this period.
+                          {t('report.no_data_in_this_period')}
                         </td>
                       </tr>
                     </tbody>
@@ -1684,14 +1698,16 @@ export default function GoodsReport() {
                           )}
                           <tr className="border-0 bg-white font-bold text-stone-900">
                             <td className="border-0 px-1 py-1.5" colSpan={columns.length + 1}>
-                              Kode Komoditi : {comGroup.commodityCode}
+                              {t('report.commodity_code', {
+                                commodityCode: comGroup.commodityCode,
+                              })}
                             </td>
                           </tr>
                           {comGroup.vendors.map((venGroup) => (
                             <Fragment key={`${comGroup.commodityCode}-${venGroup.relationCode}`}>
                               <tr className="bg-stone-50 font-semibold text-stone-800">
                                 <td className={CELL} colSpan={columns.length + 1}>
-                                  Relasi : {venGroup.relationCode}
+                                  {t('report.relation', { relationCode: venGroup.relationCode })}
                                 </td>
                               </tr>
                               {venGroup.dos.map((doGroup, doIdx) => (
@@ -1700,7 +1716,9 @@ export default function GoodsReport() {
                                 >
                                   <tr className="bg-white font-semibold text-stone-700">
                                     <td className={CELL} colSpan={columns.length + 1}>
-                                      Nomor DO : {doGroup.doNumber}
+                                      {t('report.do_number_with_do_number', {
+                                        doNumber: doGroup.doNumber,
+                                      })}
                                     </td>
                                   </tr>
                                   {doIdx === 0 && <GoodsTableHeadRows columns={columns} />}
@@ -1719,7 +1737,7 @@ export default function GoodsReport() {
                                   ))}
                                   {renderSubtotalRow(
                                     `sub-do-${doGroup.doNumber}`,
-                                    `Sub Total of DO/SO ${doGroup.doNumber}`,
+                                    t('report.sub_total_of_do_so', { doNumber: doGroup.doNumber }),
                                     columns,
                                     doGroup.rows,
                                     true,
@@ -1728,7 +1746,9 @@ export default function GoodsReport() {
                               ))}
                               {renderSubtotalRow(
                                 `sub-ven-${comGroup.commodityCode}-${venGroup.relationCode}`,
-                                `Sub Total of Vendor ${venGroup.relationCode}`,
+                                t('report.sub_total_of_vendor', {
+                                  relationCode: venGroup.relationCode,
+                                }),
                                 columns,
                                 venGroup.rows,
                                 false,
@@ -1737,7 +1757,9 @@ export default function GoodsReport() {
                           ))}
                           {renderSubtotalRow(
                             `sub-com-${comGroup.commodityCode}`,
-                            `Sub Total of Commodity ${comGroup.commodityCode}`,
+                            t('report.sub_total_of_commodity', {
+                              commodityCode: comGroup.commodityCode,
+                            }),
                             columns,
                             comGroup.rows,
                             false,
@@ -1752,7 +1774,7 @@ export default function GoodsReport() {
                         return (
                           <tr className="bg-stone-100 font-bold">
                             <td className={CELL} colSpan={1 + firstSumIdx}>
-                              GRAND TOTAL
+                              {t('report.grand_total')}
                             </td>
                             {columns.slice(firstSumIdx).map((c) => (
                               <td
@@ -1804,16 +1826,16 @@ export default function GoodsReport() {
 
               <div className="grid grid-cols-3 gap-6 pt-8 text-center text-xs text-stone-700">
                 <div>
-                  <p className="font-semibold">Dibuat Oleh</p>
+                  <p className="font-semibold">{t('report.prepared_by')}</p>
                   <div className="mx-auto mt-14 w-44 border-b border-stone-400" />
                   <p className="mt-1 font-medium text-stone-900">{report.plant.generatedBy}</p>
                 </div>
                 <div>
-                  <p className="font-semibold">Dicek Oleh</p>
+                  <p className="font-semibold">{t('report.checked_by')}</p>
                   <div className="mx-auto mt-14 w-44 border-b border-stone-400" />
                 </div>
                 <div>
-                  <p className="font-semibold">Disetujui Oleh</p>
+                  <p className="font-semibold">{t('report.approved_by')}</p>
                   <div className="mx-auto mt-14 w-44 border-b border-stone-400" />
                 </div>
               </div>
@@ -1847,11 +1869,11 @@ export default function GoodsReport() {
 }
 
 const LOOKUP_TITLE: Record<GoodsLookupKind, string> = {
-  transactionType: 'Pilih Tipe Transaksi',
-  transporter: 'Pilih Transporter',
-  commodity: 'Pilih Commodity',
-  doNumber: 'Pilih DO No.',
-  qStandard: 'Pilih Q.Standard',
+  transactionType: t('report.choose_transaction_type'),
+  transporter: t('report.choose_transporter'),
+  commodity: t('report.choose_commodity'),
+  doNumber: t('report.choose_do_no'),
+  qStandard: t('report.choose_q_standard'),
 }
 
 function GoodsLookupModal({
@@ -1924,15 +1946,15 @@ function GoodsLookupModal({
     <Modal title={LOOKUP_TITLE[kind]} onClose={onClose} size="md">
       <div className="space-y-3">
         <Input
-          placeholder="Cari kode atau nama..."
+          placeholder={t('report.search_code_or_name')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
         <div className="max-h-72 overflow-y-auto rounded-lg border border-stone-200">
           {isLoading ? (
-            <p className="p-4 text-center text-xs text-stone-500">Memuat data...</p>
+            <p className="p-4 text-center text-xs text-stone-500">{t('report.loading_data')}</p>
           ) : items.length === 0 ? (
-            <p className="p-4 text-center text-xs text-stone-500">Tidak ada data.</p>
+            <p className="p-4 text-center text-xs text-stone-500">{t('report.no_data')}</p>
           ) : (
             <ul className="divide-y divide-stone-100 text-sm">
               {items.map((item) => (

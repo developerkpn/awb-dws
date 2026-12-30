@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { CustomError } from '@awb/server-core'
 import { env } from '../../config/env'
 import { odataCollection } from './sap.schema'
@@ -27,7 +28,7 @@ export function sapUrl(
 
 async function collection(url: URL, allowNext = false): Promise<SapRow[]> {
   if (!env.SAP_SERVICE_USERNAME || !env.SAP_SERVICE_PASSWORD)
-    throw new CustomError('SAP service credentials are not configured', 503)
+    throw new CustomError(t('common.sap_service_credentials_are_not'), 503)
 
   const response = await fetch(url, {
     headers: {
@@ -39,15 +40,15 @@ async function collection(url: URL, allowNext = false): Promise<SapRow[]> {
     signal: AbortSignal.timeout(env.SAP_REQUEST_TIMEOUT_MS),
     redirect: 'error',
   }).catch(() => {
-    throw new CustomError('SAP lookup is unavailable', 502)
+    throw new CustomError(t('sap.sap_lookup_is_unavailable'), 502)
   })
 
-  if (!response.ok) throw new CustomError('SAP lookup failed (HTTP ' + response.status + ')', 502)
+  if (!response.ok) throw new CustomError(t('sap.lookup_failed', { status: response.status }), 502)
 
   const parsed = odataCollection.safeParse(await response.json())
 
   if (!parsed.success || (parsed.data.d.__next && !allowNext))
-    throw new CustomError('SAP returned an unsupported or incomplete collection', 502)
+    throw new CustomError(t('sap.sap_returned_an_unsupported'), 502)
 
   return parsed.data.d.results
 }
@@ -78,7 +79,7 @@ export default {
   },
 
   async trigger(operator: string, password?: string) {
-    if (!password) throw new CustomError('Enter your SAP password to create loading notes', 422)
+    if (!password) throw new CustomError(t('sap.enter_your_sap_password'), 422)
 
     const response = await fetch(sapUrl('DOTRXSet'), {
       headers: {

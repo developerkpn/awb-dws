@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import type { ReactNode } from 'react'
 import { Skeleton } from '../atoms/Skeleton'
 import { Table, type TableColumn } from '../organisms/Table'
@@ -192,7 +193,7 @@ function Frame({ children }: { children: ReactNode }) {
 
 export function PageSkeleton({
   children,
-  message = 'Loading content…',
+  message = t('ui.loading_content'),
   view = 'message',
   columns = [],
   grouped,

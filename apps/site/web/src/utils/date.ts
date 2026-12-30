@@ -34,13 +34,20 @@ export function endOfDay(date: string) {
 export function formatDuration(ms: number) {
   const minutes = Math.max(0, Math.floor(ms / 60_000))
 
-  if (minutes < 60) return `${minutes} min`
+  if (minutes < 60) return t('common.duration_minutes', { minutes })
 
   const hours = Math.floor(minutes / 60)
 
-  if (hours < 24) return `${hours} h ${minutes % 60} min`
+  if (hours < 24)
+    return t('common.duration_hours', {
+      hours,
+      minutes: minutes % 60,
+    })
 
-  return `${Math.floor(hours / 24)} d ${hours % 24} h`
+  return t('common.duration_days', {
+    days: Math.floor(hours / 24),
+    hours: hours % 24,
+  })
 }
 
 /** Time only for today, otherwise day and month too. */
@@ -48,7 +55,7 @@ export function formatClock(value: string, now = Date.now()) {
   const date = new Date(value)
   const today = new Date(now).toDateString() === date.toDateString()
 
-  return date.toLocaleString('en-GB', {
+  return formatDate(date, {
     ...(today
       ? {}
       : {
@@ -59,3 +66,5 @@ export function formatClock(value: string, now = Date.now()) {
     minute: '2-digit',
   })
 }
+
+import { formatDate, t } from '@awb/i18n'

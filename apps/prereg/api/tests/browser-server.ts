@@ -44,6 +44,7 @@ const data = {
   accountType: 'INTERNAL',
   roleId: role.id,
   isActive: true,
+  language: 'en',
 }
 
 await prisma.user.upsert({

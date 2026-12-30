@@ -1,37 +1,38 @@
+import { t } from '@awb/i18n'
 import type { BelTransportMode } from '@awb/contracts'
 
 export const TRANSPORT_OPTIONS: { value: BelTransportMode; label: string }[] = [
   {
     value: 'T',
-    label: 'T - Truck',
+    label: t('common.t_truck'),
   },
   {
     value: 'V',
-    label: 'V - Vessel',
+    label: t('common.v_vessel'),
   },
   {
     value: 'R',
-    label: 'R - Rail',
+    label: t('common.r_rail'),
   },
   {
     value: 'P',
-    label: 'P - Pipeline',
+    label: t('common.p_pipeline'),
   },
   {
     value: 'L',
-    label: 'L - Light vehicle',
+    label: t('common.l_light_vehicle'),
   },
   {
     value: 'E',
-    label: 'E - Express',
+    label: t('common.e_express'),
   },
   {
     value: 'A',
-    label: 'A - Air',
+    label: t('common.a_air'),
   },
   {
     value: 'W',
-    label: 'W - Waterway',
+    label: t('common.w_waterway'),
   },
 ]
 

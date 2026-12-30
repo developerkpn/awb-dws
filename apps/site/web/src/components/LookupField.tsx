@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useState } from 'react'
 import type { MasterKind } from '@awb/contracts'
 import { Combobox } from '@awb/ui'
@@ -12,7 +13,7 @@ export default function LookupField<K extends MasterKind>({
   label,
   value,
   display,
-  placeholder = 'Search…',
+  placeholder = t('common.search'),
   required,
   error,
   hint,
@@ -50,7 +51,9 @@ export default function LookupField<K extends MasterKind>({
         isLoading={pending}
         disabled={disabled}
         placeholder={value ? (display ?? value) : placeholder}
-        emptyMessage={search ? 'Nothing matches in the master.' : 'Type to search the master.'}
+        emptyMessage={
+          search ? t('common.nothing_matches_in_the_master') : t('common.type_to_search_the_master')
+        }
         onFocus={() => {
           setQuery('')
           setTyped(false)

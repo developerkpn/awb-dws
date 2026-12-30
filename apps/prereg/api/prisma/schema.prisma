@@ -23,6 +23,7 @@ model User {
   accountType  String   @default("PARTNER") @map("account_type") // PARTNER | INTERNAL
   roleId       String   @map("role_id") @db.Uuid
   isActive     Boolean  @default(true) @map("is_active")
+  language     String   @default("id") @db.VarChar(5)
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
@@ -627,4 +628,17 @@ model BelHistory {
   @@index([registrationId, createdAt, id])
   @@index([actorId])
   @@map("awb_bel_history")
+}
+
+// Every text the web app shows, one row per language. default_text is the wording the code started it with.
+model Translation {
+  key         String   @map("text_key") @db.VarChar(120)
+  language    String   @db.VarChar(5)
+  text        String   @db.VarChar(1000)
+  defaultText String   @map("default_text") @db.VarChar(1000)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@id([key, language])
+  @@map("mst_translation")
 }

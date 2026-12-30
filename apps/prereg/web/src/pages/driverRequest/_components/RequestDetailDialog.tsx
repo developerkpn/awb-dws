@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useState } from 'react'
 import { Button, Skeleton } from '@awb/ui'
 import { Modal } from '@/ui/Modal'
@@ -9,25 +10,28 @@ import { hasPermission } from '@/utils/permission'
 import { StatusBadge } from './StatusBadge'
 import { getErrorMessage } from '@/utils/errorHandler'
 import { CheckCircle, FileText, XCircle } from '@/ui/icons'
+import { kindNoun } from '@/utils/requestKind'
 import type { DriverRequestDetailDialogProps } from '@/types/driverRequest'
 import type { DocumentPreviewTarget } from '@/types/document'
 
-const date = (value?: string | null) => (value ? new Date(value).toLocaleString() : '-')
+const date = (value?: string | null) => (value ? new Date(value).toLocaleString('en-GB') : '-')
 
 function statusHint(status: string, reviewer: boolean, noun: string) {
-  if (status === 'REJECTED') return 'See the reason below and submit a revision.'
+  if (status === 'REJECTED') return t('driver_request.see_the_reason_below')
 
   if (status === 'SENT_TO_PLANT')
     return reviewer
-      ? 'Created in SAP and sent to the plant.'
-      : `Registered in SAP. You can select this ${noun} on a registration.`
+      ? t('driver_request.created_in_sap_and_sent')
+      : t('driver_request.registered_in_sap_you_can', { noun })
 
   if (status === 'APPROVED')
     return reviewer
-      ? 'Approved. Waiting for SAP to create it.'
-      : `Approved by Logistics. You can use this ${noun} once SAP has created it.`
+      ? t('driver_request.approved_waiting_for_sap')
+      : t('driver_request.approved_by_logistics_you_can', { noun })
 
-  return reviewer ? 'Waiting for your review.' : 'Waiting for Logistics to review.'
+  return reviewer
+    ? t('driver_request.waiting_for_your_review')
+    : t('driver_request.waiting_for_logistics_to_review')
 }
 
 export function RequestDetailDialog({
@@ -61,31 +65,37 @@ export function RequestDetailDialog({
     ? []
     : request.kind === 'DRIVER'
       ? [
-          ['Driver', request.driverName ?? '-'],
-          ['License number', request.driverLicenseNumber ?? '-'],
-          ['Phone', request.driverPhone ?? '-'],
+          [t('common.driver'), request.driverName ?? '-'],
+          [t('driver_request.license_number'), request.driverLicenseNumber ?? '-'],
+          [t('common.phone'), request.driverPhone ?? '-'],
           [
-            'Birth place and date',
+            t('driver_request.birth_place_and_date'),
             `${request.driverBirthPlace ?? '-'}, ${request.driverBirthDate?.slice(0, 10) ?? '-'}`,
           ],
-          ['Home city', request.driverCity ?? '-'],
-          ['Address', address || '-'],
-          ['Plant target', request.plantName ?? '-'],
-          ['Requested by', `${request.submitter.name} · ${request.submitter.username}`],
-          ['Submitted', date(request.createdAt)],
+          [t('driver_request.home_city'), request.driverCity ?? '-'],
+          [t('common.address'), address || '-'],
+          [t('driver_request.plant_target'), request.plantName ?? '-'],
+          [
+            t('driver_request.requested_by'),
+            `${request.submitter.name} · ${request.submitter.username}`,
+          ],
+          [t('common.submitted'), date(request.createdAt)],
         ]
       : [
-          ['Plate number', request.vehiclePlateNumber ?? '-'],
-          ['Plant target', request.plantName ?? '-'],
-          ['Requested by', `${request.submitter.name} · ${request.submitter.username}`],
-          ['Submitted', date(request.createdAt)],
+          [t('driver_request.plate_number'), request.vehiclePlateNumber ?? '-'],
+          [t('driver_request.plant_target'), request.plantName ?? '-'],
+          [
+            t('driver_request.requested_by'),
+            `${request.submitter.name} · ${request.submitter.username}`,
+          ],
+          [t('common.submitted'), date(request.createdAt)],
         ]
 
   const documents = request
     ? [
-        ['License photo', request.driverLicensePhotoUrl],
-        ['Driver photo', request.driverPhotoUrl],
-        ['STNK photo', request.vehicleStnkPhotoUrl],
+        [t('driver_request.license_photo'), request.driverLicensePhotoUrl],
+        [t('common.driver_photo'), request.driverPhotoUrl],
+        [t('driver_request.stnk_photo'), request.vehicleStnkPhotoUrl],
       ].filter((entry): entry is [string, string] => Boolean(entry[1]))
     : []
 
@@ -107,7 +117,11 @@ export function RequestDetailDialog({
 
   return (
     <Modal
-      title={request?.kind === 'VEHICLE' ? 'Vehicle request' : 'Driver request'}
+      title={
+        request?.kind === 'VEHICLE'
+          ? t('driver_request.vehicle_request')
+          : t('driver_request.driver_request')
+      }
       onClose={onClose}
       size="lg"
     >
@@ -128,11 +142,7 @@ export function RequestDetailDialog({
           <div className="flex flex-wrap items-center gap-3">
             <StatusBadge status={request.status} requester={!reviewer} />
             <span className="text-sm text-stone-600">
-              {statusHint(
-                request.status,
-                reviewer,
-                request.kind === 'DRIVER' ? 'driver' : 'vehicle',
-              )}
+              {statusHint(request.status, reviewer, kindNoun(request.kind))}
             </span>
           </div>
           <dl className="grid gap-4 text-sm sm:grid-cols-2">
@@ -145,13 +155,13 @@ export function RequestDetailDialog({
           </dl>
           {documents.length > 0 && (
             <div>
-              <h3 className="text-sm font-semibold text-stone-900">Documents</h3>
+              <h3 className="text-sm font-semibold text-stone-900">{t('common.documents')}</h3>
               <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {documents.map(([label, url]) => (
                   <button
                     key={label}
                     type="button"
-                    aria-label={`Preview ${label}`}
+                    aria-label={t('driver_request.preview', { label })}
                     onClick={() =>
                       setPreview({
                         url,
@@ -180,7 +190,7 @@ export function RequestDetailDialog({
                     <div className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
                       <span className="truncate font-medium text-stone-700">{label}</span>
                       <span className="shrink-0 text-stone-500 group-hover:text-stone-900">
-                        View
+                        {t('driver_request.view')}
                       </span>
                     </div>
                   </button>
@@ -190,13 +200,17 @@ export function RequestDetailDialog({
           )}
           {request.decisions.length > 0 && (
             <div>
-              <h3 className="text-sm font-semibold text-stone-900">Review history</h3>
+              <h3 className="text-sm font-semibold text-stone-900">
+                {t('driver_request.review_history')}
+              </h3>
               <ul className="mt-2 space-y-2">
                 {request.decisions.map((decision) => (
                   <li key={decision.id} className="rounded-lg bg-stone-50 p-3 text-sm">
                     <p className="font-medium text-stone-900">
-                      {decision.decision === 'APPROVED' ? 'Approved' : 'Rejected'} by{' '}
-                      {decision.decider.name} · {date(decision.decidedAt)}
+                      {decision.decision === 'APPROVED'
+                        ? t('driver_request.approved_by', { name: decision.decider.name })
+                        : t('driver_request.rejected_by', { name: decision.decider.name })}{' '}
+                      · {date(decision.decidedAt)}
                     </p>
                     {(decision.rejectionReason || decision.note) && (
                       <p className="mt-1 text-stone-600">
@@ -220,7 +234,7 @@ export function RequestDetailDialog({
                 }
               >
                 <XCircle className="size-4" />
-                Reject
+                {t('common.reject')}
               </Button>
               <Button
                 onClick={() =>
@@ -231,7 +245,7 @@ export function RequestDetailDialog({
                 }
               >
                 <CheckCircle className="size-4" />
-                Approve
+                {t('common.approve')}
               </Button>
             </div>
           )}

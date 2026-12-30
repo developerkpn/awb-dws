@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { Navigate, useNavigate } from 'react-router'
 import { Button, PageHeader } from '@awb/ui'
 import { useAuth } from '@/hooks/auth'
@@ -15,13 +16,13 @@ export default function ListJul() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="JUL registrations"
-        subtitle="Plan downstream deliveries using your SAP delivery orders."
+        title={t('common.jul_registrations')}
+        subtitle={t('jul.plan_downstream_deliveries_using')}
         action={
           hasPermission(user, 'prereg:create') ? (
             <Button onClick={() => navigate('/jul/new')}>
               <Plus className="size-4" />
-              New registration
+              {t('common.new_registration')}
             </Button>
           ) : undefined
         }

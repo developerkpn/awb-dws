@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { CustomError } from '@awb/server-core'
 import type { JulDocument } from '@awb/contracts'
 import { legacyPaymentAmount, quantity, quantityText } from '../../lib/quantity'
@@ -53,23 +54,22 @@ export default {
     const references = await this.references(owner)
 
     if (!references.includes(reference))
-      throw new CustomError('Document does not belong to this account', 403)
+      throw new CustomError(t('sap.document_does_not_belong'), 403)
 
     if (sto) {
       const owned = await this.stos(owner, reference)
 
-      if (!owned.includes(sto))
-        throw new CustomError('STO is not available for this customer and DO', 403)
+      if (!owned.includes(sto)) throw new CustomError(t('sap.sto_is_not_available'), 403)
     }
 
     const values = { reference }
     const slip = (await read('ZSLIPSet', eq('Vbeln', reference), owner, values))[0]
 
-    if (!slip) throw new CustomError('SAP document was not found', 404)
+    if (!slip) throw new CustomError(t('sap.sap_document_was_not_found'), 404)
 
     const payments = await read('ZPINOSet', eq('Vbeln', reference), owner, values)
 
-    if (!payments.length) throw new CustomError('SAP payment data is incomplete', 502)
+    if (!payments.length) throw new CustomError(t('sap.sap_payment_data_is_incomplete'), 502)
 
     const deliveries = await read('OUTDELIVSet', eq('Vbeln', reference), owner, values)
     const deleted = await read('DOTRXDELETESet', eq('VbelnRef', reference), owner, values)
@@ -92,7 +92,7 @@ export default {
       const associated = await read('DOSTOSet', eq('Ebeln', stoNumber), owner, { sto: stoNumber })
 
       if (!associated.some((row) => field(row, 'ZzvbelnV1') === reference))
-        throw new CustomError('DO is not associated with this STO', 422)
+        throw new CustomError(t('sap.do_is_not_associated'), 422)
 
       transportType =
         field(
@@ -110,7 +110,7 @@ export default {
         const docs = await read('DOSTOSet', eq('Ebeln', stoNumber), owner, { sto: stoNumber })
 
         if (!docs.some((row) => field(row, 'ZzvbelnV1') === reference))
-          throw new CustomError('SAP returned inconsistent STO data', 502)
+          throw new CustomError(t('sap.sap_returned_inconsistent_sto_data'), 502)
 
         transportType =
           field(
@@ -174,7 +174,7 @@ export default {
 
   async stos(owner: SapOwner, reference: string) {
     if (!(await this.references(owner)).includes(reference))
-      throw new CustomError('Document does not belong to this account', 403)
+      throw new CustomError(t('sap.document_does_not_belong'), 403)
 
     return (
       await read(

@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useNavigate, useParams } from 'react-router'
 import { useUser, useUpdateUser } from '@/hooks/user'
 import UserForm from '@/pages/user/_components/UserForm'
@@ -12,12 +13,12 @@ export default function EditUser() {
   const user = useUser(id)
   const update = useUpdateUser()
 
-  if (user.isPending) return <LoadingState message="Loading account…" />
+  if (user.isPending) return <LoadingState message={t('user.loading_account')} />
 
   if (user.error)
     return <ErrorState message={getErrorMessage(user.error)} onRetry={() => void user.refetch()} />
 
-  if (!user.data) return <ErrorState message="Account not found." />
+  if (!user.data) return <ErrorState message={t('user.account_not_found')} />
 
   const submit = async (data: UserFormData) => {
     try {
@@ -27,7 +28,9 @@ export default function EditUser() {
       })
 
       navigate('/users', {
-        state: { notice: 'Account updated.' },
+        state: {
+          notice: t('user.account_updated'),
+        },
       })
     } catch {
       // error shown by form

@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useEffect, useRef, useState } from 'react'
 import jsQR from 'jsqr'
 import { Button } from '@/ui/Button'
@@ -78,12 +79,10 @@ export function QrScanner({ onScan, onClose }: QrScannerProps) {
     }
   }, [supported])
 
-  const message = supported
-    ? error
-    : 'The camera only opens when the console is served over HTTPS. Use the QR scanner or type the code.'
+  const message = supported ? error : t('registration.the_camera_only_opens_when_the_console')
 
   return (
-    <Modal title="Scan the driver's QR" size="lg" onClose={onClose}>
+    <Modal title={t('registration.scan_the_drivers_qr')} size="lg" onClose={onClose}>
       <div className="space-y-4">
         {message ? (
           <p role="alert" className="rounded-lg bg-amber-50 p-4 text-sm text-amber-800">
@@ -106,18 +105,16 @@ export function QrScanner({ onScan, onClose }: QrScannerProps) {
                 </div>
               ) : (
                 <p className="absolute inset-0 flex items-center justify-center text-sm text-stone-300">
-                  Opening the camera…
+                  {t('registration.opening_the_camera')}
                 </p>
               )}
             </div>
-            <p className="text-sm text-stone-600">
-              Hold the QR inside the frame. The form fills in as soon as the code is read.
-            </p>
+            <p className="text-sm text-stone-600">{t('registration.hold_the_qr_inside')}</p>
           </>
         )}
         <div className="flex justify-end">
           <Button type="button" variant="ghost" onClick={onClose}>
-            Cancel
+            {t('common.cancel')}
           </Button>
         </div>
       </div>

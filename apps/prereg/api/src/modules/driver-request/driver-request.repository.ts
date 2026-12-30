@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { prisma } from '../../config/prisma'
 import { CustomError } from '@awb/server-core'
 import type {
@@ -34,10 +35,7 @@ async function writeRequest<T>(operation: () => Promise<T>) {
     return await operation()
   } catch (error) {
     if (error && typeof error === 'object' && 'code' in error && error.code === 'P2002') {
-      throw new CustomError(
-        'A pending or approved request already exists for this license number or plate number',
-        409,
-      )
+      throw new CustomError(t('driver_request.a_pending_or_approved_request'), 409)
     }
 
     throw error
@@ -225,7 +223,7 @@ export default {
         })
 
         if (result.count !== 1)
-          throw new CustomError('Only rejected requests can be resubmitted', 422)
+          throw new CustomError(t('driver_request.only_rejected_requests_can_be'), 422)
 
         return tx.driverRequest.findUniqueOrThrow({
           where: { id },
@@ -252,7 +250,8 @@ export default {
         },
       })
 
-      if (changed.count !== 1) throw new CustomError('Driver request is already processed', 409)
+      if (changed.count !== 1)
+        throw new CustomError(t('driver_request.driver_request_is_already_processed'), 409)
 
       const record = await tx.driverRequestDecision.create({
         data: {
@@ -287,7 +286,7 @@ export default {
       })
 
       if (request.status !== 'APPROVED')
-        throw new CustomError('Only approved requests can be confirmed in SAP', 409)
+        throw new CustomError(t('driver_request.only_approved_requests_can_be'), 409)
 
       const driver =
         request.kind === 'DRIVER' && request.driverLicenseNumber

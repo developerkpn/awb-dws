@@ -6,7 +6,7 @@ import {
   type WbSessionPhase,
   type WeighingForm,
 } from '@awb/contracts'
-import { CustomError, ValidationError } from '@awb/server-core'
+import { CustomError, ValidationError, inLanguage } from '@awb/server-core'
 import { env } from '../../config/env'
 import { bridgeSides, hasKiosk, loadControllers } from '../../config/controllers'
 import { currentReading, readsEmpty, readSteadilySince } from '../../devices'
@@ -655,15 +655,21 @@ async function savedScreen(lane: string): Promise<LaneScreenEvent> {
   }
 }
 
+/** The kiosk is always in Indonesian, also for messages it shares with the console. */
+const forKiosk =
+  <Args extends unknown[], Result>(work: (...args: Args) => Result) =>
+  (...args: Args) =>
+    inLanguage('id', () => work(...args))
+
 export default {
-  enter,
+  enter: forKiosk(enter),
   afterCctvDecision,
 
   /**
    * A kiosk tap of the card let in at the entry barrier (FR-048): the data reader shows the truck, then the
    * capture reader weighs it within WB_TAP2_TIMEOUT_SECONDS. One kiosk reader takes both taps.
    */
-  async tap(input: LaneTapInput): Promise<LaneTapResult> {
+  tap: forKiosk(async (input: LaneTapInput): Promise<LaneTapResult> => {
     const { lane, cardNumber } = input
     const cancelled = await securityCancel(lane, cardNumber)
 
@@ -729,10 +735,10 @@ export default {
     if (open) return result(false, lane, 'IDLE', BUSY)
 
     return result(false, lane, 'IDLE', 'Tap kartu di palang masuk dulu.')
-  },
+  }),
 
   /** What the kiosk shows on connect: the last event, or the lane's saved state after a restart. */
-  async screenOf(lane: string): Promise<LaneScreenEvent> {
+  screenOf: forKiosk(async (lane: string): Promise<LaneScreenEvent> => {
     const last = lastScreenOf(lane)
 
     if (last && (last.held || last.needsHelp || Date.now() - Date.parse(last.at) < SCREEN_FRESH_MS))
@@ -743,5 +749,5 @@ export default {
 
     // A screen sent while the saved one was being read is newer than it.
     return latest && latest !== last ? latest : saved
-  },
+  }),
 }

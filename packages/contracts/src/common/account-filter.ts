@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { z } from 'zod'
 
 const textOperators = [
@@ -115,7 +116,7 @@ export const accountFilterRule = z
       ctx.addIssue({
         code: 'custom',
         path: ['operator'],
-        message: 'Operator is not supported for this field',
+        message: t('validation.operator_is_not_supported'),
       })
     }
 
@@ -125,35 +126,35 @@ export const accountFilterRule = z
       ctx.addIssue({
         code: 'custom',
         path: ['value'],
-        message: 'Enter a value',
+        message: t('validation.enter_a_value'),
       })
 
     if (field.type === 'date' && !z.iso.date().safeParse(rule.value).success)
       ctx.addIssue({
         code: 'custom',
         path: ['value'],
-        message: 'Enter a valid date',
+        message: t('validation.enter_a_valid_date'),
       })
 
     if (rule.field === 'id' && !z.uuid().safeParse(rule.value).success)
       ctx.addIssue({
         code: 'custom',
         path: ['value'],
-        message: 'Enter a valid UUID',
+        message: t('validation.enter_a_valid_uuid'),
       })
 
     if (rule.field === 'isActive' && !['true', 'false'].includes(rule.value))
       ctx.addIssue({
         code: 'custom',
         path: ['value'],
-        message: 'Choose a status',
+        message: t('validation.choose_a_status'),
       })
 
     if (rule.field === 'accountType' && !['INTERNAL', 'PARTNER'].includes(rule.value))
       ctx.addIssue({
         code: 'custom',
         path: ['value'],
-        message: 'Choose an account type',
+        message: t('validation.choose_an_account_type'),
       })
   })
 

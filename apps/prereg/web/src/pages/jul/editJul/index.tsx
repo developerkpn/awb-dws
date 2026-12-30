@@ -1,3 +1,5 @@
+import { truckCount } from '@/utils/truckCount'
+import { t } from '@awb/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import type { JulDraftInput, JulRequestDetail, JulVariant } from '@awb/contracts'
@@ -42,13 +44,13 @@ import { JulDocumentDetails } from '../_components/JulDocumentDetails'
 const MODES = [
   {
     multi: false,
-    label: 'Single DO',
-    description: 'Each truck loads one DO. Add as many trucks as you need.',
+    label: t('jul.single_do'),
+    description: t('jul.each_truck_loads_one_do'),
   },
   {
     multi: true,
-    label: 'Multi-DO trip',
-    description: 'One truck carries several DOs of the same plant.',
+    label: t('jul.multi_do_trip'),
+    description: t('jul.one_truck_carries_several_dos'),
   },
 ]
 
@@ -146,15 +148,15 @@ function JulForm({ config, initial }: { config: JulConfiguration; initial?: JulR
   const blocked = !selected
     ? null
     : !selected.paid
-      ? 'The down payment of this DO is insufficient.'
+      ? t('jul.the_down_payment')
       : lines.length >= 50
-        ? 'A registration holds at most 50 trucks.'
+        ? t('jul.a_registration_holds_at_most')
         : variant !== 'LCO' && !selected.stoNumber
-          ? 'Choose the related STO first.'
+          ? t('jul.choose_the_related_sto_first')
           : isMulti && variant !== 'LCO'
-            ? 'A multi-DO trip takes LCO delivery orders only.'
+            ? t('jul.a_multi_do_trip_takes')
             : isMulti && lines.some((item) => item.sapPlant && item.sapPlant !== selected.sapPlant)
-              ? 'Every DO on a trip must be from the same plant.'
+              ? t('jul.every_do_on_a_trip')
               : null
 
   const onTrip = Boolean(
@@ -262,7 +264,7 @@ function JulForm({ config, initial }: { config: JulConfiguration; initial?: JulR
   if (initial && initial.status !== 'DRAFT')
     return (
       <ErrorState
-        message="Only drafts can be edited."
+        message={t('jul.only_drafts_can_be_edited')}
         onRetry={() => navigate('/jul/' + initial.id)}
       />
     )
@@ -272,23 +274,23 @@ function JulForm({ config, initial }: { config: JulConfiguration; initial?: JulR
 
   const checklist: JulChecklistItem[] = [
     {
-      label: isMulti ? 'At least 2 DOs on the trip' : 'At least 1 truck',
+      label: isMulti ? t('jul.at_least_2_dos') : t('jul.at_least_1_truck'),
       done: lines.length >= minimum,
     },
     {
-      label: isMulti ? 'Quantity for every DO' : 'Quantity for every truck',
+      label: isMulti ? t('jul.quantity_for_every_do') : t('jul.quantity_for_every_truck'),
       done: filled((line) => quantityUnits(line.quantity || '0') > 0n),
     },
     {
-      label: 'Loading date',
+      label: t('common.loading_date'),
       done: filled((line) => line.loadingDate),
     },
     {
-      label: 'Driver licence',
+      label: t('jul.driver_licence'),
       done: filled((line) => line.driverLicenseNumber?.trim()),
     },
     {
-      label: 'Vehicle plate',
+      label: t('jul.vehicle_plate'),
       done: filled((line) => line.vehiclePlateNumber?.trim()),
     },
   ]
@@ -317,12 +319,14 @@ function JulForm({ config, initial }: { config: JulConfiguration; initial?: JulR
       }}
     >
       <PageHeader
-        title={initial ? `Edit ${initial.number}` : 'New JUL registration'}
-        subtitle="Pick a delivery order, add a truck for each vehicle that will load, then submit."
+        title={
+          initial ? t('jul.edit', { number: initial.number }) : t('common.new_jul_registration')
+        }
+        subtitle={t('jul.pick_a_delivery_order_add')}
         action={
           <Button variant="ghost" onClick={() => navigate(initial ? '/jul/' + initial.id : '/jul')}>
             <ArrowLeft className="size-4" />
-            Back
+            {t('common.back')}
           </Button>
         }
       />
@@ -333,13 +337,13 @@ function JulForm({ config, initial }: { config: JulConfiguration; initial?: JulR
         <div className="min-w-0 space-y-6">
           <FormSection
             step="1"
-            title="Delivery order"
-            description="Choose how the trucks load, then the DO. Its open quantity is checked in SAP."
+            title={t('jul.delivery_order')}
+            description={t('jul.choose_how_the_trucks_load')}
           >
             <div className="space-y-5">
               <div
                 role="radiogroup"
-                aria-label="Registration mode"
+                aria-label={t('jul.registration_mode')}
                 className="grid gap-3 sm:grid-cols-2"
               >
                 {MODES.map((mode) => {
@@ -367,7 +371,7 @@ function JulForm({ config, initial }: { config: JulConfiguration; initial?: JulR
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 {isInternal && (
-                  <Field label="Customer" required>
+                  <Field label={t('jul.customer')} required>
                     <Select
                       value={customerId}
                       disabled={Boolean(initial) || lines.length > 0}
@@ -377,7 +381,7 @@ function JulForm({ config, initial }: { config: JulConfiguration; initial?: JulR
                         setReferenceText('')
                       }}
                     >
-                      <option value="">Choose a customer</option>
+                      <option value="">{t('jul.choose_a_customer')}</option>
                       {config.customers.map((row) => (
                         <option key={row.id} value={row.id}>
                           {row.name} · {row.username}
@@ -387,12 +391,8 @@ function JulForm({ config, initial }: { config: JulConfiguration; initial?: JulR
                   </Field>
                 )}
                 <Field
-                  label="Delivery order"
-                  hint={
-                    isMulti && lines.length
-                      ? 'Pick the next DO of the same plant to add it to the trip.'
-                      : undefined
-                  }
+                  label={t('jul.delivery_order')}
+                  hint={isMulti && lines.length ? t('jul.pick_the_next_do') : undefined}
                 >
                   <Combobox
                     value={referenceText}
@@ -400,18 +400,18 @@ function JulForm({ config, initial }: { config: JulConfiguration; initial?: JulR
                     isLoading={references.isLoading || fetchingDocument}
                     placeholder={
                       !customerId
-                        ? 'Choose a customer first'
+                        ? t('jul.choose_a_customer_first')
                         : references.isLoading
-                          ? 'Loading delivery orders…'
-                          : 'Search a delivery order number'
+                          ? t('jul.loading_delivery_orders')
+                          : t('jul.search_a_delivery_order_number')
                     }
                     filterOptions
                     emptyMessage={
                       !references.data?.length
-                        ? 'No delivery orders available.'
+                        ? t('jul.no_delivery_orders_available')
                         : choices.length
-                          ? 'No delivery order matches.'
-                          : 'Every delivery order is already on the trip.'
+                          ? t('jul.no_delivery_order_matches')
+                          : t('jul.every_delivery_order_is_already')
                     }
                     options={choices.map((ref) => ({
                       value: ref,
@@ -449,17 +449,16 @@ function JulForm({ config, initial }: { config: JulConfiguration; initial?: JulR
                       .map((line) => line.quantity)}
                   />
                   {selected.incoterm1 === 'FRC' && (
-                    <Field
-                      label="Related STO"
-                      hint="FRC delivery orders load as LCO through this STO."
-                    >
+                    <Field label={t('jul.related_sto')} hint={t('jul.frc_delivery_orders_load_as')}>
                       <Combobox
                         value={selected.stoNumber ?? ''}
                         disabled={stos.isLoading}
                         isLoading={stos.isLoading}
-                        placeholder={stos.isLoading ? 'Loading STOs…' : 'Choose an STO'}
+                        placeholder={
+                          stos.isLoading ? t('jul.loading_stos') : t('jul.choose_an_sto')
+                        }
                         readOnly
-                        emptyMessage="No STO available for this delivery order."
+                        emptyMessage={t('jul.no_sto_available')}
                         options={(stos.data ?? []).map((value) => ({
                           value,
                           label: value,
@@ -478,13 +477,11 @@ function JulForm({ config, initial }: { config: JulConfiguration; initial?: JulR
                       disabled={Boolean(blocked) || onTrip}
                       onClick={addLine}
                     >
-                      {isMulti ? 'Add this DO to the trip' : 'Add a truck for this DO'}
+                      {isMulti ? t('jul.add_this_do') : t('jul.add_a_truck')}
                     </Button>
                     {blocked && <p className="text-sm text-rose-700">{blocked}</p>}
                     {onTrip && (
-                      <p className="text-sm text-stone-600">
-                        Already on the trip. Pick another DO of the same plant.
-                      </p>
+                      <p className="text-sm text-stone-600">{t('jul.already_on_the_trip_pick')}</p>
                     )}
                   </div>
                 </div>
@@ -494,18 +491,14 @@ function JulForm({ config, initial }: { config: JulConfiguration; initial?: JulR
 
           <FormSection
             step="2"
-            title={isMulti ? 'Truck for this trip' : 'Trucks'}
+            title={isMulti ? t('jul.truck_for_this_trip') : t('common.trucks')}
             description={
-              isMulti
-                ? 'One truck and driver carry every DO; set the quantity per DO.'
-                : 'One card per truck. Each truck gets its own QR pass once its loading note is ready.'
+              isMulti ? t('jul.one_truck_and_driver_carry') : t('jul.one_card_per_truck_each')
             }
           >
             {lines.length === 0 ? (
               <p className="rounded-xl border border-dashed border-stone-300 px-6 py-10 text-center text-sm text-stone-500">
-                {isMulti
-                  ? 'Add at least two DOs of the same plant in step 1.'
-                  : 'Choose a delivery order in step 1, then add a truck for it.'}
+                {isMulti ? t('jul.add_at_least_two_dos') : t('jul.choose_a_delivery_order')}
               </p>
             ) : isMulti ? (
               <JulLineEditor
@@ -562,7 +555,9 @@ function JulForm({ config, initial }: { config: JulConfiguration; initial?: JulR
                 ))}
                 {selected && !blocked && (
                   <Button variant="ghost" icon={<Plus className="size-4" />} onClick={addLine}>
-                    Add another truck for {selected.referenceDocument}
+                    {t('jul.add_another_truck_for', {
+                      referenceDocument: selected.referenceDocument,
+                    })}
                   </Button>
                 )}
               </div>
@@ -573,25 +568,32 @@ function JulForm({ config, initial }: { config: JulConfiguration; initial?: JulR
         <aside className="lg:sticky lg:top-6">
           <Card>
             <CardHeader>
-              <h2 className="font-semibold text-stone-900">Summary</h2>
+              <h2 className="font-semibold text-stone-900">{t('common.summary')}</h2>
               <p className="mt-1 text-sm text-stone-500">
-                {checklist.filter((item) => item.done).length} of {checklist.length} ready to submit
+                {t('jul.of_ready_to_submit', {
+                  count: checklist.filter((item) => item.done).length,
+                  count2: checklist.length,
+                })}
               </p>
             </CardHeader>
             <CardBody className="space-y-5">
               <dl className="space-y-3 text-sm">
                 {isInternal && (
                   <div>
-                    <dt className="text-xs text-stone-500">Customer</dt>
+                    <dt className="text-xs text-stone-500">{t('jul.customer')}</dt>
                     <dd className="mt-0.5 font-medium text-stone-900">{customer?.name ?? '—'}</dd>
                   </div>
                 )}
                 <div>
-                  <dt className="text-xs text-stone-500">{isMulti ? 'Trip' : 'Trucks'}</dt>
+                  <dt className="text-xs text-stone-500">
+                    {isMulti ? t('jul.trip') : t('common.trucks')}
+                  </dt>
                   <dd className="mt-0.5 font-medium text-stone-900">
                     {isMulti
-                      ? `1 truck · ${lines.length} DO${lines.length === 1 ? '' : 's'}`
-                      : `${lines.length} truck${lines.length === 1 ? '' : 's'}`}
+                      ? lines.length === 1
+                        ? t('jul.1_truck_do')
+                        : t('jul.1_truck_dos', { lineCount: lines.length })
+                      : truckCount(lines.length)}
                   </dd>
                   {lines.length > 0 && (
                     <dd className="text-stone-500">
@@ -600,7 +602,7 @@ function JulForm({ config, initial }: { config: JulConfiguration; initial?: JulR
                   )}
                 </div>
                 <div>
-                  <dt className="text-xs text-stone-500">Total quantity</dt>
+                  <dt className="text-xs text-stone-500">{t('jul.total_quantity')}</dt>
                   <dd className="mt-0.5 font-mono font-semibold text-stone-900">
                     {totals.length ? totals.join(' · ') : '—'}
                   </dd>
@@ -628,7 +630,7 @@ function JulForm({ config, initial }: { config: JulConfiguration; initial?: JulR
                   disabled={lines.length < minimum}
                   isLoading={action.isPending}
                 >
-                  Submit for review
+                  {t('jul.submit_for_review')}
                 </Button>
                 <Button
                   variant="secondary"
@@ -637,12 +639,10 @@ function JulForm({ config, initial }: { config: JulConfiguration; initial?: JulR
                   isLoading={action.isPending}
                   onClick={() => void save(false)}
                 >
-                  Save draft
+                  {t('common.save_draft')}
                 </Button>
               </div>
-              <p className="text-xs text-stone-500">
-                A draft can be saved with details missing. Submitting needs every item above.
-              </p>
+              <p className="text-xs text-stone-500">{t('jul.a_draft_can_be_saved')}</p>
             </CardBody>
           </Card>
         </aside>
@@ -661,7 +661,7 @@ export default function EditJul() {
   if (config.isError || (id && request.isError))
     return (
       <ErrorState
-        message="Unable to load the JUL form."
+        message={t('jul.unable_to_load_the_jul')}
         onRetry={() => {
           void config.refetch()
           void request.refetch()

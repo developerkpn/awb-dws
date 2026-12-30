@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useState } from 'react'
 import { ticketReprintReasons, type TicketReprintReason } from '@awb/contracts'
 import { Button } from '@/ui/Button'
@@ -21,16 +22,22 @@ export function ReprintModal({
   const [reason, setReason] = useState<TicketReprintReason | ''>('')
 
   return (
-    <Modal title={`Print copy ${String(copyNumber).padStart(2, '0')}`} size="md" onClose={onClose}>
+    <Modal
+      title={t('weighbridge.print_copy', {
+        copy: String(copyNumber).padStart(2, '0'),
+      })}
+      size="md"
+      onClose={onClose}
+    >
       <div className="space-y-4 text-sm">
-        <p className="text-stone-700">This ticket was printed before. Why is it printed again?</p>
-        <Field label="Reason" required>
+        <p className="text-stone-700">{t('weighbridge.this_ticket_was_printed_before')}</p>
+        <Field label={t('common.reason')} required>
           <Select
             autoFocus
             value={reason}
             onChange={(event) => setReason(event.target.value as TicketReprintReason)}
           >
-            <option value="">Pick a reason…</option>
+            <option value="">{t('weighbridge.pick_a_reason')}</option>
             {ticketReprintReasons.map((value) => (
               <option key={value} value={value}>
                 {value}
@@ -41,7 +48,7 @@ export function ReprintModal({
         <FormError message={error} />
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             type="button"
@@ -49,7 +56,7 @@ export function ReprintModal({
             isLoading={isPrinting}
             onClick={() => reason && onPrint(reason)}
           >
-            Print
+            {t('common.print')}
           </Button>
         </div>
       </div>

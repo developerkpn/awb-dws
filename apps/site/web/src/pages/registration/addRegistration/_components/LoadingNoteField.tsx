@@ -1,3 +1,5 @@
+import { t } from '@awb/i18n'
+import { rich } from '@awb/ui'
 import { useWatch } from 'react-hook-form'
 import { useLoadingNotes } from '@/hooks/registration'
 import { Field, Input, Select } from '@/ui/Field'
@@ -41,19 +43,24 @@ export function LoadingNoteField({ form, index, doNumber }: LoadingNoteFieldProp
       onClick={() => void notes.refetch()}
     >
       <RefreshCw className="size-3.5" />
-      {notes.isFetching ? 'Asking SAP…' : text}
+      {notes.isFetching ? t('registration.asking_sap') : text}
     </button>
   )
 
   if (notes.isError && !list) {
     return (
       <div className="space-y-1.5">
-        <Field label="SAP loading note" required error={error}>
-          <Input {...form.register(name)} placeholder="Type the loading note number" />
+        <Field label={t('registration.sap_loading_note')} required error={error}>
+          <Input
+            {...form.register(name)}
+            placeholder={t('registration.type_the_loading_note_number')}
+          />
         </Field>
         <p className="text-xs text-amber-800">
-          {asSentence(getErrorMessage(notes.error, 'SAP loading notes could not be loaded'))} Type
-          the number from the driver&apos;s papers, or {reload('try SAP again')}.
+          {asSentence(getErrorMessage(notes.error, t('registration.sap_loading_notes_could_not')))}{' '}
+          {rich('registration.type_from_papers', {
+            retry: reload(t('registration.try_sap_again')),
+          })}
         </p>
       </div>
     )
@@ -65,7 +72,7 @@ export function LoadingNoteField({ form, index, doNumber }: LoadingNoteFieldProp
   return (
     <div className="space-y-1.5">
       <Field
-        label="SAP loading note"
+        label={t('registration.sap_loading_note')}
         required
         error={error ?? loadingNoteProblem(list, value) ?? undefined}
       >
@@ -78,9 +85,13 @@ export function LoadingNoteField({ form, index, doNumber }: LoadingNoteFieldProp
           {list ? (
             <>
               <option value="">
-                {open ? 'Choose a loading note' : 'No open loading note on this DO'}
+                {open
+                  ? t('registration.choose_a_loading_note')
+                  : t('registration.no_open_loading_note')}
               </option>
-              {value && !known && <option value={value}>{value} · not in SAP</option>}
+              {value && !known && (
+                <option value={value}>{t('registration.not_in_sap', { number: value })}</option>
+              )}
               {list.notes.map((note) => {
                 const taken = loadingNoteTaken(note)
 
@@ -93,19 +104,24 @@ export function LoadingNoteField({ form, index, doNumber }: LoadingNoteFieldProp
               })}
             </>
           ) : (
-            <option value={value}>Loading the loading notes from SAP…</option>
+            <option value={value}>{t('registration.loading_the_loading_notes')}</option>
           )}
         </Select>
       </Field>
       {list && (
         <p className="flex flex-wrap items-center gap-x-2 text-xs text-amber-800">
           <span>
-            SO {list.salesDocument} · {open} of {list.notes.length} open in SAP
+            {t('registration.so_of_open_in_sap', {
+              salesDocument: list.salesDocument,
+              open,
+              count: list.notes.length,
+            })}
           </span>
-          {reload('Reload')}
+          {reload(t('registration.reload'))}
           {notes.isError && (
             <span>
-              ({asSentence(getErrorMessage(notes.error, 'Reload failed'))} The list may be old.)
+              ({asSentence(getErrorMessage(notes.error, t('registration.reload_failed')))}{' '}
+              {t('registration.list_may_be_old')})
             </span>
           )}
         </p>

@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { AlertTriangle, RefreshCw } from '@/ui/icons'
 import { Button } from '@/ui/Button'
 
@@ -19,7 +20,7 @@ export default function ErrorState({
           icon={<RefreshCw className="size-3.5" />}
           onClick={onRetry}
         >
-          Retry
+          {t('common.retry')}
         </Button>
       )}
     </div>

@@ -10,6 +10,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@awb/i18n": "*",
     "zod": "^4.6.7"
   }
 }

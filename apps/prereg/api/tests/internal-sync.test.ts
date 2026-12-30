@@ -188,7 +188,10 @@ describe('Internal sync and SAP-confirmed outbox (AWB-14)', () => {
     const confirmed = await service.confirmInSap(reqRecord.id)
 
     expect(confirmed.status).toBe('SENT_TO_PLANT')
-    await expect(service.confirmInSap(reqRecord.id)).rejects.toThrow('Only approved requests')
+
+    await expect(service.confirmInSap(reqRecord.id)).rejects.toThrow(
+      'Hanya permintaan yang disetujui',
+    )
 
     expect(
       await prisma.driver.findUniqueOrThrow({

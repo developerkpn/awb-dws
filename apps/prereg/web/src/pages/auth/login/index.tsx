@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate } from 'react-router'
@@ -6,7 +7,8 @@ import { LoginForm } from './_components/LoginForm'
 import { getErrorMessage } from '@/utils/errorHandler'
 import type { LoginFormData } from '@/types/auth'
 import { loginSchema } from './schema'
-import { ThemeControl } from '@awb/ui'
+import { chooseBeforeSignIn } from '@awb/i18n/browser'
+import { LanguageControl, ThemeControl } from '@awb/ui'
 
 export default function Login() {
   const navigate = useNavigate()
@@ -43,28 +45,30 @@ export default function Login() {
         <div className="relative flex items-center gap-3">
           <img src="/kpn-corp.png" alt="KPN" className="h-8 brightness-0 invert" />
           <span className="border-l border-white/30 pl-3 text-sm font-semibold tracking-wide">
-            AWB Pre-Registration
+            {t('auth.awb_pre_registration')}
           </span>
         </div>
         <div className="relative space-y-4">
           <p className="text-xs font-semibold tracking-widest text-brand-200 uppercase">
-            AWB-DWS Logistics
+            {t('auth.awb_dws_logistics')}
           </p>
           <h1 className="text-4xl font-bold leading-tight">
-            Automated Weighbridge &amp; Gate Access Control
+            {t('auth.automated_weighbridge_gate_access_control')}
           </h1>
           <p className="text-brand-200 leading-relaxed">
-            Manage supplier arrivals, digital pre-registration queues, and weighbridge ticketing in
-            one place.
+            {t('auth.manage_supplier_arrivals_digital_pre')}
           </p>
         </div>
         <p className="relative text-xs text-white/60">
-          © {new Date().getFullYear()} KPN Corp. All rights reserved.
+          {t('auth.kpn_corp_all_rights_reserved', {
+            getFullYear: new Date().getFullYear(),
+          })}
         </p>
       </div>
 
       <div className="relative flex flex-1 flex-col items-center justify-center px-6 py-12">
-        <div className="absolute right-6 top-6">
+        <div className="absolute right-6 top-6 flex gap-2">
+          <LanguageControl showName onChoose={chooseBeforeSignIn} />
           <ThemeControl />
         </div>
         <div className="w-full max-w-sm space-y-6">
@@ -73,8 +77,10 @@ export default function Login() {
           </div>
 
           <div>
-            <h2 className="text-2xl font-semibold text-ink">Sign in</h2>
-            <p className="mt-1 text-sm text-stone-500">Enter your credentials to continue</p>
+            <h2 className="text-2xl font-semibold text-ink">{t('common.sign_in')}</h2>
+            <p className="mt-1 text-sm text-stone-500">
+              {t('auth.enter_your_credentials_to_continue')}
+            </p>
           </div>
 
           <LoginForm

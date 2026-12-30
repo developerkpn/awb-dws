@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Button, Select, SkeletonCell } from '@awb/ui'
@@ -20,6 +21,7 @@ import ErrorState from '@/components/ErrorState'
 import { ReviewDialog } from '../_components/ReviewDialog'
 import { RequestDetailDialog } from '../_components/RequestDetailDialog'
 import { StatusBadge } from '../_components/StatusBadge'
+import { kindNoun } from '@/utils/requestKind'
 import type {
   DriverRequestItem,
   DriverRequestReviewAction,
@@ -29,26 +31,26 @@ import type {
 const reviewerFilters: DriverRequestStatusOption[] = [
   {
     key: 'ALL',
-    label: 'All',
+    label: t('common.all'),
   },
   {
     key: 'SUBMITTED',
-    label: 'Pending review',
+    label: t('driver_request.pending_review'),
     statuses: 'SUBMITTED',
   },
   {
     key: 'APPROVED',
-    label: 'Waiting for SAP',
+    label: t('driver_request.waiting_for_sap'),
     statuses: 'APPROVED',
   },
   {
     key: 'SENT_TO_PLANT',
-    label: 'Sent to plant',
+    label: t('driver_request.sent_to_plant'),
     statuses: 'SENT_TO_PLANT',
   },
   {
     key: 'REJECTED',
-    label: 'Rejected',
+    label: t('common.rejected'),
     statuses: 'REJECTED',
   },
 ]
@@ -57,21 +59,21 @@ const reviewerFilters: DriverRequestStatusOption[] = [
 const requesterFilters: DriverRequestStatusOption[] = [
   {
     key: 'ALL',
-    label: 'All',
+    label: t('common.all'),
   },
   {
     key: 'IN_REVIEW',
-    label: 'In review',
+    label: t('driver_request.in_review'),
     statuses: 'SUBMITTED,APPROVED',
   },
   {
     key: 'READY',
-    label: 'Ready to use',
+    label: t('driver_request.ready_to_use'),
     statuses: 'SENT_TO_PLANT',
   },
   {
     key: 'NEEDS_REVISION',
-    label: 'Needs revision',
+    label: t('driver_request.needs_revision'),
     statuses: 'REJECTED',
   },
 ]
@@ -129,7 +131,7 @@ export default function ListDriverRequest() {
     kind === 'DRIVER'
       ? {
           key: 'driver',
-          header: 'Driver',
+          header: t('common.driver'),
           sortKey: 'driverName',
           skeleton: <SkeletonCell lines={2} width="75%" />,
           render: (item) => (
@@ -141,7 +143,7 @@ export default function ListDriverRequest() {
         }
       : {
           key: 'vehicle',
-          header: 'Vehicle',
+          header: t('common.vehicle'),
           sortKey: 'vehiclePlateNumber',
           skeleton: <SkeletonCell width="7rem" />,
           render: (item) => (
@@ -160,31 +162,31 @@ export default function ListDriverRequest() {
     identity,
     {
       key: 'plant',
-      header: 'Plant',
+      header: t('common.plant'),
       skeleton: <SkeletonCell width="6rem" />,
       render: (item) => <span className="text-sm text-stone-700">{item.plantName ?? '-'}</span>,
     },
     {
       key: 'createdAt',
-      header: 'Submitted',
+      header: t('common.submitted'),
       sortKey: 'createdAt',
       skeleton: <SkeletonCell width="6rem" />,
       render: (item) => (
         <span className="text-sm text-stone-600">
-          {new Date(item.createdAt).toLocaleDateString()}
+          {new Date(item.createdAt).toLocaleDateString('en-GB')}
         </span>
       ),
     },
     {
       key: 'status',
-      header: 'Status',
+      header: t('common.status'),
       sortKey: 'status',
       skeleton: <SkeletonCell kind="badge" width="6rem" />,
       render: (item) => <StatusBadge status={item.status} requester={!reviewer} />,
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('common.actions'),
       align: 'right',
       skeleton: <SkeletonCell kind="actions" count={2} />,
       render: (item) => {
@@ -196,7 +198,7 @@ export default function ListDriverRequest() {
               <Button
                 variant="secondary"
                 size="sm"
-                aria-label={`Reject ${label}`}
+                aria-label={t('driver_request.reject', { label })}
                 onClick={() =>
                   setAction({
                     type: 'reject',
@@ -205,11 +207,11 @@ export default function ListDriverRequest() {
                 }
               >
                 <XCircle className="size-4" />
-                Reject
+                {t('common.reject')}
               </Button>
               <Button
                 size="sm"
-                aria-label={`Approve ${label}`}
+                aria-label={t('driver_request.approve', { label })}
                 onClick={() =>
                   setAction({
                     type: 'approve',
@@ -218,7 +220,7 @@ export default function ListDriverRequest() {
                 }
               >
                 <CheckCircle className="size-4" />
-                Approve
+                {t('common.approve')}
               </Button>
             </div>
           )
@@ -231,13 +233,13 @@ export default function ListDriverRequest() {
               onClick={() => navigate(`/driver-requests/${item.id}/edit`)}
             >
               <Pencil className="size-3.5" />
-              Revise
+              {t('driver_request.revise')}
             </Button>
           )
 
         return (
           <Button variant="ghost" size="sm" onClick={() => setViewing(item.id)}>
-            View
+            {t('driver_request.view')}
           </Button>
         )
       },
@@ -245,7 +247,7 @@ export default function ListDriverRequest() {
   ]
 
   const items = requests.data?.items ?? []
-  const noun = kind === 'DRIVER' ? 'driver' : 'vehicle'
+  const noun = kindNoun(kind)
 
   return (
     <div className="space-y-6">
@@ -254,11 +256,11 @@ export default function ListDriverRequest() {
       </ToastStack>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <PageHeader
-          title="Drivers & vehicles"
+          title={t('common.drivers_vehicles')}
           subtitle={
             reviewer
-              ? 'Review driver and vehicle requests. Approved ones go to the plant once SAP confirms them.'
-              : 'Register drivers and vehicles. Once SAP confirms them, they can be used on registrations.'
+              ? t('driver_request.review_driver_and_vehicle_requests')
+              : t('driver_request.register_drivers_and_vehicles_once')
           }
         />
         {canCreate && (
@@ -269,19 +271,19 @@ export default function ListDriverRequest() {
             className="shrink-0 gap-1.5"
           >
             <Plus className="size-4" />
-            New {noun}
+            {kind === 'DRIVER' ? t('driver_request.new_driver') : t('driver_request.new_vehicle')}
           </Button>
         )}
       </div>
       <div
         role="tablist"
-        aria-label="Request type"
+        aria-label={t('driver_request.request_type')}
         className="flex gap-6 border-b border-stone-200"
       >
         {(
           [
-            ['DRIVER', 'Drivers', Users],
-            ['VEHICLE', 'Vehicles', Truck],
+            ['DRIVER', t('common.drivers'), Users],
+            ['VEHICLE', t('driver_request.vehicles'), Truck],
           ] as const
         ).map(([value, label, Icon]) => (
           <button
@@ -305,7 +307,11 @@ export default function ListDriverRequest() {
         ))}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Status filter">
+        <div
+          className="flex flex-wrap gap-2"
+          role="group"
+          aria-label={t('driver_request.status_filter')}
+        >
           {filters.map((item) => (
             <button
               key={item.key}
@@ -325,12 +331,14 @@ export default function ListDriverRequest() {
         {reviewer && (
           <div className="w-56">
             <Select
-              aria-label="Plant filter"
+              aria-label={t('driver_request.plant_filter')}
               value={plant}
               disabled={plants.isLoading}
               onChange={(event) => setFilter('plant', event.target.value)}
             >
-              <option value="">{plants.isLoading ? 'Loading plants…' : 'All plants'}</option>
+              <option value="">
+                {plants.isLoading ? t('driver_request.loading_plants') : t('common.all_plants')}
+              </option>
               {plants.data?.map((option) => (
                 <option key={option.code} value={option.code}>
                   {option.name}
@@ -347,13 +355,13 @@ export default function ListDriverRequest() {
         />
       ) : items.length === 0 && !requests.isPending && pagination.page === 1 ? (
         <EmptyState
-          title={`No ${noun} requests`}
+          title={t('driver_request.no_requests', { noun })}
           icon={<Truck className="size-10 text-stone-300" />}
         >
           <p className="mt-1">
             {status === 'ALL' && canCreate
-              ? `You have not registered any ${noun} yet.`
-              : `No ${noun} requests match these filters.`}
+              ? t('driver_request.you_have_not_registered_any', { noun })
+              : t('driver_request.no_requests_match_these_filters', { noun })}
           </p>
         </EmptyState>
       ) : (

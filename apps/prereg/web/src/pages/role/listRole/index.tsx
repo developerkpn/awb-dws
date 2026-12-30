@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { tableLayout } from '@/ui/loadingLayouts'
 import { Link, useNavigate } from 'react-router'
 import { IconButton } from '@awb/ui'
@@ -32,17 +33,21 @@ export default function ListRole() {
 
   return (
     <>
-      <PageHeader title="Roles & permissions" />
+      <PageHeader title={t('common.roles_permissions')} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="relative w-full max-w-xs">
           <Input
-            aria-label="Search roles"
+            aria-label={t('role.search_roles')}
             value={pagination.q}
             onChange={(event) => pagination.onSearchChange(event.target.value)}
-            placeholder="Find a role…"
+            placeholder={t('role.find_a_role')}
           />
         </div>
-        <span className="text-xs text-stone-400">{roles.data?.total ?? 0} roles</span>
+        <span className="text-xs text-stone-400">
+          {t('role.roles', {
+            total: roles.data?.total ?? 0,
+          })}
+        </span>
       </div>
       {error ? (
         <ErrorState
@@ -63,13 +68,13 @@ export default function ListRole() {
             isLoading: roles.isFetching,
           }}
           isLoading={roles.isPending}
-          aria-label="Roles"
+          aria-label={t('common.roles')}
           data={roles.data?.items ?? []}
           keyExtractor={(role) => role.id}
           columns={tableLayout('roles', [
             {
               key: 'role',
-              header: 'Role',
+              header: t('common.role'),
               sortKey: 'name',
               render: (role) => (
                 <div className="flex items-center gap-3">
@@ -87,42 +92,44 @@ export default function ListRole() {
             },
             {
               key: 'description',
-              header: 'Description',
+              header: t('common.description'),
               sortKey: 'description',
               className: 'max-w-xs text-xs',
-              render: (role) => role.description ?? 'Workspace role',
+              render: (role) => role.description ?? t('role.workspace_role'),
             },
             {
               key: 'permissions',
-              header: 'Access',
+              header: t('common.access'),
               sortKey: 'permissionCount',
-              sortHint: 'Sort by number of assigned permissions',
+              sortHint: t('role.sort_by_number_of_assigned'),
               render: (role) =>
                 role.code === 'ADMIN' ? (
                   <span className="inline-flex items-center gap-1 text-xs text-brand-700">
-                    Full access
+                    {t('role.full_access')}
                   </span>
                 ) : (
-                  <span className="text-xs text-stone-500">{role.permissionCount} permissions</span>
+                  <span className="text-xs text-stone-500">
+                    {t('role.permissions', { permissionCount: role.permissionCount })}
+                  </span>
                 ),
             },
             {
               key: 'status',
-              header: 'Status',
+              header: t('common.status'),
               sortKey: 'isActive',
               render: (role) => (
                 <span className="text-sm text-stone-600">
-                  {role.isActive ? 'Active' : 'Inactive'}
+                  {role.isActive ? t('common.active') : t('common.inactive')}
                 </span>
               ),
             },
             {
               key: 'actions',
-              header: 'Actions',
+              header: t('common.actions'),
               align: 'right',
               render: (role) => (
                 <IconButton
-                  label={`Manage ${role.code} permissions`}
+                  label={t('role.manage_permissions', { code: role.code })}
                   onClick={() => navigate(`/roles/${role.id}/permissions`)}
                 >
                   <Settings />

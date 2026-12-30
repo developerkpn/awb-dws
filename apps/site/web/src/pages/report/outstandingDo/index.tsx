@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useRef, useState, type SyntheticEvent } from 'react'
 import { useNavigate } from 'react-router'
 import type { OutstandingDoReportQuery, OutstandingDoReportType } from '@awb/contracts'
@@ -36,31 +37,31 @@ const INITIAL: OutstandingDoFormState = {
 const DISPLAY_OPTIONS: Array<{ key: OutstandingDoOptionKey; label: string }> = [
   {
     key: 'returnKg',
-    label: 'Return in KG',
+    label: t('report.return_in_kg'),
   },
   {
     key: 'returnPack',
-    label: 'Return in Pack',
+    label: t('report.return_in_pack'),
   },
   {
     key: 'lossKg',
-    label: 'Loss in KG',
+    label: t('common.loss_in_kg'),
   },
   {
     key: 'contractNumber',
-    label: 'Contract No',
+    label: t('report.contract_no_2'),
   },
   {
     key: 'poSoNumber',
-    label: 'PO/SO No',
+    label: t('report.po_so_no'),
   },
   {
     key: 'incoterm',
-    label: 'Incoterm',
+    label: t('report.incoterm'),
   },
   {
     key: 'totalMtd',
-    label: 'Total MTD',
+    label: t('report.total_mtd'),
   },
 ]
 
@@ -68,43 +69,43 @@ function buildColumns(reportType: OutstandingDoReportType): OutstandingDoColumn[
   return [
     {
       key: 'doDate',
-      label: 'DO/SO Date',
+      label: t('report.do_so_date'),
       visible: () => true,
       value: (r) => formatReportDate(r.doDate),
     },
     {
       key: 'doNumber',
-      label: 'DO/SO Number',
+      label: t('report.do_so_number'),
       visible: () => true,
       value: (r) => r.doNumber,
     },
     {
       key: 'contractNumber',
-      label: 'Contract No',
+      label: t('report.contract_no_2'),
       visible: (s) => s.has('contractNumber'),
       value: (r) => r.contractNumber ?? '',
     },
     {
       key: 'poSoNumber',
-      label: 'PO/SO No',
+      label: t('report.po_so_no'),
       visible: (s) => s.has('poSoNumber'),
       value: (r) => r.poSoNumber ?? '',
     },
     {
       key: 'incoterm',
-      label: 'Incoterm',
+      label: t('report.incoterm'),
       visible: (s) => s.has('incoterm'),
       value: (r) => r.incoterm ?? '',
     },
     {
       key: 'relation',
-      label: 'Relation',
+      label: t('common.relation_2'),
       visible: () => true,
       value: (r) => r.relationCode ?? '',
     },
     {
       key: 'commodity',
-      label: 'Commodity',
+      label: t('report.commodity'),
       visible: () => true,
       value: (r) => r.commodityCode ?? '',
     },
@@ -116,14 +117,15 @@ function buildColumns(reportType: OutstandingDoReportType): OutstandingDoColumn[
     },
     {
       key: 'partyKg',
-      label: 'Party',
+      label: t('report.party'),
       align: 'right',
       visible: () => true,
       value: (r) => formatKg(r.partyKg),
     },
     {
       key: 'netQtyKg',
-      label: reportType === 'GOOD_RECEIVE' ? 'Net Good Receive' : 'Net Good Issue',
+      label:
+        reportType === 'GOOD_RECEIVE' ? t('report.net_good_receive') : t('report.net_good_issue'),
       align: 'right',
       visible: () => true,
       value: (r) => formatKg(r.netQtyKg),
@@ -131,7 +133,7 @@ function buildColumns(reportType: OutstandingDoReportType): OutstandingDoColumn[
     },
     {
       key: 'returnKg',
-      label: 'Return (KG)',
+      label: t('report.return_kg'),
       align: 'right',
       visible: (s) => s.has('returnKg'),
       value: (r) => formatKg(r.returnKg),
@@ -139,7 +141,7 @@ function buildColumns(reportType: OutstandingDoReportType): OutstandingDoColumn[
     },
     {
       key: 'returnPack',
-      label: 'Return (Pack)',
+      label: t('report.return_pack'),
       align: 'right',
       visible: (s) => s.has('returnPack'),
       value: (r) => formatKg(r.returnPack),
@@ -147,7 +149,7 @@ function buildColumns(reportType: OutstandingDoReportType): OutstandingDoColumn[
     },
     {
       key: 'lossKg',
-      label: 'Loss (KG)',
+      label: t('report.loss_kg'),
       align: 'right',
       visible: (s) => s.has('lossKg'),
       value: (r) => formatKg(r.lossKg),
@@ -155,7 +157,7 @@ function buildColumns(reportType: OutstandingDoReportType): OutstandingDoColumn[
     },
     {
       key: 'totalMtdKg',
-      label: 'Total MTD',
+      label: t('report.total_mtd'),
       align: 'right',
       visible: (s) => s.has('totalMtd'),
       value: (r) => formatKg(r.totalMtdKg),
@@ -163,7 +165,7 @@ function buildColumns(reportType: OutstandingDoReportType): OutstandingDoColumn[
     },
     {
       key: 'outstandingKg',
-      label: 'Outstanding',
+      label: t('report.outstanding'),
       align: 'right',
       visible: () => true,
       value: (r) => formatKg(r.outstandingKg),
@@ -201,22 +203,24 @@ function DoLookupModal({
 
   return (
     <Modal
-      title={target === 'from' ? 'Pilih DO Number From' : 'Pilih DO Number To'}
+      title={
+        target === 'from' ? t('report.choose_first_do_number') : t('report.choose_last_do_number')
+      }
       onClose={onClose}
       size="lg"
     >
       <div className="space-y-4">
         <Input
-          placeholder="Cari nomor DO, kontrak, atau relasi..."
+          placeholder={t('report.search_do_number_contract')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           autoFocus
         />
         {contracts.isLoading ? (
-          <LoadingState message="Memuat daftar DO..." />
+          <LoadingState message={t('report.loading_dos')} />
         ) : contracts.isError ? (
           <ErrorState
-            message={getErrorMessage(contracts.error, 'Gagal memuat daftar DO.')}
+            message={getErrorMessage(contracts.error, t('report.unable_to_load_the_dos'))}
             onRetry={() => void contracts.refetch()}
           />
         ) : (
@@ -224,18 +228,18 @@ function DoLookupModal({
             <table className="min-w-full border-collapse text-xs">
               <thead className="sticky top-0 bg-stone-100 text-left text-stone-700">
                 <tr>
-                  <th className="border-b border-stone-200 px-3 py-2">DO Number</th>
-                  <th className="border-b border-stone-200 px-3 py-2">DO Date</th>
-                  <th className="border-b border-stone-200 px-3 py-2">Contract</th>
-                  <th className="border-b border-stone-200 px-3 py-2">Relation</th>
-                  <th className="border-b border-stone-200 px-3 py-2">Commodity</th>
+                  <th className="border-b border-stone-200 px-3 py-2">{t('report.do_number')}</th>
+                  <th className="border-b border-stone-200 px-3 py-2">{t('report.do_date')}</th>
+                  <th className="border-b border-stone-200 px-3 py-2">{t('report.contract_2')}</th>
+                  <th className="border-b border-stone-200 px-3 py-2">{t('common.relation_2')}</th>
+                  <th className="border-b border-stone-200 px-3 py-2">{t('report.commodity')}</th>
                 </tr>
               </thead>
               <tbody>
                 {contracts.data?.length === 0 && (
                   <tr>
                     <td colSpan={5} className="px-3 py-4 text-center text-stone-500">
-                      Tidak ada DO ditemukan.
+                      {t('report.no_do_found')}
                     </td>
                   </tr>
                 )}
@@ -252,7 +256,7 @@ function DoLookupModal({
                       <span>{item.doNumber}</span>
                       {item.isClosed && (
                         <span className="ml-1.5 rounded bg-stone-200 px-1.5 py-0.5 text-[10px] font-medium text-stone-600">
-                          Closed
+                          {t('common.closed')}
                         </span>
                       )}
                     </td>
@@ -312,19 +316,19 @@ export default function OutstandingDoReport() {
     event.preventDefault()
 
     if (!form.doNumberFrom.trim()) {
-      setFormError('Please Fill in First DO Number.')
+      setFormError(t('common.enter_the_first_do_number'))
 
       return
     }
 
     if (!form.doNumberTo.trim()) {
-      setFormError('Please Fill in Second DO Number.')
+      setFormError(t('common.enter_the_second_do_number'))
 
       return
     }
 
     if (!form.currentDate) {
-      setFormError('Enter Current Date.')
+      setFormError(t('report.enter_the_current_date'))
 
       return
     }
@@ -351,8 +355,8 @@ export default function OutstandingDoReport() {
         <>
           <div className="no-print">
             <PageHeader
-              title="Outstanding DO"
-              subtitle="Report Outstanding DO/Contract (Good Receive / Good Issue)."
+              title={t('common.outstanding_do')}
+              subtitle={t('common.outstanding_do_contract_report_goods')}
             />
           </div>
 
@@ -362,7 +366,7 @@ export default function OutstandingDoReport() {
           >
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-stone-200 bg-stone-50/60 p-4">
               <div className="space-y-1.5">
-                <p className="text-xs font-medium text-stone-600">Report Type</p>
+                <p className="text-xs font-medium text-stone-600">{t('report.report_type')}</p>
                 <div className="flex flex-wrap gap-5 text-sm">
                   <label className="flex items-center gap-2">
                     <input
@@ -371,7 +375,7 @@ export default function OutstandingDoReport() {
                       checked={form.reportType === 'GOOD_RECEIVE'}
                       onChange={() => set('reportType', 'GOOD_RECEIVE')}
                     />
-                    Good Receive
+                    {t('report.good_receive')}
                   </label>
                   <label className="flex items-center gap-2">
                     <input
@@ -380,7 +384,7 @@ export default function OutstandingDoReport() {
                       checked={form.reportType === 'GOOD_ISSUE'}
                       onChange={() => set('reportType', 'GOOD_ISSUE')}
                     />
-                    Good Issue
+                    {t('report.good_issue')}
                   </label>
                 </div>
               </div>
@@ -391,50 +395,50 @@ export default function OutstandingDoReport() {
                   checked={form.showClosedDo}
                   onChange={(e) => set('showClosedDo', e.target.checked)}
                 />
-                Show Closed DO
+                {t('report.show_closed_do')}
               </label>
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">
-              <Field label="DO Number From">
+              <Field label={t('report.do_number_from')}>
                 <div className="flex gap-2">
                   <Input
                     value={form.doNumberFrom}
                     onChange={(e) => set('doNumberFrom', e.target.value)}
-                    placeholder="First DO Number"
+                    placeholder={t('report.first_do_number')}
                   />
                   <Button
                     type="button"
                     variant="secondary"
                     size="sm"
                     onClick={() => setLookupTarget('from')}
-                    title="Pilih DO Number From"
+                    title={t('report.choose_first_do_number')}
                   >
                     ..
                   </Button>
                 </div>
               </Field>
 
-              <Field label="To">
+              <Field label={t('report.to_2')}>
                 <div className="flex gap-2">
                   <Input
                     value={form.doNumberTo}
                     onChange={(e) => set('doNumberTo', e.target.value)}
-                    placeholder="Second DO Number"
+                    placeholder={t('report.second_do_number')}
                   />
                   <Button
                     type="button"
                     variant="secondary"
                     size="sm"
                     onClick={() => setLookupTarget('to')}
-                    title="Pilih DO Number To"
+                    title={t('report.choose_last_do_number')}
                   >
                     ..
                   </Button>
                 </div>
               </Field>
 
-              <Field label="Current Date">
+              <Field label={t('report.current_date')}>
                 <Input
                   type="date"
                   value={form.currentDate}
@@ -442,7 +446,7 @@ export default function OutstandingDoReport() {
                 />
               </Field>
 
-              <Field label="Max Row">
+              <Field label={t('report.max_row')}>
                 <Input
                   type="number"
                   min={1}
@@ -454,7 +458,7 @@ export default function OutstandingDoReport() {
             </div>
 
             <div className="space-y-3 rounded-xl border border-stone-200 p-4">
-              <p className="text-xs font-medium text-stone-600">Display Options</p>
+              <p className="text-xs font-medium text-stone-600">{t('report.display_options')}</p>
               <div className="grid grid-flow-col grid-rows-2 gap-x-6 gap-y-2 overflow-x-auto pb-1">
                 {DISPLAY_OPTIONS.map((option) => (
                   <label
@@ -476,7 +480,7 @@ export default function OutstandingDoReport() {
                   checked={selectedSet.has('showQtyInBaseUom')}
                   onChange={() => toggleOption('showQtyInBaseUom')}
                 />
-                Show Qty in base UOM
+                {t('report.show_qty_in_base_uom')}
               </label>
             </div>
 
@@ -484,10 +488,10 @@ export default function OutstandingDoReport() {
 
             <div className="flex items-center justify-end gap-3">
               <Button type="button" variant="secondary" onClick={() => navigate('/reports')}>
-                Close
+                {t('common.close')}
               </Button>
               <Button type="submit" isLoading={query.isFetching}>
-                Process
+                {t('report.process')}
               </Button>
             </div>
           </form>
@@ -502,18 +506,23 @@ export default function OutstandingDoReport() {
                 icon={<ArrowLeft />}
                 onClick={() => setMode('filter')}
               >
-                Ubah Filter
+                {t('report.change_filter')}
               </Button>
               <p className="text-xs text-stone-600">
                 <strong className="text-stone-900">
-                  {applied?.reportType === 'GOOD_RECEIVE' ? 'Good Receive' : 'Good Issue'}
+                  {applied?.reportType === 'GOOD_RECEIVE'
+                    ? t('report.good_receive')
+                    : t('report.good_issue')}
                 </strong>{' '}
-                · DO {applied?.doNumberFrom} to {applied?.doNumberTo} ·{' '}
+                · DO {applied?.doNumberFrom} {t('common.to')} {applied?.doNumberTo} ·{' '}
                 {formatReportDate(applied?.currentDate)}
                 {report && (
                   <>
                     {' '}
-                    · <strong className="text-stone-900">{report.totals.rowCount} records</strong>
+                    ·{' '}
+                    <strong className="text-stone-900">
+                      {t('report.records', { rowCount: report.totals.rowCount })}
+                    </strong>
                   </>
                 )}
               </p>
@@ -528,7 +537,7 @@ export default function OutstandingDoReport() {
                   if (!report) return
 
                   const lines = [
-                    ['No', ...columns.map((c) => c.label)],
+                    [t('report.no_2'), ...columns.map((c) => c.label)],
                     ...report.rows.map((row, idx) => [
                       String(idx + 1),
                       ...columns.map((c) => c.value(row)),
@@ -542,7 +551,7 @@ export default function OutstandingDoReport() {
                   )
                 }}
               >
-                Export CSV
+                {t('report.export_csv')}
               </Button>
               <Button
                 variant="secondary"
@@ -553,12 +562,12 @@ export default function OutstandingDoReport() {
                   report &&
                   downloadReportHtml(
                     `outstanding-do-${report.reportType.toLowerCase()}-${report.currentDate}.html`,
-                    'REPORT OF OUTSTANDING DO',
+                    t('report.report_of_outstanding_do'),
                     reportRef.current,
                   )
                 }
               >
-                Export HTML
+                {t('report.export_html')}
               </Button>
               <Button
                 variant="secondary"
@@ -567,16 +576,18 @@ export default function OutstandingDoReport() {
                 disabled={!report}
                 onClick={() => window.print()}
               >
-                Print
+                {t('common.print')}
               </Button>
             </div>
           </div>
 
-          {query.isPending && <LoadingState message="Memuat laporan sisa kuantiti WB DO..." />}
+          {query.isPending && (
+            <LoadingState message={t('report.loading_the_outstanding_do_report')} />
+          )}
 
           {query.isError && (
             <ErrorState
-              message={getErrorMessage(query.error, 'Unable to load the Outstanding DO report.')}
+              message={getErrorMessage(query.error, t('report.unable_to_load_the_outstanding'))}
               onRetry={() => void query.refetch()}
             />
           )}
@@ -586,7 +597,9 @@ export default function OutstandingDoReport() {
               ref={reportRef}
               className="print-area space-y-2 rounded-2xl border border-stone-200 bg-white p-5"
             >
-              <h2 className="text-lg font-bold text-stone-900">REPORT OF OUTSTANDING DO</h2>
+              <h2 className="text-lg font-bold text-stone-900">
+                {t('report.report_of_outstanding_do')}
+              </h2>
               <div className="text-sm text-stone-800">
                 <p>
                   {report.plant.companyName} ({report.plant.companyCode})
@@ -602,16 +615,21 @@ export default function OutstandingDoReport() {
               </div>
               <div className="pt-1 text-xs text-stone-700">
                 <p>
-                  Selected Date : <strong>{formatReportDate(report.currentDate)}</strong>
+                  {t('report.selected_date')}{' '}
+                  <strong>{formatReportDate(report.currentDate)}</strong>
                 </p>
                 <p>
-                  DO/SO Number :{' '}
+                  {t('report.do_so_number_2')}{' '}
                   <strong>
-                    {report.doNumberFrom} to {report.doNumberTo}
+                    {t('report.to_with_do_number_from_and_do_number_to', {
+                      doNumberFrom: report.doNumberFrom,
+                      doNumberTo: report.doNumberTo,
+                    })}
                   </strong>
                 </p>
                 <p>
-                  Report Date : <strong>{formatReportDate(report.plant.generatedAt)}</strong>
+                  {t('report.report_date')}{' '}
+                  <strong>{formatReportDate(report.plant.generatedAt)}</strong>
                 </p>
               </div>
 
@@ -619,7 +637,7 @@ export default function OutstandingDoReport() {
                 <table className="min-w-full border-collapse text-xs">
                   <thead className="sticky top-0 z-10 bg-stone-100">
                     <tr>
-                      <th className={CELL}>No.</th>
+                      <th className={CELL}>{t('report.no')}</th>
                       {columns.map((c) => (
                         <th key={c.key} className={CELL}>
                           {c.label}
@@ -631,7 +649,7 @@ export default function OutstandingDoReport() {
                     {report.rows.length === 0 && (
                       <tr>
                         <td className={`${CELL} text-center`} colSpan={columns.length + 1}>
-                          No data in this DO range.
+                          {t('report.no_data_in_this_do')}
                         </td>
                       </tr>
                     )}
@@ -652,7 +670,7 @@ export default function OutstandingDoReport() {
                   {report.rows.length > 0 && (
                     <tfoot>
                       <tr className="bg-stone-100 font-bold">
-                        <td className={CELL}>TOTAL</td>
+                        <td className={CELL}>{t('report.total')}</td>
                         {columns.map((c) => (
                           <td
                             key={c.key}
@@ -669,16 +687,16 @@ export default function OutstandingDoReport() {
 
               <div className="grid grid-cols-3 gap-6 pt-8 text-center text-xs text-stone-700">
                 <div>
-                  <p className="font-semibold">Dibuat Oleh</p>
+                  <p className="font-semibold">{t('report.prepared_by')}</p>
                   <div className="mx-auto mt-14 w-44 border-b border-stone-400" />
                   <p className="mt-1 font-medium text-stone-900">{report.plant.generatedBy}</p>
                 </div>
                 <div>
-                  <p className="font-semibold">Dicek Oleh</p>
+                  <p className="font-semibold">{t('report.checked_by')}</p>
                   <div className="mx-auto mt-14 w-44 border-b border-stone-400" />
                 </div>
                 <div>
-                  <p className="font-semibold">Disetujui Oleh</p>
+                  <p className="font-semibold">{t('report.approved_by')}</p>
                   <div className="mx-auto mt-14 w-44 border-b border-stone-400" />
                 </div>
               </div>

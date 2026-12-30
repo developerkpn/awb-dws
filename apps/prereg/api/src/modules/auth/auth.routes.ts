@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { accountLanguageInput } from '@awb/contracts'
 import { success } from '@awb/server-core'
 import { currentUser, readToken, requireAuth, sessionCookie } from '../../middlewares/auth'
 import service from './auth.service'
@@ -25,6 +26,11 @@ router.get('/me', requireAuth, (req, res) =>
     }),
   ),
 )
+
+router.patch('/language', requireAuth, async (req, res) => {
+  await service.setLanguage(currentUser(req).id, accountLanguageInput.parse(req.body))
+  res.status(204).end()
+})
 
 router.post('/logout', async (req, res) => {
   const token = readToken(req)

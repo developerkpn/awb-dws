@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { CustomError } from '@awb/server-core'
 import { prisma } from '../../config/prisma'
 import type { Prisma } from '../../generated/prisma/client'
@@ -77,7 +78,7 @@ export default {
         },
       })
 
-      if (count !== 1) throw new CustomError('This truck was already cancelled.', 409)
+      if (count !== 1) throw new CustomError(t('weighbridge.this_truck_was_already_cancelled'), 409)
 
       const managerCheck = check
         ? await tx.managerCheck.create({

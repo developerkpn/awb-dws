@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { Suspense, useEffect, useState } from 'react'
 import { useMediaQuery } from '@awb/ui'
 import { Navigate, Outlet, useLocation } from 'react-router'
@@ -13,15 +14,15 @@ import Topbar from '@/components/Navbar'
 import type { PageCanvas } from '@/types/layout'
 
 const PAGE_TITLES: Record<string, string> = {
-  '/registrations/new': 'New registration',
-  '/registrations': 'Truck registrations',
-  '/masters': 'Data master',
-  '/weighbridge': 'Weighbridge',
+  '/registrations/new': t('common.new_registration'),
+  '/registrations': t('common.truck_registrations'),
+  '/masters': t('common.data_master'),
+  '/weighbridge': t('common.weighbridge'),
   '/tcs': 'TCS',
-  '/reports/weighing-list': 'Weighing list',
-  '/reports': 'Reports',
-  '/dashboard': 'Dashboard',
-  '/admin': 'Admin',
+  '/reports/weighing-list': t('common.weighing_list'),
+  '/reports': t('common.reports'),
+  '/dashboard': t('common.dashboard'),
+  '/admin': t('nav.admin'),
 }
 
 function usePageTitle() {
@@ -56,7 +57,7 @@ export default function BaseLayout() {
         <div className="flex max-w-sm flex-col items-center gap-4 text-center">
           <AlertTriangle className="size-10 text-brand-600" />
           <p className="text-sm text-stone-700">{getErrorMessage(error)}</p>
-          <Button onClick={() => void refresh()}>Try again</Button>
+          <Button onClick={() => void refresh()}>{t('common.try_again')}</Button>
         </div>
       </div>
     )

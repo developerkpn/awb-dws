@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import type { WeighingTicket } from '@awb/contracts'
 import { Button } from '@/ui/Button'
 import { FormError } from '@/ui/Field'
@@ -22,9 +23,9 @@ export function CheckOutModal({
   const { firstWeightKg, secondWeightKg, deductionKg, netKg } = ticket.weights
 
   const rows = [
-    ['WB IN', firstWeightKg],
-    ['WB OUT', secondWeightKg],
-    ['Deduction', deductionKg],
+    [t('weighbridge.wb_in'), firstWeightKg],
+    [t('weighbridge.wb_out'), secondWeightKg],
+    [t('common.deduction'), deductionKg],
   ] as const
 
   const close = () => {
@@ -32,7 +33,11 @@ export function CheckOutModal({
   }
 
   return (
-    <Modal title={`Check out ${ticket.plateNumber}?`} size="sm" onClose={close}>
+    <Modal
+      title={t('weighbridge.check_out', { plateNumber: ticket.plateNumber })}
+      size="sm"
+      onClose={close}
+    >
       <div className="space-y-4 text-sm">
         <p className="font-mono text-stone-600">
           {ticket.registrationNumber} · {ticket.weighingNumber}
@@ -45,13 +50,11 @@ export function CheckOutModal({
             </div>
           ))}
           <div className="flex justify-between border-t border-stone-200 pt-1.5 font-semibold text-stone-900">
-            <dt>Net</dt>
+            <dt>{t('common.net')}</dt>
             <dd className="tabular-nums">{formatKg(netKg)} kg</dd>
           </div>
         </dl>
-        <p className="text-stone-700">
-          The trip is completed and the RFID card is freed for another truck. This cannot be undone.
-        </p>
+        <p className="text-stone-700">{t('weighbridge.the_trip_is_completed')}</p>
         <FormError message={error} />
         <div className="flex justify-end gap-2">
           <Button
@@ -61,7 +64,7 @@ export function CheckOutModal({
             disabled={isCheckingOut}
             onClick={close}
           >
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             type="button"
@@ -69,7 +72,7 @@ export function CheckOutModal({
             icon={<LogOut className="size-4" />}
             onClick={onCheckOut}
           >
-            Check out
+            {t('common.check_out')}
           </Button>
         </div>
       </div>

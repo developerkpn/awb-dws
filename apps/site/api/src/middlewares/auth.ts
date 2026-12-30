@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import type { Request, RequestHandler } from 'express'
 import { parseCookie, stringifySetCookie } from 'cookie'
 import { CustomError } from '@awb/server-core'
@@ -36,7 +37,7 @@ export const sameOrigin: RequestHandler = (req, _res, next) => {
     !['GET', 'HEAD', 'OPTIONS'].includes(req.method) &&
     req.headers.origin !== new URL(env.APP_ORIGIN).origin
   ) {
-    throw new CustomError('Request origin is not allowed', 403)
+    throw new CustomError(t('common.request_origin_is_not_allowed'), 403)
   }
 
   next()
@@ -46,14 +47,14 @@ export const requireAuth: RequestHandler = async (req, _res, next) => {
   const token = readToken(req)
   const operator = token ? await authService.authenticate(token) : null
 
-  if (!operator) throw new CustomError('Sign in required', 401)
+  if (!operator) throw new CustomError(t('common.sign_in_required'), 401)
 
   req.operator = operator
   next()
 }
 
 export function currentOperator(req: Request) {
-  if (!req.operator) throw new CustomError('Sign in required', 401)
+  if (!req.operator) throw new CustomError(t('common.sign_in_required'), 401)
 
   return req.operator
 }

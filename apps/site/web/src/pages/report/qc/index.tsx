@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useRef, useState, type SyntheticEvent } from 'react'
 import { isWithinOneMonthRange, type QcReportGroup, type QcReportQuery } from '@awb/contracts'
 import ErrorState from '@/components/ErrorState'
@@ -41,12 +42,15 @@ function buildCsv(groups: QcReportGroup[], options: { showDoNumber: boolean; sho
   }
 
   const headers = [
-    'Komoditi',
-    'No Ref',
-    ...(options.showDoNumber ? ['No DO'] : []),
-    'Nomor Truck',
-    ...(options.showMill ? ['Mill / Kebun'] : []),
-    ...qualityCodes.flatMap((code) => [`${code} (Kebun)`, `${code} (Pabrik)`]),
+    t('common.commodity_2'),
+    t('common.ref_no'),
+    ...(options.showDoNumber ? [t('common.do_no')] : []),
+    t('common.truck_number'),
+    ...(options.showMill ? [t('report.mill_estate')] : []),
+    ...qualityCodes.flatMap((code) => [
+      t('report.estate_with_code', { code }),
+      t('report.factory_with_code', { code }),
+    ]),
   ]
 
   const rows: string[][] = []
@@ -89,10 +93,10 @@ function LookupModal({
   })
 
   const titles: Record<QcLookupKind, string> = {
-    commodity: 'Pilih Komoditi',
-    estate: 'Pilih Kebun',
-    relation: 'Pilih Relasi',
-    contract: 'Pilih DO No.',
+    commodity: t('report.choose_commodity_2'),
+    estate: t('report.choose_estate'),
+    relation: t('report.choose_relation'),
+    contract: t('report.choose_do_no'),
   }
 
   return (
@@ -101,20 +105,26 @@ function LookupModal({
         <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Cari kode atau nama..."
+          placeholder={t('report.search_code_or_name')}
           autoFocus
         />
         <div className="max-h-72 overflow-y-auto rounded-lg border border-stone-200">
           {isLoading ? (
-            <div className="p-4 text-center text-sm text-stone-500">Memuat...</div>
+            <div className="p-4 text-center text-sm text-stone-500">{t('report.loading')}</div>
           ) : !data?.items.length ? (
-            <div className="p-4 text-center text-sm text-stone-500">Data tidak ditemukan.</div>
+            <div className="p-4 text-center text-sm text-stone-500">
+              {t('report.no_data_found')}
+            </div>
           ) : (
             <table className="w-full text-left text-xs">
               <thead className="sticky top-0 bg-stone-50 text-stone-600">
                 <tr>
-                  <th className="border-b border-stone-200 px-3 py-2 font-semibold">Kode / DO</th>
-                  <th className="border-b border-stone-200 px-3 py-2 font-semibold">Nama</th>
+                  <th className="border-b border-stone-200 px-3 py-2 font-semibold">
+                    {t('report.code_do')}
+                  </th>
+                  <th className="border-b border-stone-200 px-3 py-2 font-semibold">
+                    {t('report.name')}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100">
@@ -172,19 +182,19 @@ export default function QcReport() {
 
     if (form.useDateFilter) {
       if (!form.from || !form.to) {
-        setFormError('Masukkan tanggal awal dan akhir.')
+        setFormError(t('report.enter_the_start_and_end_date'))
 
         return
       }
 
       if (form.to < form.from) {
-        setFormError('Tanggal akhir harus sama atau setelah tanggal awal.')
+        setFormError(t('report.the_end_date_must_be_on_or_after'))
 
         return
       }
 
       if (!isWithinOneMonthRange(form.from, form.to)) {
-        setFormError('Rentang tanggal maksimal 1 bulan.')
+        setFormError(t('report.the_date_range_cannot_exceed_1'))
 
         return
       }
@@ -233,8 +243,8 @@ export default function QcReport() {
       <div className="space-y-6">
         <div className="no-print">
           <PageHeader
-            title="Quality Control Report"
-            subtitle="Daftar QC — perbandingan nilai kualitas kebun dan pabrik per komoditi."
+            title={t('report.quality_control_report')}
+            subtitle={t('report.qc_list_estate_and_factory')}
           />
         </div>
 
@@ -244,12 +254,12 @@ export default function QcReport() {
         >
           <div className="flex flex-wrap gap-8 border-b border-stone-200 pb-4">
             <div className="space-y-1.5">
-              <p className="text-xs font-medium text-stone-600">Tipe Laporan</p>
+              <p className="text-xs font-medium text-stone-600">{t('report.report_type_2')}</p>
               <div className="flex flex-wrap gap-5 text-sm">
                 {(
                   [
-                    ['INBOUND', 'Penerimaan'],
-                    ['OUTBOUND', 'Pengeluaran'],
+                    ['INBOUND', t('report.goods_receive')],
+                    ['OUTBOUND', t('report.goods_issue')],
                   ] as const
                 ).map(([value, label]) => (
                   <label key={value} className="flex cursor-pointer items-center gap-1.5">
@@ -271,7 +281,7 @@ export default function QcReport() {
             </div>
 
             <div className="space-y-1.5">
-              <p className="text-xs font-medium text-stone-600">Periode</p>
+              <p className="text-xs font-medium text-stone-600">{t('report.period')}</p>
               <label className="flex cursor-pointer items-center gap-2 text-sm">
                 <input
                   type="checkbox"
@@ -283,13 +293,13 @@ export default function QcReport() {
                     }))
                   }
                 />
-                Pada Tanggal
+                {t('report.on_date')}
               </label>
             </div>
           </div>
 
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <Field label="Dari Tanggal">
+            <Field label={t('report.from_date_2')}>
               <Input
                 type="date"
                 value={form.from}
@@ -302,7 +312,7 @@ export default function QcReport() {
                 }
               />
             </Field>
-            <Field label="Sampai Tanggal" hint="Maksimal 1 bulan">
+            <Field label={t('report.to_date_2')} hint={t('report.up_to_1_month')}>
               <Input
                 type="date"
                 value={form.to}
@@ -315,7 +325,7 @@ export default function QcReport() {
                 }
               />
             </Field>
-            <Field label="Komoditi">
+            <Field label={t('common.commodity_2')}>
               <div className="flex gap-1.5">
                 <Input
                   value={form.commodityCode}
@@ -325,7 +335,7 @@ export default function QcReport() {
                       commodityCode: e.target.value,
                     }))
                   }
-                  placeholder="Semua komoditi"
+                  placeholder={t('report.all_commodities')}
                 />
                 <Button
                   type="button"
@@ -336,7 +346,7 @@ export default function QcReport() {
                 </Button>
               </div>
             </Field>
-            <Field label="Kebun">
+            <Field label={t('common.estate_2')}>
               <div className="flex gap-1.5">
                 <Input
                   value={form.estate}
@@ -346,14 +356,14 @@ export default function QcReport() {
                       estate: e.target.value,
                     }))
                   }
-                  placeholder="Semua kebun"
+                  placeholder={t('report.all_estates')}
                 />
                 <Button type="button" variant="secondary" onClick={() => setLookupKind('estate')}>
                   ...
                 </Button>
               </div>
             </Field>
-            <Field label="Relasi">
+            <Field label={t('common.relation')}>
               <div className="flex gap-1.5">
                 <Input
                   value={form.relationCode}
@@ -363,14 +373,14 @@ export default function QcReport() {
                       relationCode: e.target.value,
                     }))
                   }
-                  placeholder="Semua relasi"
+                  placeholder={t('report.all_relations')}
                 />
                 <Button type="button" variant="secondary" onClick={() => setLookupKind('relation')}>
                   ...
                 </Button>
               </div>
             </Field>
-            <Field label="DO No.">
+            <Field label={t('report.do_no')}>
               <div className="flex gap-1.5">
                 <Input
                   value={form.doNumber}
@@ -380,7 +390,7 @@ export default function QcReport() {
                       doNumber: e.target.value,
                     }))
                   }
-                  placeholder="Semua DO"
+                  placeholder={t('report.all_dos')}
                 />
                 <Button type="button" variant="secondary" onClick={() => setLookupKind('contract')}>
                   ...
@@ -401,7 +411,7 @@ export default function QcReport() {
                   }))
                 }
               />
-              Show DO No.
+              {t('report.show_do_no')}
             </label>
             <label className="flex cursor-pointer items-center gap-2">
               <input
@@ -414,7 +424,7 @@ export default function QcReport() {
                   }))
                 }
               />
-              Show Outspec Material Only
+              {t('report.show_outspec_material_only')}
             </label>
             <label className="flex cursor-pointer items-center gap-2">
               <input
@@ -427,7 +437,7 @@ export default function QcReport() {
                   }))
                 }
               />
-              Show Mill
+              {t('report.show_mill')}
             </label>
           </div>
 
@@ -435,9 +445,9 @@ export default function QcReport() {
 
           <div className="flex justify-end gap-2 border-t border-stone-200 pt-4">
             <Button type="button" variant="secondary" onClick={() => setForm(INITIAL)}>
-              Reset
+              {t('common.reset')}
             </Button>
-            <Button type="submit">Proses</Button>
+            <Button type="submit">{t('report.process_2')}</Button>
           </div>
         </form>
 
@@ -454,15 +464,15 @@ export default function QcReport() {
 
   const reportTitle =
     form.direction === 'INBOUND'
-      ? 'QUALITY CONTROL LIST OF GOODS RECEIVE'
-      : 'QUALITY CONTROL LIST OF GOODS ISSUE'
+      ? t('report.quality_control_list_of_goods')
+      : t('report.quality_control_list_of_goods_issue')
 
   return (
     <div className="space-y-6">
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <Button variant="secondary" onClick={() => setSubmitted(null)}>
           <ArrowLeft className="h-4 w-4" />
-          Filter
+          {t('report.filter')}
         </Button>
 
         <div className="flex items-center gap-2">
@@ -480,7 +490,7 @@ export default function QcReport() {
               }
             >
               <Download className="h-4 w-4" />
-              Export CSV
+              {t('report.export_csv')}
             </Button>
           ) : null}
           {data?.groups.length ? (
@@ -495,12 +505,12 @@ export default function QcReport() {
               }
             >
               <Download className="h-4 w-4" />
-              Export HTML
+              {t('report.export_html')}
             </Button>
           ) : null}
           <Button variant="secondary" disabled={!data || isFetching} onClick={() => window.print()}>
             <Print className="h-4 w-4" />
-            Print
+            {t('common.print')}
           </Button>
         </div>
       </div>
@@ -533,23 +543,26 @@ export default function QcReport() {
             </div>
             <div className="pt-1 text-xs text-stone-700">
               <p>
-                Selected Date :{' '}
+                {t('report.selected_date')}{' '}
                 <strong>
                   {data.useDateFilter && data.from && data.to
-                    ? `${formatReportDate(data.from)} to ${formatReportDate(data.to)}`
-                    : 'All Dates'}
+                    ? t('report.to_with_from_and_to', {
+                        from: formatReportDate(data.from),
+                        to: formatReportDate(data.to),
+                      })
+                    : t('report.all_dates')}
                 </strong>
               </p>
               <p>
-                Report Date : <strong>{formatReportDate(data.plant.generatedAt)}</strong>
+                {t('report.report_date')}{' '}
+                <strong>{formatReportDate(data.plant.generatedAt)}</strong>
               </p>
             </div>
           </div>
 
           {data.truncated && (
             <p className="no-print rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-              Tanpa filter tanggal, hanya 2.000 transaksi terbaru yang dibaca. Gunakan filter
-              tanggal untuk melihat data yang lebih lama.
+              {t('report.without_a_date_filter_only')}
             </p>
           )}
 
@@ -559,22 +572,22 @@ export default function QcReport() {
                 <thead>
                   <tr className="bg-stone-100 text-stone-900">
                     <th className="border border-stone-300 px-2.5 py-1.5 text-center font-semibold">
-                      Komoditi
+                      {t('common.commodity_2')}
                     </th>
                     <th className="border border-stone-300 px-2.5 py-1.5 text-center font-semibold">
-                      No Ref
+                      {t('common.ref_no')}
                     </th>
                     {form.showDoNumber ? (
                       <th className="border border-stone-300 px-2.5 py-1.5 text-center font-semibold">
-                        No DO
+                        {t('common.do_no')}
                       </th>
                     ) : null}
                     <th className="border border-stone-300 px-2.5 py-1.5 text-center font-semibold">
-                      Nomor Truck
+                      {t('common.truck_number')}
                     </th>
                     {form.showMill ? (
                       <th className="border border-stone-300 px-2.5 py-1.5 text-center font-semibold">
-                        Mill / Kebun
+                        {t('report.mill_estate')}
                       </th>
                     ) : null}
                   </tr>
@@ -585,7 +598,7 @@ export default function QcReport() {
                       colSpan={3 + (form.showDoNumber ? 1 : 0) + (form.showMill ? 1 : 0)}
                       className="border border-stone-300 px-3 py-8 text-center text-stone-500"
                     >
-                      No data in this period.
+                      {t('report.no_data_in_this_period')}
                     </td>
                   </tr>
                 </tbody>
@@ -593,7 +606,7 @@ export default function QcReport() {
             </div>
           ) : (
             <div className="space-y-6 pt-1">
-              <p className="text-xs font-medium text-rose-700">* Merah = Outspec</p>
+              <p className="text-xs font-medium text-rose-700">{t('report.red_outspec')}</p>
               {data.groups.map((group) => (
                 <div key={group.commodityCode} className="overflow-x-auto">
                   <table className="w-full border-collapse text-xs text-stone-800">
@@ -603,34 +616,34 @@ export default function QcReport() {
                           rowSpan={2}
                           className="border border-stone-300 px-2.5 py-1.5 text-center font-semibold"
                         >
-                          Komoditi
+                          {t('common.commodity_2')}
                         </th>
                         <th
                           rowSpan={2}
                           className="border border-stone-300 px-2.5 py-1.5 text-center font-semibold"
                         >
-                          No Ref
+                          {t('common.ref_no')}
                         </th>
                         {form.showDoNumber ? (
                           <th
                             rowSpan={2}
                             className="border border-stone-300 px-2.5 py-1.5 text-center font-semibold"
                           >
-                            No DO
+                            {t('common.do_no')}
                           </th>
                         ) : null}
                         <th
                           rowSpan={2}
                           className="border border-stone-300 px-2.5 py-1.5 text-center font-semibold"
                         >
-                          Nomor Truck
+                          {t('common.truck_number')}
                         </th>
                         {form.showMill ? (
                           <th
                             rowSpan={2}
                             className="border border-stone-300 px-2.5 py-1.5 text-center font-semibold"
                           >
-                            Mill / Kebun
+                            {t('report.mill_estate')}
                           </th>
                         ) : null}
                         {group.qualityColumns.map((col) => (
@@ -650,13 +663,13 @@ export default function QcReport() {
                             key={`${col.code}-estate`}
                             className="border border-stone-300 px-2 py-1 text-center font-semibold"
                           >
-                            Kebun
+                            {t('common.estate_2')}
                           </th>,
                           <th
                             key={`${col.code}-factory`}
                             className="border border-stone-300 px-2 py-1 text-center font-semibold"
                           >
-                            Pabrik
+                            {t('report.factory')}
                           </th>,
                         ])}
                       </tr>
@@ -730,16 +743,16 @@ export default function QcReport() {
 
           <div className="grid grid-cols-3 gap-6 pt-8 text-center text-xs text-stone-700">
             <div>
-              <p className="font-semibold">Dibuat Oleh</p>
+              <p className="font-semibold">{t('report.prepared_by')}</p>
               <div className="mx-auto mt-14 w-44 border-b border-stone-400" />
               <p className="mt-1 font-medium text-stone-900">{data.plant.generatedBy}</p>
             </div>
             <div>
-              <p className="font-semibold">Dicek Oleh</p>
+              <p className="font-semibold">{t('report.checked_by')}</p>
               <div className="mx-auto mt-14 w-44 border-b border-stone-400" />
             </div>
             <div>
-              <p className="font-semibold">Disetujui Oleh</p>
+              <p className="font-semibold">{t('report.approved_by')}</p>
               <div className="mx-auto mt-14 w-44 border-b border-stone-400" />
             </div>
           </div>

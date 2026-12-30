@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useState } from 'react'
 import { Controller, useWatch } from 'react-hook-form'
 import LookupField from '@/components/LookupField'
@@ -54,8 +55,8 @@ export function TruckSection({ form }: RegistrationSectionProps) {
     <Section
       id="truck"
       step={2}
-      title="Truck & driver"
-      description="Pick the truck and the driver from the SAP masters, and photograph the driver."
+      title={t('registration.truck_driver')}
+      description={t('registration.pick_the_truck')}
       invalid={
         !!errors.plateNumber ||
         !!errors.licenseNumber ||
@@ -67,10 +68,10 @@ export function TruckSection({ form }: RegistrationSectionProps) {
         <div className="sm:col-span-2">
           <LookupField
             kind="vehicle"
-            label="Truck plate"
+            label={t('registration.truck_plate')}
             required
             value={plate ?? ''}
-            placeholder="Search a plate, e.g. KB 1234 AB"
+            placeholder={t('registration.search_a_plate_e_g')}
             error={errors.plateNumber?.message}
             toOption={(row) => ({
               value: row.plateNumber,
@@ -79,7 +80,7 @@ export function TruckSection({ form }: RegistrationSectionProps) {
                 [
                   row.transporterCode,
                   row.transporterName,
-                  row.tankerNumber && `Tanker ${row.tankerNumber}`,
+                  row.tankerNumber && t('registration.tanker', { tankerNumber: row.tankerNumber }),
                 ]
                   .filter(Boolean)
                   .join(' · ') || undefined,
@@ -103,10 +104,10 @@ export function TruckSection({ form }: RegistrationSectionProps) {
         </div>
         <LookupField
           kind="driver"
-          label="Driver licence (SIM)"
+          label={t('registration.driver_licence_sim')}
           required
           value={license ?? ''}
-          placeholder="Search a licence number or name"
+          placeholder={t('registration.search_a_licence_number')}
           error={errors.licenseNumber?.message}
           toOption={(row) => ({
             value: row.licenseNumber,
@@ -122,7 +123,7 @@ export function TruckSection({ form }: RegistrationSectionProps) {
             setValue('driverName', '', pick)
           }}
         />
-        <Field label="Driver name">
+        <Field label={t('registration.driver_name')}>
           <Input readOnly value={driverName ?? ''} placeholder="—" />
         </Field>
         <div className="sm:col-span-2">
@@ -130,9 +131,9 @@ export function TruckSection({ form }: RegistrationSectionProps) {
         </div>
         <LookupField
           kind="transporter"
-          label="Transporter code"
+          label={t('registration.transporter_code')}
           value={transporterCode ?? ''}
-          placeholder="Search a transporter"
+          placeholder={t('registration.search_a_transporter')}
           error={errors.transporterCode?.message}
           toOption={(row) => ({
             value: row.code,
@@ -142,19 +143,19 @@ export function TruckSection({ form }: RegistrationSectionProps) {
           onPick={(row) => setTransporter(row.code, row.name)}
           onClear={() => setTransporter(null, null)}
         />
-        <Field label="Transporter name">
+        <Field label={t('registration.transporter_name')}>
           <Input readOnly value={transporterName ?? ''} placeholder="—" />
         </Field>
       </div>
 
       <div className="mt-5 space-y-2">
-        <p className="text-sm font-medium text-stone-700">Weighing</p>
+        <p className="text-sm font-medium text-stone-700">{t('registration.weighing')}</p>
         <Controller
           control={control}
           name="weighingType"
           render={({ field }) => (
             <ChoiceGroup
-              label="Weighing"
+              label={t('registration.weighing')}
               value={field.value}
               options={WEIGHING_TYPE_OPTIONS}
               onChange={field.onChange}
@@ -164,15 +165,23 @@ export function TruckSection({ form }: RegistrationSectionProps) {
       </div>
 
       <div className="mt-4 flex flex-wrap items-start gap-4">
-        <Reveal label="Tanker truck" open={tanker || !!tankerType} onOpen={() => setTanker(true)}>
+        <Reveal
+          label={t('registration.tanker_truck')}
+          open={tanker || !!tankerType}
+          onOpen={() => setTanker(true)}
+        >
           <div className="w-full sm:w-72">
             <LookupField
               kind="tanker"
-              label="Tanker number"
+              label={t('registration.tanker_number')}
               required={!!tankerType}
-              hint={tankerType ? `Transaction type ${tankerType} needs a tanker.` : undefined}
+              hint={
+                tankerType
+                  ? t('registration.transaction_type_needs_a_tanker', { tankerType })
+                  : undefined
+              }
               value={tankerNumber ?? ''}
-              placeholder="Search a tanker"
+              placeholder={t('registration.search_a_tanker')}
               error={errors.tankerNumber?.message}
               toOption={(row) => ({
                 value: row.number,

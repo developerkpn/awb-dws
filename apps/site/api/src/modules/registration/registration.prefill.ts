@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import type { PreregTruck, RegistrationDoInput, RegistrationPrefill } from '@awb/contracts'
 import { CustomError } from '@awb/server-core'
 import { env } from '../../config/env'
@@ -43,12 +44,21 @@ export async function upstreamPrefill(ticket: UpstreamTicket): Promise<Registrat
 
   if (!ticket.isDispatch)
     throw new CustomError(
-      `Ticket ${number} is not a dispatch of plant ${ticket.fromPlant}; scan the ticket the truck left with`,
+      t('registration.ticket_is_not_a_dispatch', {
+        number,
+        fromPlant: ticket.fromPlant,
+      }),
       422,
     )
 
   if (ticket.toPlant && !sitePlants().includes(ticket.toPlant))
-    throw new CustomError(`Ticket ${number} is for plant ${ticket.toPlant}, not this plant`, 422)
+    throw new CustomError(
+      t('registration.ticket_is_for_plant_not', {
+        number,
+        toPlant: ticket.toPlant,
+      }),
+      422,
+    )
 
   const documents = [ticket.salesOrder, ticket.stoNumber].filter(Boolean).join(' / ')
 
@@ -77,33 +87,35 @@ export async function upstreamPrefill(ticket: UpstreamTicket): Promise<Registrat
 
   if (!masters.vehicle)
     fieldNotes.plateNumber = ticket.plateNumber
-      ? `Truck ${ticket.plateNumber} on the ticket is not in the truck master; pick the truck.`
-      : 'The ticket has no truck plate; pick the truck.'
+      ? t('registration.truck_on_the_ticket', { plateNumber: ticket.plateNumber })
+      : t('registration.the_ticket_has_no_truck')
 
   const ticketLicense = ticket.driverLicenses.at(-1)
 
   if (!driver)
     fieldNotes.licenseNumber = ticketLicense
-      ? `Driver licence ${ticketLicense} on the ticket is not in the driver master; pick the driver.`
+      ? t('registration.driver_licence_on_the_ticket', { ticketLicense })
       : ticket.driverName
-        ? `The ticket names driver ${ticket.driverName}; pick the driver licence.`
-        : 'The ticket has no driver; pick the driver licence.'
+        ? t('registration.the_ticket_names_driver_pick', { driverName: ticket.driverName })
+        : t('registration.the_ticket_has_no_driver')
 
   if (!contract)
     fieldNotes.dos =
       contracts.length > 1
-        ? `DOs ${contracts.map((row) => row.doNumber).join(', ')} all match ${documents}; add the right one.`
+        ? t('registration.dos_all_match_add', {
+            contracts: contracts.map((row) => row.doNumber).join(', '),
+            documents,
+          })
         : documents
-          ? `No open DO in the register matches ${documents}; add the DO by hand.`
-          : 'The ticket has no SO or STO; add the DO by hand.'
+          ? t('registration.no_open_do', { documents })
+          : t('registration.the_ticket_has_no_so')
 
   const gross = kgText(ticket.grossKg)
   const tare = kgText(ticket.tareKg)
   const hasWeights = !!gross && !!tare && !!ticket.weighedAt && Number(tare) < Number(gross)
 
   if (!hasWeights)
-    fieldNotes.hasOtherPartyWeight =
-      'The ticket weights are incomplete; enter the other-party ticket by hand.'
+    fieldNotes.hasOtherPartyWeight = t('registration.the_ticket_weights_are_incomplete')
 
   const line =
     contract &&
@@ -120,8 +132,11 @@ export async function upstreamPrefill(ticket: UpstreamTicket): Promise<Registrat
     source: 'UPSTREAM',
     code: number,
     title: [
-      `Upstream ticket ${number} from plant ${ticket.fromPlant}`,
-      ticket.estate && `estate ${ticket.estate}`,
+      t('registration.upstream_ticket_from_plant', {
+        number,
+        fromPlant: ticket.fromPlant,
+      }),
+      ticket.estate && t('registration.from_estate', { estate: ticket.estate }),
     ]
       .filter(Boolean)
       .join(', '),
@@ -268,13 +283,15 @@ export async function preregPrefill(truck: PreregTruck): Promise<RegistrationPre
 
   if (!vehicle)
     fieldNotes.plateNumber = truck.plateNumber
-      ? `Truck ${truck.plateNumber} from pre-registration is not in the truck master; pick the truck.`
-      : 'Pre-registration has no truck plate; pick the truck.'
+      ? t('registration.truck_from_pre_registration', { plateNumber: truck.plateNumber })
+      : t('registration.pre_registration_has_no_truck')
 
   if (!driver)
     fieldNotes.licenseNumber = truck.driverLicenseNumber
-      ? `Driver licence ${truck.driverLicenseNumber} from pre-registration is not in the driver master; pick the driver.`
-      : 'Pre-registration has no driver licence; pick the driver.'
+      ? t('registration.driver_licence_from_pre_registration', {
+          driverLicenseNumber: truck.driverLicenseNumber,
+        })
+      : t('registration.pre_registration_has_no_driver')
 
   const dos = truck.lines.flatMap((line, index) => {
     const match = matches[index]
@@ -294,8 +311,15 @@ export async function preregPrefill(truck: PreregTruck): Promise<RegistrationPre
     if (match?.multiple.length) {
       missingDos.push(
         line.documentItem
-          ? `PO ${line.documentNumber} item ${line.documentItem} matches ${match.multiple.join(', ')}; pick the right PO/DO.`
-          : `DO ${line.documentNumber} matches ${match.multiple.join(', ')}; pick the right PO/DO.`,
+          ? t('registration.po_item_matches_pick', {
+              documentNumber: line.documentNumber,
+              documentItem: line.documentItem,
+              multiple: match.multiple.join(', '),
+            })
+          : t('registration.do_matches_pick_the_right', {
+              documentNumber: line.documentNumber,
+              multiple: match.multiple.join(', '),
+            }),
       )
 
       return []
@@ -303,8 +327,11 @@ export async function preregPrefill(truck: PreregTruck): Promise<RegistrationPre
 
     missingDos.push(
       line.documentItem
-        ? `PO ${line.documentNumber} item ${line.documentItem} has no open PO/DO in the register here; add the PO/DO by hand.`
-        : `DO ${line.documentNumber} is not open in the PO/DO register here; add the PO/DO by hand.`,
+        ? t('registration.po_item_has_no_open', {
+            documentNumber: line.documentNumber,
+            documentItem: line.documentItem,
+          })
+        : t('registration.do_is_not_open', { documentNumber: line.documentNumber }),
     )
 
     return []
@@ -315,16 +342,18 @@ export async function preregPrefill(truck: PreregTruck): Promise<RegistrationPre
   const today = new Date(Date.now() + PLANT_UTC_OFFSET_MS).toISOString().slice(0, 10)
 
   if (truck.loadingDate && truck.loadingDate !== today)
-    notes.push(
-      `The planned loading date is ${truck.loadingDate}; check the truck is expected today.`,
-    )
+    notes.push(t('registration.the_planned_loading_date', { loadingDate: truck.loadingDate }))
 
   return {
     source: 'PREREG',
     code: truck.truckCode,
     title: [
-      `${truck.kind} pre-registration truck ${truck.truckCode} for ${truck.partner.name}`,
-      truck.lines.length > 1 && `${truck.lines.length} DOs`,
+      t('registration.pre_registration_truck_for', {
+        kind: truck.kind,
+        truckCode: truck.truckCode,
+        name: truck.partner.name,
+      }),
+      truck.lines.length > 1 && t('registration.do_count', { count: truck.lines.length }),
     ]
       .filter(Boolean)
       .join(', '),

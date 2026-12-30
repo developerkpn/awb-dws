@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useId, useState } from 'react'
 import LightModeOutlined from '@mui/icons-material/LightModeOutlined'
 import DarkModeOutlined from '@mui/icons-material/DarkModeOutlined'
@@ -10,17 +11,17 @@ import '../styles/forms.css'
 const choices = [
   {
     value: 'light',
-    label: 'Light mode',
+    label: t('ui.light_mode'),
     Icon: LightModeOutlined,
   },
   {
     value: 'dark',
-    label: 'Dark mode',
+    label: t('ui.dark_mode'),
     Icon: DarkModeOutlined,
   },
   {
     value: 'system',
-    label: 'System theme',
+    label: t('ui.system_theme'),
     Icon: SettingsBrightnessOutlined,
   },
 ] as const
@@ -49,7 +50,7 @@ export function ThemeControl() {
   return (
     <div className="ui-theme-control">
       <IconButton
-        label="Change theme"
+        label={t('ui.change_theme')}
         popoverTarget={id}
         onClick={(event) => {
           const rect = event.currentTarget.getBoundingClientRect()
@@ -67,9 +68,9 @@ export function ThemeControl() {
         popover="auto"
         className="ui-theme-menu"
         style={position}
-        aria-label="Color theme"
+        aria-label={t('ui.color_theme')}
       >
-        <p>Appearance</p>
+        <p>{t('ui.appearance')}</p>
         {choices.map(({ value, label, Icon: OptionIcon }) => (
           <button
             type="button"

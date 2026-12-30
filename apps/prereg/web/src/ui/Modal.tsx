@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { X } from '@/ui/icons'
 
@@ -48,7 +49,7 @@ export function Modal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t('common.close')}
             className="rounded-md p-1 text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-700"
           >
             <X className="size-5" />

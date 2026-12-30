@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { Link } from 'react-router'
 import ErrorState from '@/components/ErrorState'
 import { useMasterStatuses } from '@/hooks/master'
@@ -12,14 +13,14 @@ export default function OverviewMaster() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Data master"
-        subtitle="Master data used by the registration form. It comes from SAP; open a master from the menu to see its rows."
+        title={t('common.data_master')}
+        subtitle={t('master.master_data_used')}
         action={<PullAllButton />}
       />
 
       {statuses.isError ? (
         <ErrorState
-          message={getErrorMessage(statuses.error, 'Unable to load the masters.')}
+          message={getErrorMessage(statuses.error, t('master.unable_to_load_the_masters'))}
           onRetry={() => void statuses.refetch()}
         />
       ) : (
@@ -48,9 +49,9 @@ export default function OverviewMaster() {
                 </div>
                 <div className="mt-auto space-y-1 text-xs text-stone-500">
                   {statuses.isPending ? (
-                    <p>Loading…</p>
+                    <p>{t('master.loading')}</p>
                   ) : status && !status.sapAvailable ? (
-                    <p className="text-amber-700">SAP service in progress</p>
+                    <p className="text-amber-700">{t('master.sap_service_in_progress')}</p>
                   ) : (
                     <p>{pullSummary(status)}</p>
                   )}
@@ -62,7 +63,7 @@ export default function OverviewMaster() {
                   to={`/masters/${kind}`}
                   className="text-sm font-medium text-brand-700 hover:text-brand-800"
                 >
-                  View rows
+                  {t('master.view_rows')}
                 </Link>
               </div>
             )

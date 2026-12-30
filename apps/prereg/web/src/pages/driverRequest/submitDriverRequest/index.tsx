@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useNavigate, useSearchParams } from 'react-router'
 import { useSubmitDriverRequest } from '@/hooks/driverRequest'
 import RequestForm from '../_components/RequestForm'
@@ -17,7 +18,10 @@ export default function SubmitDriverRequest() {
 
       navigate(list, {
         state: {
-          notice: kind === 'DRIVER' ? 'Driver request submitted.' : 'Vehicle request submitted.',
+          notice:
+            kind === 'DRIVER'
+              ? t('driver_request.driver_request_submitted')
+              : t('driver_request.vehicle_request_submitted'),
         },
       })
     } catch {

@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import type { KeyboardEvent } from 'react'
 import { useWatch } from 'react-hook-form'
 import { useCardStatus, useRegistrationSettings } from '@/hooks/registration'
@@ -31,7 +32,10 @@ export function CardSection({ form }: RegistrationSectionProps) {
   const error =
     formState.errors.cardNumber?.message ??
     (heldBy
-      ? `This card is still with ${heldBy.number} (${heldBy.plateNumber}). Finish or cancel that registration first.`
+      ? t('registration.this_card_is_still', {
+          number: heldBy.number,
+          plateNumber: heldBy.plateNumber,
+        })
       : undefined)
 
   const queueError = formState.errors.queueTicketNumber?.message
@@ -40,30 +44,28 @@ export function CardSection({ form }: RegistrationSectionProps) {
     <Section
       id="card"
       step={1}
-      title={withQueue ? 'Queue ticket & RFID card' : 'RFID card'}
+      title={withQueue ? t('registration.queue_ticket_rfid_card') : t('common.rfid_card')}
       description={
         withQueue
-          ? 'The ticket the truck got at the buffer parking, and the card the driver taps at every stage.'
-          : 'The card the driver taps at every stage, from the weighbridge to the exit.'
+          ? t('registration.the_ticket_the_truck_got')
+          : t('registration.the_card_the_driver_taps')
       }
       invalid={!!error || !!queueError}
     >
       <div className="grid items-start gap-4 sm:grid-cols-2">
         {withQueue && (
           <Field
-            label="Queue ticket"
+            label={t('registration.queue_ticket')}
             required={queueMode === 'required'}
             error={queueError}
             hint={
-              queueMode === 'optional'
-                ? 'Leave empty when the truck did not queue at the buffer parking.'
-                : undefined
+              queueMode === 'optional' ? t('registration.leave_empty_when_the_truck') : undefined
             }
           >
             <Input
               autoComplete="off"
               spellCheck={false}
-              placeholder="e.g. CPO-001"
+              placeholder={t('registration.e_g_cpo_001')}
               className="uppercase placeholder:normal-case"
               {...register('queueTicketNumber')}
               onKeyDown={keepEnter}
@@ -71,11 +73,11 @@ export function CardSection({ form }: RegistrationSectionProps) {
           </Field>
         )}
         <div className="space-y-2">
-          <Field label="Card number" required error={error}>
+          <Field label={t('registration.card_number')} required error={error}>
             <Input
               autoComplete="off"
               spellCheck={false}
-              placeholder="Tap the card"
+              placeholder={t('registration.tap_the_card')}
               className="uppercase placeholder:normal-case"
               {...register('cardNumber')}
               onKeyDown={(event) => {
@@ -88,13 +90,13 @@ export function CardSection({ form }: RegistrationSectionProps) {
           {checked && !heldBy ? (
             <p className="flex items-center gap-2 text-sm text-stone-700">
               <CheckCircle className="size-4.5 text-emerald-600" />
-              Card is free to use
+              {t('registration.card_is_free_to_use')}
             </p>
           ) : (
             !typed && (
               <p className="flex items-center gap-2 text-sm text-stone-500">
                 <Contactless className="size-5 text-stone-400" />
-                Waiting for a card
+                {t('registration.waiting_for_a_card')}
               </p>
             )
           )}

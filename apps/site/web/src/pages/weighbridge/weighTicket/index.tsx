@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import type { TicketReprintReason } from '@awb/contracts'
@@ -43,7 +44,7 @@ export default function WeighTicket() {
   const back = () => navigate(`/registrations?phase=${preview ? 'REGIST_OUT' : 'COMPLETED'}`)
 
   const backLink = {
-    label: 'Truck registrations',
+    label: t('common.truck_registrations'),
     onClick: back,
   }
 
@@ -51,7 +52,7 @@ export default function WeighTicket() {
     return (
       <DetailPage back={backLink}>
         <ErrorState
-          message={getErrorMessage(query.error, 'Unable to load the ticket.')}
+          message={getErrorMessage(query.error, t('weighbridge.unable_to_load_the_ticket'))}
           onRetry={() => void query.refetch()}
         />
       </DetailPage>
@@ -60,7 +61,9 @@ export default function WeighTicket() {
   if (query.isPending)
     return (
       <DetailPage back={backLink}>
-        <p className="py-10 text-center text-sm text-stone-500">Loading the ticket…</p>
+        <p className="py-10 text-center text-sm text-stone-500">
+          {t('weighbridge.loading_the_ticket')}
+        </p>
       </DetailPage>
     )
 
@@ -77,7 +80,7 @@ export default function WeighTicket() {
       setPrintedCopy(printed.copyNumber)
       printTicketText(printed.text)
     } catch (failure) {
-      setError(getErrorMessage(failure, 'Unable to print the ticket.'))
+      setError(getErrorMessage(failure, t('weighbridge.unable_to_print_the_ticket')))
     }
   }
 
@@ -89,9 +92,9 @@ export default function WeighTicket() {
       await checkOut.mutateAsync(registrationId)
       setDialog(null)
       await query.refetch()
-      setNotice(`${ticket.plateNumber} checked out; its RFID card is free again. Print the ticket.`)
+      setNotice(t('weighbridge.checked_out_its_rfid_card', { plateNumber: ticket.plateNumber }))
     } catch (failure) {
-      setError(getErrorMessage(failure, 'Unable to check the truck out.'))
+      setError(getErrorMessage(failure, t('common.unable_to_check_the_truck')))
     }
   }
 
@@ -105,7 +108,7 @@ export default function WeighTicket() {
   return (
     <DetailPage
       back={backLink}
-      title={preview ? 'Registration out' : 'Weighing ticket'}
+      title={preview ? t('common.registration_out') : t('weighbridge.weighing_ticket')}
       subtitle={
         <>
           <span className="font-semibold text-stone-900">{ticket.plateNumber}</span>
@@ -121,7 +124,9 @@ export default function WeighTicket() {
             message={
               notice ??
               (printedCopy
-                ? `Copy ${String(printedCopy).padStart(2, '0')} sent to the printer.`
+                ? t('weighbridge.copy_sent_to_the_printer', {
+                    copy: String(printedCopy).padStart(2, '0'),
+                  })
                 : (checkedOut ?? null))
             }
           />
@@ -140,7 +145,7 @@ export default function WeighTicket() {
                 setDialog('correct')
               }}
             >
-              Edit
+              {t('common.edit')}
             </Button>
             <Button
               type="button"
@@ -148,7 +153,7 @@ export default function WeighTicket() {
               icon={<Printer className="size-5" />}
               onClick={() => printTicketText(testPrintText(ticket.text))}
             >
-              Test print
+              {t('weighbridge.test_print')}
             </Button>
             <Button
               type="button"
@@ -159,7 +164,7 @@ export default function WeighTicket() {
                 setDialog('checkOut')
               }}
             >
-              Check out
+              {t('common.check_out')}
             </Button>
           </>
         ) : (
@@ -170,7 +175,7 @@ export default function WeighTicket() {
               icon={<Download className="size-5" />}
               onClick={() => downloadText(`${ticket.weighingNumber}.txt`, ticket.text)}
             >
-              Save
+              {t('weighbridge.save')}
             </Button>
             <Button
               type="button"
@@ -181,7 +186,7 @@ export default function WeighTicket() {
                 setDialog('correct')
               }}
             >
-              Correct
+              {t('weighbridge.correct')}
             </Button>
             <Button
               type="button"
@@ -189,7 +194,9 @@ export default function WeighTicket() {
               icon={<Printer className="size-5" />}
               onClick={startPrint}
             >
-              Print copy {String(ticket.copyNumber).padStart(2, '0')}
+              {t('weighbridge.print_copy', {
+                copy: String(ticket.copyNumber).padStart(2, '0'),
+              })}
             </Button>
           </>
         )
@@ -199,17 +206,15 @@ export default function WeighTicket() {
 
       <DetailCard
         flush
-        title="Ticket preview"
+        title={t('weighbridge.ticket_preview')}
         description={
-          preview
-            ? 'Check the net and the ticket. Edit corrects the ticket details with a reason; Test print is not counted as a copy. Check out completes the trip and frees the RFID card.'
-            : 'Each Print is counted as a numbered copy; copies after the first need a reason. Save downloads the ticket as a text file.'
+          preview ? t('weighbridge.check_the_net') : t('weighbridge.each_print_is_counted_as')
         }
         icon={<Printer className="size-4 text-stone-400" />}
       >
         <div className="flex justify-center rounded-b-2xl bg-stone-100 p-6">
           <pre
-            aria-label="Ticket preview"
+            aria-label={t('weighbridge.ticket_preview')}
             className="w-fit bg-white px-5 py-6 font-mono text-[13px] leading-snug text-stone-900 shadow-sm"
           >
             {ticket.text}
@@ -247,7 +252,7 @@ export default function WeighTicket() {
           onSaved={() => {
             setDialog(null)
             setPrintedCopy(null)
-            setNotice('Correction saved. Print the ticket again if the driver needs the new one.')
+            setNotice(t('weighbridge.correction_saved_print_the_ticket'))
           }}
         />
       )}

@@ -7,6 +7,21 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:5176',
     headless: true,
+    // The tests read the English texts; a visitor without a choice gets Indonesian.
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: 'http://127.0.0.1:5176',
+          localStorage: [
+            {
+              name: 'awb-language',
+              value: 'en',
+            },
+          ],
+        },
+      ],
+    },
   },
   webServer: [
     {

@@ -1,0 +1,3070 @@
+{
+  "auth.account_changed_please_sign": {
+    "id": "Akun berubah. Silakan masuk lagi.",
+    "en": "Account changed. Please sign in again."
+  },
+  "auth.automated_weighbridge_gate_access_control": {
+    "id": "Timbangan Otomatis & Kontrol Akses Gerbang",
+    "en": "Automated Weighbridge & Gate Access Control"
+  },
+  "auth.awb_dws_logistics": {
+    "id": "AWB-DWS Logistics",
+    "en": "AWB-DWS Logistics"
+  },
+  "auth.awb_pre_registration": {
+    "id": "Pra-Registrasi AWB",
+    "en": "AWB Pre-Registration"
+  },
+  "auth.manage_supplier_arrivals_digital_pre": {
+    "id": "Kelola kedatangan pemasok, antrean pra-registrasi digital, dan tiket timbangan di satu tempat.",
+    "en": "Manage supplier arrivals, digital pre-registration queues, and weighbridge ticketing in one place."
+  },
+  "auth.role_denied": {
+    "id": "Akses ditolak untuk peran {role}",
+    "en": "Access denied for role {role}"
+  },
+  "auth.self_service_password_recovery": {
+    "id": "Pemulihan kata sandi mandiri belum tersedia. Silakan hubungi administrator.",
+    "en": "Self-service password recovery is not yet available. Please contact your administrator for assistance."
+  },
+  "auth.too_many_requests_try_again": {
+    "id": "Terlalu banyak permintaan. Coba lagi nanti.",
+    "en": "Too many requests. Try again later."
+  },
+  "bel.action_reason": {
+    "id": "Alasan tindakan",
+    "en": "Action reason"
+  },
+  "bel.add_allocation": {
+    "id": "Tambah alokasi",
+    "en": "Add allocation"
+  },
+  "bel.add_at_least_one_po": {
+    "id": "Tambahkan minimal satu baris alokasi PO.",
+    "en": "Add at least one PO allocation line."
+  },
+  "bel.allocated_po_qty": {
+    "id": "Kuantitas alokasi / PO",
+    "en": "Allocated / PO qty"
+  },
+  "bel.allocation": {
+    "id": "Alokasi #{index}{po}",
+    "en": "Allocation #{index}{po}"
+  },
+  "bel.allocations_approved": {
+    "id": "Alokasi disetujui",
+    "en": "Allocations approved"
+  },
+  "bel.allocations_transport": {
+    "id": "Alokasi & transportasi",
+    "en": "Allocations & transport"
+  },
+  "bel.approve": {
+    "id": "Setujui {number}?",
+    "en": "Approve {number}?"
+  },
+  "bel.approve_stage": {
+    "id": "Setujui & teruskan",
+    "en": "Approve & stage"
+  },
+  "bel.back_to_bel_list": {
+    "id": "Kembali ke daftar BEL",
+    "en": "Back to BEL list"
+  },
+  "bel.bel_detail": {
+    "id": "Detail BEL",
+    "en": "BEL detail"
+  },
+  "bel.bel_pre_registration_is_only": {
+    "id": "Pra-registrasi BEL hanya untuk vendor dan operator internal",
+    "en": "BEL pre-registration is only available for vendors and internal operators"
+  },
+  "bel.bel_registration": {
+    "id": "Registrasi BEL",
+    "en": "BEL registration"
+  },
+  "bel.bel_request_cannot_be_cancelled": {
+    "id": "Permintaan BEL tidak bisa dibatalkan pada status ini",
+    "en": "BEL request cannot be cancelled in its current status"
+  },
+  "bel.bel_request_has_no_submitted": {
+    "id": "Permintaan BEL ini tidak punya baris yang bisa disetujui",
+    "en": "BEL request has no submitted lines to approve"
+  },
+  "bel.bel_request_was_not_found": {
+    "id": "Permintaan BEL tidak ditemukan",
+    "en": "BEL request was not found"
+  },
+  "bel.bel_request_was_updated_elsewhere": {
+    "id": "Permintaan BEL sudah diperbarui di tempat lain; muat ulang lalu coba lagi",
+    "en": "BEL request was updated elsewhere; refresh and retry"
+  },
+  "bel.cancel_bel": {
+    "id": "Batalkan BEL",
+    "en": "Cancel BEL"
+  },
+  "bel.choose_a_purchase_order_above": {
+    "id": "Pilih purchase order di atas untuk menambah alokasi kendaraan.",
+    "en": "Choose a purchase order above to add vehicle allocations."
+  },
+  "bel.confirm_rejection": {
+    "id": "Konfirmasi penolakan",
+    "en": "Confirm rejection"
+  },
+  "bel.could_not_approve_bel_registration": {
+    "id": "Registrasi BEL gagal disetujui.",
+    "en": "Could not approve BEL registration."
+  },
+  "bel.could_not_cancel_bel_registration": {
+    "id": "Registrasi BEL gagal dibatalkan.",
+    "en": "Could not cancel BEL registration."
+  },
+  "bel.could_not_load_bel_registration": {
+    "id": "Registrasi BEL gagal dimuat.",
+    "en": "Could not load BEL registration."
+  },
+  "bel.could_not_load_sap_po": {
+    "id": "Item PO SAP gagal dimuat.",
+    "en": "Could not load SAP PO items."
+  },
+  "bel.could_not_reject_bel_registration": {
+    "id": "Registrasi BEL gagal ditolak.",
+    "en": "Could not reject BEL registration."
+  },
+  "bel.could_not_submit_bel_registration": {
+    "id": "Registrasi BEL gagal diajukan.",
+    "en": "Could not submit BEL registration."
+  },
+  "bel.driver_not_in_sap": {
+    "id": "Supir {license} tidak ditemukan di master SAP",
+    "en": "Driver {license} was not found in SAP master"
+  },
+  "bel.driver_sim": {
+    "id": "Supir (SIM)",
+    "en": "Driver (SIM)"
+  },
+  "bel.driver_sim_line": {
+    "id": "SIM supir baris {index}",
+    "en": "Driver SIM line {index}"
+  },
+  "bel.edit_bel_registration": {
+    "id": "Ubah registrasi BEL",
+    "en": "Edit BEL registration"
+  },
+  "bel.enter_reason_min_3_characters": {
+    "id": "Isi alasan (minimal 3 karakter)...",
+    "en": "Enter reason (min 3 characters)..."
+  },
+  "bel.exceeds_remaining_po_quota": {
+    "id": "Melebihi sisa kuota PO ({remainingForLine} {uom})",
+    "en": "Exceeds remaining PO quota ({remainingForLine} {uom})"
+  },
+  "bel.failed_to_save_bel_registration": {
+    "id": "Registrasi BEL gagal disimpan.",
+    "en": "Failed to save BEL registration."
+  },
+  "bel.keep_registration": {
+    "id": "Jangan batalkan",
+    "en": "Keep registration"
+  },
+  "bel.line_allocated_quantity_exceeds_remaining": {
+    "id": "Baris #{i}: kuantitas alokasi melebihi sisa PO.",
+    "en": "Line #{i}: allocated quantity exceeds remaining PO balance."
+  },
+  "bel.line_driver_sim_number": {
+    "id": "Baris #{i}: nomor SIM supir wajib diisi.",
+    "en": "Line #{i}: driver SIM number is required."
+  },
+  "bel.line_enter_a_positive_quantity": {
+    "id": "Baris #{i}: isi kuantitas lebih dari nol.",
+    "en": "Line #{i}: enter a positive quantity."
+  },
+  "bel.line_loading_date_is_required": {
+    "id": "Baris #{i}: tanggal muat wajib diisi.",
+    "en": "Line #{i}: loading date is required."
+  },
+  "bel.line_select_a_po_item": {
+    "id": "Baris #{i}: pilih item PO.",
+    "en": "Line #{i}: select a PO item."
+  },
+  "bel.line_vehicle_plate_number": {
+    "id": "Baris #{i}: plat kendaraan wajib diisi.",
+    "en": "Line #{i}: vehicle plate number is required."
+  },
+  "bel.loading_date_line": {
+    "id": "Tanggal muat baris {index}",
+    "en": "Loading date line {index}"
+  },
+  "bel.logistics_approval_permission_is_required": {
+    "id": "Membutuhkan izin persetujuan Logistik",
+    "en": "Logistics approval permission is required"
+  },
+  "bel.max": {
+    "id": "Maks. {remainingForLine} {uom}",
+    "en": "Max {remainingForLine} {uom}"
+  },
+  "bel.no_bel_registrations": {
+    "id": "Tidak ada registrasi BEL dengan status ini.",
+    "en": "No BEL registrations with this status."
+  },
+  "bel.no_bel_registrations_yet": {
+    "id": "Belum ada registrasi BEL.",
+    "en": "No BEL registrations yet."
+  },
+  "bel.no_eligible_open_trade_po": {
+    "id": "Tidak ada item PO trade terbuka yang memenuhi syarat untuk vendor ini.",
+    "en": "No eligible open trade PO items returned for this vendor."
+  },
+  "bel.no_open_po_items": {
+    "id": "Tidak ada item PO terbuka untuk vendor ini.",
+    "en": "No open PO items for this vendor."
+  },
+  "bel.no_po_item_matches": {
+    "id": "Tidak ada item PO yang cocok.",
+    "en": "No PO item matches."
+  },
+  "bel.no_registered_sap_driver_matched": {
+    "id": "Tidak ada supir terdaftar di SAP yang cocok.",
+    "en": "No registered SAP driver matched."
+  },
+  "bel.no_registered_sap_vehicle_matched": {
+    "id": "Tidak ada kendaraan terdaftar di SAP yang cocok.",
+    "en": "No registered SAP vehicle matched."
+  },
+  "bel.not_assigned_to_plant": {
+    "id": "Anda tidak ditugaskan di plant {plant}",
+    "en": "You are not assigned to plant {plant}"
+  },
+  "bel.of_trucks_approved": {
+    "id": "{approvedCount} dari {lineCount} truk disetujui",
+    "en": "{approvedCount} of {lineCount} trucks approved"
+  },
+  "bel.only_draft_or_rejected_bel": {
+    "id": "Hanya permintaan BEL berstatus draf atau ditolak yang bisa diubah",
+    "en": "Only draft or rejected BEL requests can be edited"
+  },
+  "bel.only_draft_or_rejected_bel_requests": {
+    "id": "Hanya permintaan BEL berstatus draf atau ditolak yang bisa diajukan",
+    "en": "Only draft or rejected BEL requests can be submitted"
+  },
+  "bel.only_submitted_bel_requests_can": {
+    "id": "Hanya permintaan BEL yang sudah diajukan yang bisa disetujui",
+    "en": "Only submitted BEL requests can be approved"
+  },
+  "bel.only_submitted_bel_requests_can_be": {
+    "id": "Hanya permintaan BEL yang sudah diajukan yang bisa ditolak",
+    "en": "Only submitted BEL requests can be rejected"
+  },
+  "bel.optional_remark_for_logistics": {
+    "id": "Keterangan opsional untuk logistik",
+    "en": "Optional remark for logistics"
+  },
+  "bel.ordered_gr": {
+    "id": "Dipesan {orderedQuantity} · GR {sapReceivedQuantity} {uom}",
+    "en": "Ordered {orderedQuantity} · GR {sapReceivedQuantity} {uom}"
+  },
+  "bel.ordered_quantity": {
+    "id": "Kuantitas pesanan",
+    "en": "Ordered quantity"
+  },
+  "bel.plan_vendor_deliveries_using": {
+    "id": "Rencanakan pengiriman vendor dari purchase order SAP Anda.",
+    "en": "Plan vendor deliveries using your SAP purchase orders."
+  },
+  "bel.planned_loading_date": {
+    "id": "Rencana tanggal muat",
+    "en": "Planned loading date"
+  },
+  "bel.po_allocation_lines": {
+    "id": "Baris alokasi PO",
+    "en": "PO allocation lines"
+  },
+  "bel.po_is_marked_completed": {
+    "id": "PO {poNumber}/{poItem} sudah ditandai selesai di SAP",
+    "en": "PO {poNumber}/{poItem} is marked completed in SAP"
+  },
+  "bel.po_item_does_not_belong": {
+    "id": "Item PO ini bukan milik vendor ini",
+    "en": "PO item does not belong to this vendor"
+  },
+  "bel.po_number_item": {
+    "id": "Nomor / item PO",
+    "en": "PO number / item"
+  },
+  "bel.po_remaining_quota_is": {
+    "id": "Sisa kuota PO {poNumber}/{poItem} adalah {available} {uom}",
+    "en": "PO {poNumber}/{poItem} remaining quota is {available} {uom}"
+  },
+  "bel.purchase_order": {
+    "id": "Purchase order",
+    "en": "Purchase order"
+  },
+  "bel.quantity": {
+    "id": "Kuantitas{uom}",
+    "en": "Quantity{uom}"
+  },
+  "bel.quantity_line": {
+    "id": "Kuantitas baris {index}",
+    "en": "Quantity line {index}"
+  },
+  "bel.quantity_must_be_a_positive": {
+    "id": "Kuantitas harus angka positif dengan paling banyak 6 angka desimal",
+    "en": "Quantity must be a positive number with up to 6 decimals"
+  },
+  "bel.quantity_must_be_positive": {
+    "id": "Kuantitas harus lebih dari nol",
+    "en": "Quantity must be positive"
+  },
+  "bel.registered_sap_master_driver": {
+    "id": "Supir yang terdaftar di master SAP",
+    "en": "Registered SAP master driver"
+  },
+  "bel.registered_sap_master_vehicle": {
+    "id": "Kendaraan yang terdaftar di master SAP",
+    "en": "Registered SAP master vehicle"
+  },
+  "bel.reject": {
+    "id": "Tolak {number}",
+    "en": "Reject {number}"
+  },
+  "bel.rejecting_releases_the_reserved_po": {
+    "id": "Penolakan melepas kuota PO yang dipesan, sehingga vendor bisa memperbaiki dan mengajukan lagi.",
+    "en": "Rejecting releases the reserved PO quota so the vendor can revise and resubmit."
+  },
+  "bel.remaining": {
+    "id": "{material} · {plantName} · sisa {available} {uom}",
+    "en": "{material} · {plantName} · {available} {uom} remaining"
+  },
+  "bel.remaining_po_quota": {
+    "id": "Sisa kuota PO",
+    "en": "Remaining PO quota"
+  },
+  "bel.remaining_po_quota_after_these": {
+    "id": "Sisa kuota PO setelah alokasi ini:",
+    "en": "Remaining PO quota after these allocations:"
+  },
+  "bel.remark_line": {
+    "id": "Keterangan baris {index}",
+    "en": "Remark line {index}"
+  },
+  "bel.remove_line": {
+    "id": "Hapus baris",
+    "en": "Remove line"
+  },
+  "bel.reserved_in_web": {
+    "id": "Dipesan lewat web",
+    "en": "Reserved in web"
+  },
+  "bel.sap_gr_quantity": {
+    "id": "Kuantitas GR SAP",
+    "en": "SAP GR quantity"
+  },
+  "bel.save_submit": {
+    "id": "Simpan & ajukan",
+    "en": "Save & submit"
+  },
+  "bel.search_bel_registrations": {
+    "id": "Cari registrasi BEL",
+    "en": "Search BEL registrations"
+  },
+  "bel.search_license_number_or_driver": {
+    "id": "Cari nomor SIM atau nama supir...",
+    "en": "Search license number or driver name..."
+  },
+  "bel.search_po_number_material": {
+    "id": "Cari nomor PO, material, atau plant...",
+    "en": "Search PO number, material or plant..."
+  },
+  "bel.search_vehicle_plate": {
+    "id": "Cari plat kendaraan...",
+    "en": "Search vehicle plate..."
+  },
+  "bel.select_a_po_item_first": {
+    "id": "Pilih item PO dulu",
+    "en": "Select a PO item first"
+  },
+  "bel.select_a_purchase_order_first": {
+    "id": "Pilih purchase order dulu.",
+    "en": "Select a purchase order first."
+  },
+  "bel.select_a_purchase_order_then": {
+    "id": "Pilih purchase order, lalu bagi kuantitasnya ke kendaraan.",
+    "en": "Select a purchase order, then allocate quantities to vehicles."
+  },
+  "bel.select_a_vendor_account": {
+    "id": "Pilih akun vendor",
+    "en": "Select a vendor account"
+  },
+  "bel.select_a_vendor_account_first": {
+    "id": "Pilih akun vendor dulu.",
+    "en": "Select a vendor account first."
+  },
+  "bel.select_both_a_registered_driver": {
+    "id": "Pilih supir dan kendaraan yang terdaftar sebelum mengajukan",
+    "en": "Select both a registered driver and vehicle before submitting"
+  },
+  "bel.select_vendor": {
+    "id": "Pilih vendor...",
+    "en": "Select vendor..."
+  },
+  "bel.selected_vendor_account_is_not": {
+    "id": "Akun vendor yang dipilih tidak aktif",
+    "en": "Selected vendor account is not active"
+  },
+  "bel.submit_bel": {
+    "id": "Ajukan BEL",
+    "en": "Submit BEL"
+  },
+  "bel.the_allocations_are_approved": {
+    "id": "Alokasi disetujui dan diteruskan ke SAP untuk diproses di gerbang.",
+    "en": "The allocations are approved and passed on to SAP for gate processing."
+  },
+  "bel.the_registration_is_cancelled": {
+    "id": "Registrasi dibatalkan dan kuota PO yang dipesan tersedia lagi. Tindakan ini tidak bisa diurungkan.",
+    "en": "The registration is cancelled and its reserved PO quota becomes available again. This cannot be undone."
+  },
+  "bel.this_reserves_the_po_quota": {
+    "id": "Kuota PO akan dipesan dan registrasi dikirim ke Logistik untuk disetujui.",
+    "en": "This reserves the PO quota and sends the registration to Logistics for approval."
+  },
+  "bel.transport_mode_line": {
+    "id": "Moda transportasi baris {index}",
+    "en": "Transport mode line {index}"
+  },
+  "bel.unable_to_load_bel_registrations": {
+    "id": "Registrasi BEL gagal dimuat.",
+    "en": "Unable to load BEL registrations."
+  },
+  "bel.vehicle_not_in_sap": {
+    "id": "Kendaraan {plate} tidak ditemukan di master SAP",
+    "en": "Vehicle {plate} was not found in SAP master"
+  },
+  "bel.vehicle_plate": {
+    "id": "Kendaraan (plat)",
+    "en": "Vehicle (Plate)"
+  },
+  "bel.vehicle_plate_line": {
+    "id": "Plat kendaraan baris {index}",
+    "en": "Vehicle plate line {index}"
+  },
+  "bel.vendor": {
+    "id": "Vendor",
+    "en": "Vendor"
+  },
+  "bel.vendor_account": {
+    "id": "Akun vendor",
+    "en": "Vendor account"
+  },
+  "bel.vendors_can_only_access_their": {
+    "id": "Vendor hanya bisa membuka registrasinya sendiri",
+    "en": "Vendors can only access their own registrations"
+  },
+  "common.a_air": {
+    "id": "A - Udara",
+    "en": "A - Air"
+  },
+  "common.access": {
+    "id": "Akses",
+    "en": "Access"
+  },
+  "common.access_denied": {
+    "id": "Akses ditolak",
+    "en": "Access denied"
+  },
+  "common.action": {
+    "id": "Aksi",
+    "en": "Action"
+  },
+  "common.actions": {
+    "id": "Aksi",
+    "en": "Actions"
+  },
+  "common.active": {
+    "id": "Aktif",
+    "en": "Active"
+  },
+  "common.activity_history": {
+    "id": "Riwayat aktivitas",
+    "en": "Activity history"
+  },
+  "common.add_account": {
+    "id": "Tambah akun",
+    "en": "Add account"
+  },
+  "common.admin_role_required": {
+    "id": "Hanya untuk peran ADMIN",
+    "en": "ADMIN role required"
+  },
+  "common.all_plants": {
+    "id": "Semua plant",
+    "en": "All plants"
+  },
+  "common.all_statuses": {
+    "id": "Semua status",
+    "en": "All statuses"
+  },
+  "common.approve": {
+    "id": "Setujui",
+    "en": "Approve"
+  },
+  "common.approved": {
+    "id": "Disetujui",
+    "en": "Approved"
+  },
+  "common.back_to_overview": {
+    "id": "Kembali ke ringkasan",
+    "en": "Back to overview"
+  },
+  "common.bel_registrations": {
+    "id": "Registrasi BEL",
+    "en": "BEL registrations"
+  },
+  "common.cancel_registration": {
+    "id": "Batalkan registrasi",
+    "en": "Cancel registration"
+  },
+  "common.cancel_with_number": {
+    "id": "Batalkan {number}",
+    "en": "Cancel {number}"
+  },
+  "common.cancellation_reason": {
+    "id": "Alasan pembatalan",
+    "en": "Cancellation reason"
+  },
+  "common.checking_sap": {
+    "id": "Memeriksa SAP",
+    "en": "Checking SAP"
+  },
+  "common.contact": {
+    "id": "Kontak",
+    "en": "Contact"
+  },
+  "common.created": {
+    "id": "Dibuat",
+    "en": "Created"
+  },
+  "common.created_at": {
+    "id": "Dibuat pada",
+    "en": "Created at"
+  },
+  "common.creating_loading_note": {
+    "id": "Membuat loading note",
+    "en": "Creating loading note"
+  },
+  "common.customer_vendor": {
+    "id": "Customer / vendor",
+    "en": "Customer / vendor"
+  },
+  "common.description": {
+    "id": "Deskripsi",
+    "en": "Description"
+  },
+  "common.discard_changes": {
+    "id": "Buang perubahan",
+    "en": "Discard changes"
+  },
+  "common.dismiss": {
+    "id": "Tutup",
+    "en": "Dismiss"
+  },
+  "common.document_not_found": {
+    "id": "Dokumen tidak ditemukan.",
+    "en": "Document not found."
+  },
+  "common.document_not_found_2": {
+    "id": "Dokumen tidak ditemukan",
+    "en": "Document not found"
+  },
+  "common.download": {
+    "id": "Unduh",
+    "en": "Download"
+  },
+  "common.draft": {
+    "id": "Draf",
+    "en": "Draft"
+  },
+  "common.driver_vehicle": {
+    "id": "Supir & kendaraan",
+    "en": "Driver & vehicle"
+  },
+  "common.drivers_vehicles": {
+    "id": "Supir & kendaraan",
+    "en": "Drivers & vehicles"
+  },
+  "common.e_express": {
+    "id": "E - Ekspres",
+    "en": "E - Express"
+  },
+  "common.endpoint_not_found": {
+    "id": "Alamat API tidak ditemukan",
+    "en": "Endpoint not found"
+  },
+  "common.enter_a_reason_of_at": {
+    "id": "Isi alasan minimal 3 karakter.",
+    "en": "Enter a reason of at least 3 characters."
+  },
+  "common.expired": {
+    "id": "Kedaluwarsa",
+    "en": "Expired"
+  },
+  "common.full_name": {
+    "id": "Nama lengkap",
+    "en": "Full name"
+  },
+  "common.give_this_qr": {
+    "id": "Berikan QR ini kepada supir. Di plant, operator memindainya atau mengetik kodenya, lalu data registrasi terisi sendiri.",
+    "en": "Give this QR to the driver. At the plant the operator scans it or types the code, and the registration fills in."
+  },
+  "common.inactive": {
+    "id": "Nonaktif",
+    "en": "Inactive"
+  },
+  "common.invalid_quantity_use_at_most": {
+    "id": "Kuantitas tidak valid; gunakan paling banyak enam angka desimal",
+    "en": "Invalid quantity; use at most six decimal places"
+  },
+  "common.invalid_sap_payment_amount": {
+    "id": "Nilai pembayaran SAP tidak valid",
+    "en": "Invalid SAP payment amount"
+  },
+  "common.jul_registrations": {
+    "id": "Registrasi JUL",
+    "en": "JUL registrations"
+  },
+  "common.kpn_prereg": {
+    "id": "KPN Prereg",
+    "en": "KPN Prereg"
+  },
+  "common.l_light_vehicle": {
+    "id": "L - Kendaraan ringan",
+    "en": "L - Light vehicle"
+  },
+  "common.loading_date": {
+    "id": "Tanggal muat",
+    "en": "Loading date"
+  },
+  "common.loading_note_ready": {
+    "id": "Loading note siap",
+    "en": "Loading note ready"
+  },
+  "common.material": {
+    "id": "Material",
+    "en": "Material"
+  },
+  "common.material_plant": {
+    "id": "Material & plant",
+    "en": "Material & plant"
+  },
+  "common.module": {
+    "id": "Modul",
+    "en": "Module"
+  },
+  "common.new_bel_registration": {
+    "id": "Registrasi BEL baru",
+    "en": "New BEL registration"
+  },
+  "common.new_jul_registration": {
+    "id": "Registrasi JUL baru",
+    "en": "New JUL registration"
+  },
+  "common.no_preview_for_this_file": {
+    "id": "Berkas jenis ini tidak bisa dipratinjau.",
+    "en": "No preview for this file type."
+  },
+  "common.nothing_is_waiting_for_approval": {
+    "id": "Tidak ada yang menunggu persetujuan.",
+    "en": "Nothing is waiting for approval."
+  },
+  "common.open": {
+    "id": "Buka {number}",
+    "en": "Open {number}"
+  },
+  "common.overview": {
+    "id": "Ringkasan",
+    "en": "Overview"
+  },
+  "common.p_pipeline": {
+    "id": "P - Pipa",
+    "en": "P - Pipeline"
+  },
+  "common.partly_approved": {
+    "id": "Disetujui sebagian",
+    "en": "Partly approved"
+  },
+  "common.password_must_contain_between_1": {
+    "id": "Kata sandi harus 1 sampai 72 byte UTF-8",
+    "en": "Password must contain between 1 and 72 UTF-8 bytes"
+  },
+  "common.permission": {
+    "id": "Izin",
+    "en": "Permission"
+  },
+  "common.phone_number": {
+    "id": "Nomor telepon",
+    "en": "Phone number"
+  },
+  "common.plant": {
+    "id": "Plant",
+    "en": "Plant"
+  },
+  "common.plant_access": {
+    "id": "Akses plant",
+    "en": "Plant access"
+  },
+  "common.qr_code": {
+    "id": "Kode QR {code}",
+    "en": "QR code {code}"
+  },
+  "common.r_rail": {
+    "id": "R - Kereta",
+    "en": "R - Rail"
+  },
+  "common.reason_with_reason": {
+    "id": "Alasan: {reason}",
+    "en": "Reason: {reason}"
+  },
+  "common.registration": {
+    "id": "Registrasi",
+    "en": "Registration"
+  },
+  "common.registration_status": {
+    "id": "Status registrasi",
+    "en": "Registration status"
+  },
+  "common.registration_type": {
+    "id": "Jenis registrasi",
+    "en": "Registration type"
+  },
+  "common.registrations": {
+    "id": "Registrasi",
+    "en": "Registrations"
+  },
+  "common.reject": {
+    "id": "Tolak",
+    "en": "Reject"
+  },
+  "common.remark": {
+    "id": "Keterangan",
+    "en": "Remark"
+  },
+  "common.remark_with_remark": {
+    "id": "Keterangan: {remark}",
+    "en": "Remark: {remark}"
+  },
+  "common.request_date": {
+    "id": "Tanggal permintaan",
+    "en": "Request date"
+  },
+  "common.role": {
+    "id": "Peran",
+    "en": "Role"
+  },
+  "common.role_permissions": {
+    "id": "Izin peran",
+    "en": "Role permissions"
+  },
+  "common.roles": {
+    "id": "Peran",
+    "en": "Roles"
+  },
+  "common.roles_permissions": {
+    "id": "Peran & izin",
+    "en": "Roles & permissions"
+  },
+  "common.sap_drivers_trucks": {
+    "id": "Supir & truk SAP",
+    "en": "SAP drivers & trucks"
+  },
+  "common.sap_retry_needed": {
+    "id": "Perlu diulang di SAP",
+    "en": "SAP retry needed"
+  },
+  "common.save_changes": {
+    "id": "Simpan perubahan",
+    "en": "Save changes"
+  },
+  "common.save_draft": {
+    "id": "Simpan draf",
+    "en": "Save draft"
+  },
+  "common.schedule": {
+    "id": "Jadwal",
+    "en": "Schedule"
+  },
+  "common.search_registrations_or_documents": {
+    "id": "Cari registrasi atau dokumen…",
+    "en": "Search registrations or documents…"
+  },
+  "common.submit": {
+    "id": "Ajukan",
+    "en": "Submit"
+  },
+  "common.submit_with_number": {
+    "id": "Ajukan {number}?",
+    "en": "Submit {number}?"
+  },
+  "common.submitted": {
+    "id": "Diajukan",
+    "en": "Submitted"
+  },
+  "common.t_truck": {
+    "id": "T - Truk",
+    "en": "T - Truck"
+  },
+  "common.the_document_could_not_be": {
+    "id": "Dokumen gagal dimuat.",
+    "en": "The document could not be loaded."
+  },
+  "common.transport_mode": {
+    "id": "Moda transportasi",
+    "en": "Transport mode"
+  },
+  "common.truck_pass_for_the_plant": {
+    "id": "Tiket truk untuk gerbang plant",
+    "en": "Truck pass for the plant gate"
+  },
+  "common.use_letters_numbers_dots_underscores": {
+    "id": "Gunakan huruf, angka, titik, garis bawah, @, atau tanda hubung",
+    "en": "Use letters, numbers, dots, underscores, @ or hyphens"
+  },
+  "common.user": {
+    "id": "Pengguna",
+    "en": "User"
+  },
+  "common.user_management": {
+    "id": "Pengelolaan akun",
+    "en": "User management"
+  },
+  "common.v_vessel": {
+    "id": "V - Kapal",
+    "en": "V - Vessel"
+  },
+  "common.vehicle": {
+    "id": "Kendaraan",
+    "en": "Vehicle"
+  },
+  "common.w_waterway": {
+    "id": "W - Jalur air",
+    "en": "W - Waterway"
+  },
+  "common.waiting_for_approval": {
+    "id": "Menunggu persetujuan",
+    "en": "Waiting for approval"
+  },
+  "common.workspace": {
+    "id": "Ruang kerja",
+    "en": "Workspace"
+  },
+  "common.you_do_not_have_permission": {
+    "id": "Anda tidak punya izin untuk melihat dokumen ini.",
+    "en": "You do not have permission to view this document."
+  },
+  "common.you_have_unsaved_changes": {
+    "id": "Ada perubahan yang belum disimpan",
+    "en": "You have unsaved changes"
+  },
+  "dashboard.all_partners": {
+    "id": "Semua mitra",
+    "en": "All partners"
+  },
+  "dashboard.all_types": {
+    "id": "Semua jenis",
+    "en": "All types"
+  },
+  "dashboard.date_field": {
+    "id": "Jenis tanggal",
+    "en": "Date field"
+  },
+  "dashboard.date_from": {
+    "id": "Dari tanggal",
+    "en": "Date from"
+  },
+  "dashboard.date_to": {
+    "id": "Sampai tanggal",
+    "en": "Date to"
+  },
+  "dashboard.do_po_number": {
+    "id": "Nomor DO / PO",
+    "en": "DO / PO number"
+  },
+  "dashboard.driver_vehicle": {
+    "id": "Supir / kendaraan",
+    "en": "Driver / vehicle"
+  },
+  "dashboard.export_excel": {
+    "id": "Ekspor Excel",
+    "en": "Export Excel"
+  },
+  "dashboard.item": {
+    "id": "Item {documentItem}",
+    "en": "Item {documentItem}"
+  },
+  "dashboard.ln": {
+    "id": "LN {loadingNoteNumber}",
+    "en": "LN {loadingNoteNumber}"
+  },
+  "dashboard.no_registration_records_found": {
+    "id": "Tidak ada data registrasi.",
+    "en": "No registration records found."
+  },
+  "dashboard.planned_qty": {
+    "id": "Kuantitas rencana",
+    "en": "Planned qty"
+  },
+  "dashboard.registration_report": {
+    "id": "Laporan registrasi",
+    "en": "Registration report"
+  },
+  "dashboard.search_registration_do_po_plate": {
+    "id": "Cari registrasi, DO/PO, plat, SIM…",
+    "en": "Search registration, DO/PO, plate, license…"
+  },
+  "dashboard.truck_registrations_across_jul": {
+    "id": "Registrasi truk JUL dan BEL, bisa diekspor ke Excel.",
+    "en": "Truck registrations across JUL and BEL, with export to Excel."
+  },
+  "dashboard.unable_to_load_registration_report": {
+    "id": "Laporan registrasi gagal dimuat.",
+    "en": "Unable to load registration report."
+  },
+  "dashboard.welcome_back_monitor_and_export": {
+    "id": "Selamat datang kembali, {firstName}. Pantau dan ekspor aktivitas registrasi.",
+    "en": "Welcome back, {firstName}. Monitor and export registration activities."
+  },
+  "document.category_must_be_sim_driver": {
+    "id": "Kategori harus sim, driver, atau stnk",
+    "en": "Category must be sim, driver or stnk"
+  },
+  "document.choose_a_file_to_upload": {
+    "id": "Pilih berkas yang akan diunggah",
+    "en": "Choose a file to upload"
+  },
+  "document.document_unavailable": {
+    "id": "Dokumen tidak tersedia",
+    "en": "Document unavailable"
+  },
+  "document.invalid_upload": {
+    "id": "Unggahan tidak valid",
+    "en": "Invalid upload"
+  },
+  "document.maximum_file_size_is_5": {
+    "id": "Ukuran berkas maksimal 5 MB",
+    "en": "Maximum file size is 5 MB"
+  },
+  "document.only_matching_jpeg_png": {
+    "id": "Hanya berkas JPEG, PNG, atau PDF yang sesuai yang diterima",
+    "en": "Only matching JPEG, PNG or PDF files are accepted"
+  },
+  "driver_request.a_clear_stnk_photo_speeds": {
+    "id": "Foto STNK yang jelas mempercepat pemeriksaan.",
+    "en": "A clear STNK photo speeds up review."
+  },
+  "driver_request.a_driver_request_cannot_become": {
+    "id": "Permintaan supir tidak bisa diubah menjadi permintaan kendaraan",
+    "en": "A driver request cannot become a vehicle request"
+  },
+  "driver_request.a_pending_or_approved_request": {
+    "id": "Sudah ada permintaan yang menunggu atau disetujui untuk nomor SIM atau plat ini",
+    "en": "A pending or approved request already exists for this license number or plate number"
+  },
+  "driver_request.a_pending_or_approved_request_already": {
+    "id": "Sudah ada permintaan yang menunggu atau disetujui untuk nomor SIM ini",
+    "en": "A pending or approved request already exists for this license number"
+  },
+  "driver_request.a_pending_or_approved_request_already_exists": {
+    "id": "Sudah ada permintaan yang menunggu atau disetujui untuk nomor plat ini",
+    "en": "A pending or approved request already exists for this plate number"
+  },
+  "driver_request.address_line_1": {
+    "id": "Alamat baris 1",
+    "en": "Address line 1"
+  },
+  "driver_request.address_line_2": {
+    "id": "Alamat baris 2",
+    "en": "Address line 2"
+  },
+  "driver_request.address_line_3": {
+    "id": "Alamat baris 3",
+    "en": "Address line 3"
+  },
+  "driver_request.after_approval": {
+    "id": "Setelah disetujui, data {noun} menunggu SAP lalu dikirim ke {plant} setelah dikonfirmasi SAP.",
+    "en": "After approval the {noun} waits for SAP. It is sent to {plant} once SAP confirms it."
+  },
+  "driver_request.already_approved": {
+    "id": "Permintaan sudah disetujui",
+    "en": "Request is already approved"
+  },
+  "driver_request.already_processed": {
+    "id": "Permintaan sudah diproses",
+    "en": "Request is already processed"
+  },
+  "driver_request.already_rejected": {
+    "id": "Permintaan sudah ditolak",
+    "en": "Request is already rejected"
+  },
+  "driver_request.already_sent_to_plant": {
+    "id": "Permintaan sudah dikirim ke plant",
+    "en": "Request is already sent_to_plant"
+  },
+  "driver_request.any_unsaved_changes_will_be": {
+    "id": "Perubahan yang belum disimpan akan hilang.",
+    "en": "Any unsaved changes will be lost."
+  },
+  "driver_request.approve": {
+    "id": "Setujui {label}",
+    "en": "Approve {label}"
+  },
+  "driver_request.approve_request": {
+    "id": "Setujui permintaan",
+    "en": "Approve request"
+  },
+  "driver_request.approved_by": {
+    "id": "Disetujui oleh {name}",
+    "en": "Approved by {name}"
+  },
+  "driver_request.approved_by_logistics_you_can": {
+    "id": "Disetujui Logistik. Data {noun} ini bisa dipakai setelah dibuat oleh SAP.",
+    "en": "Approved by Logistics. You can use this {noun} once SAP has created it."
+  },
+  "driver_request.approved_waiting_for_sap": {
+    "id": "Disetujui. Menunggu SAP membuatnya.",
+    "en": "Approved. Waiting for SAP to create it."
+  },
+  "driver_request.approved_waiting_for_sap_2": {
+    "id": "Disetujui · menunggu SAP",
+    "en": "Approved · waiting for SAP"
+  },
+  "driver_request.as_printed_on_the_driver": {
+    "id": "Sesuai yang tercetak di SIM.",
+    "en": "As printed on the driver license (SIM)."
+  },
+  "driver_request.as_printed_on_the_stnk": {
+    "id": "Sesuai yang tercetak di STNK.",
+    "en": "As printed on the STNK."
+  },
+  "driver_request.birth_place_and_date": {
+    "id": "Tempat dan tanggal lahir",
+    "en": "Birth place and date"
+  },
+  "driver_request.choose_one_of_your_active": {
+    "id": "Pilih salah satu plant aktif Anda",
+    "en": "Choose one of your active plants"
+  },
+  "driver_request.clear_photos_speed_up": {
+    "id": "Foto yang jelas mempercepat pemeriksaan Logistik.",
+    "en": "Clear photos speed up the Logistics review."
+  },
+  "driver_request.click_or_drag_a_file": {
+    "id": "Klik atau seret berkas ke sini",
+    "en": "Click or drag a file here"
+  },
+  "driver_request.correct_the_rejected_details": {
+    "id": "Perbaiki data yang ditolak, lalu ajukan lagi untuk diperiksa Logistik.",
+    "en": "Correct the rejected details and submit again for Logistics review."
+  },
+  "driver_request.created_in_sap_and_sent": {
+    "id": "Sudah dibuat di SAP dan dikirim ke plant.",
+    "en": "Created in SAP and sent to the plant."
+  },
+  "driver_request.cursor_pagination_requires_page_1": {
+    "id": "Paginasi cursor membutuhkan halaman 1 dan urutan dari yang terbaru",
+    "en": "Cursor pagination requires page 1 and descending creation order"
+  },
+  "driver_request.date_of_birth": {
+    "id": "Tanggal lahir",
+    "en": "Date of birth"
+  },
+  "driver_request.date_of_birth_is_required": {
+    "id": "Tanggal lahir wajib diisi",
+    "en": "Date of birth is required"
+  },
+  "driver_request.discard_changes": {
+    "id": "Buang perubahan?",
+    "en": "Discard changes?"
+  },
+  "driver_request.driver_details": {
+    "id": "Data supir",
+    "en": "Driver details"
+  },
+  "driver_request.driver_license_sim": {
+    "id": "SIM supir",
+    "en": "Driver license (SIM)"
+  },
+  "driver_request.driver_noun": {
+    "id": "supir",
+    "en": "driver"
+  },
+  "driver_request.driver_photo": {
+    "id": "foto supir",
+    "en": "driver photo"
+  },
+  "driver_request.driver_request": {
+    "id": "Permintaan supir",
+    "en": "Driver request"
+  },
+  "driver_request.driver_request_is_already_processed": {
+    "id": "Permintaan supir sudah diproses",
+    "en": "Driver request is already processed"
+  },
+  "driver_request.driver_request_submitted": {
+    "id": "Permintaan supir sudah diajukan.",
+    "en": "Driver request submitted."
+  },
+  "driver_request.drop_to_upload": {
+    "id": "Lepaskan untuk mengunggah",
+    "en": "Drop to upload"
+  },
+  "driver_request.e_g_b_1234_xyz": {
+    "id": "mis. B 1234 XYZ",
+    "en": "e.g. B 1234 XYZ"
+  },
+  "driver_request.enter_a_rejection_reason": {
+    "id": "Isi alasan penolakan.",
+    "en": "Enter a rejection reason."
+  },
+  "driver_request.enter_a_rejection_reason_2": {
+    "id": "Isi alasan penolakan",
+    "en": "Enter a rejection reason"
+  },
+  "driver_request.explain_what_needs_to_be": {
+    "id": "Jelaskan apa yang perlu diperbaiki",
+    "en": "Explain what needs to be corrected"
+  },
+  "driver_request.home_city": {
+    "id": "Kota asal",
+    "en": "Home city"
+  },
+  "driver_request.in_review": {
+    "id": "Sedang diperiksa",
+    "en": "In review"
+  },
+  "driver_request.insufficient_permission_to_review_driver": {
+    "id": "Anda tidak punya izin untuk memeriksa permintaan supir dan kendaraan",
+    "en": "Insufficient permission to review driver and vehicle requests"
+  },
+  "driver_request.is_required": {
+    "id": "{label} wajib diisi",
+    "en": "{label} is required"
+  },
+  "driver_request.jpeg_png_or_pdf_up": {
+    "id": "JPEG, PNG, atau PDF · maks. 5 MB",
+    "en": "JPEG, PNG or PDF · up to 5 MB"
+  },
+  "driver_request.license_number": {
+    "id": "Nomor SIM",
+    "en": "License number"
+  },
+  "driver_request.license_number_sim": {
+    "id": "Nomor SIM",
+    "en": "License number (SIM)"
+  },
+  "driver_request.license_photo": {
+    "id": "Foto SIM",
+    "en": "License photo"
+  },
+  "driver_request.license_photo_2": {
+    "id": "foto SIM",
+    "en": "license photo"
+  },
+  "driver_request.loading_plants": {
+    "id": "Memuat plant…",
+    "en": "Loading plants…"
+  },
+  "driver_request.maximum_50_characters": {
+    "id": "Maksimal 50 karakter",
+    "en": "Maximum 50 characters"
+  },
+  "driver_request.maximum_characters": {
+    "id": "Maksimal {max} karakter",
+    "en": "Maximum {max} characters"
+  },
+  "driver_request.needs_revision": {
+    "id": "Perlu perbaikan",
+    "en": "Needs revision"
+  },
+  "driver_request.new_driver": {
+    "id": "Supir baru",
+    "en": "New driver"
+  },
+  "driver_request.new_request": {
+    "id": "Permintaan {noun} baru",
+    "en": "New {noun} request"
+  },
+  "driver_request.new_vehicle": {
+    "id": "Kendaraan baru",
+    "en": "New vehicle"
+  },
+  "driver_request.no_requests": {
+    "id": "Tidak ada permintaan {noun}",
+    "en": "No {noun} requests"
+  },
+  "driver_request.no_requests_match_these_filters": {
+    "id": "Tidak ada permintaan {noun} yang cocok dengan filter ini.",
+    "en": "No {noun} requests match these filters."
+  },
+  "driver_request.note_for_the_requester": {
+    "id": "Catatan untuk pemohon",
+    "en": "Note for the requester"
+  },
+  "driver_request.only_approved_requests_can_be": {
+    "id": "Hanya permintaan yang disetujui yang bisa dikonfirmasi di SAP",
+    "en": "Only approved requests can be confirmed in SAP"
+  },
+  "driver_request.only_rejected_requests_can_be": {
+    "id": "Hanya permintaan yang ditolak yang bisa diajukan lagi",
+    "en": "Only rejected requests can be resubmitted"
+  },
+  "driver_request.pending_review": {
+    "id": "Menunggu pemeriksaan",
+    "en": "Pending review"
+  },
+  "driver_request.place_of_birth": {
+    "id": "Tempat lahir",
+    "en": "Place of birth"
+  },
+  "driver_request.plant_filter": {
+    "id": "Filter plant",
+    "en": "Plant filter"
+  },
+  "driver_request.plant_is_required": {
+    "id": "Plant wajib dipilih",
+    "en": "Plant is required"
+  },
+  "driver_request.plant_target": {
+    "id": "Plant tujuan",
+    "en": "Plant target"
+  },
+  "driver_request.plate_number": {
+    "id": "Nomor plat",
+    "en": "Plate number"
+  },
+  "driver_request.preview": {
+    "id": "Pratinjau {label}",
+    "en": "Preview {label}"
+  },
+  "driver_request.preview_of": {
+    "id": "Pratinjau {label}",
+    "en": "{label} preview"
+  },
+  "driver_request.ready_to_use": {
+    "id": "Siap dipakai",
+    "en": "Ready to use"
+  },
+  "driver_request.register_a_for_logistics_review": {
+    "id": "Daftarkan {noun} untuk ditinjau Logistik. Setelah dikonfirmasi SAP, data ini bisa dipakai di registrasi.",
+    "en": "Register a {noun} for Logistics review. Once SAP confirms it, it can be used on registrations."
+  },
+  "driver_request.register_drivers_and_vehicles_once": {
+    "id": "Daftarkan supir dan kendaraan. Setelah dikonfirmasi SAP, datanya bisa dipakai pada registrasi.",
+    "en": "Register drivers and vehicles. Once SAP confirms them, they can be used on registrations."
+  },
+  "driver_request.registered_in_sap_you_can": {
+    "id": "Sudah terdaftar di SAP. Data {noun} ini bisa dipilih pada registrasi.",
+    "en": "Registered in SAP. You can select this {noun} on a registration."
+  },
+  "driver_request.reject": {
+    "id": "Tolak {label}",
+    "en": "Reject {label}"
+  },
+  "driver_request.reject_request": {
+    "id": "Tolak permintaan",
+    "en": "Reject request"
+  },
+  "driver_request.rejected_by": {
+    "id": "Ditolak oleh {name}",
+    "en": "Rejected by {name}"
+  },
+  "driver_request.rejection_reason": {
+    "id": "Alasan penolakan",
+    "en": "Rejection reason"
+  },
+  "driver_request.request_data_not_found": {
+    "id": "Data permintaan tidak ditemukan.",
+    "en": "Request data not found."
+  },
+  "driver_request.request_has_no_approved_plant": {
+    "id": "Permintaan ini tidak punya plant yang disetujui",
+    "en": "Request has no approved plant"
+  },
+  "driver_request.request_not_found": {
+    "id": "Permintaan tidak ditemukan",
+    "en": "Request not found"
+  },
+  "driver_request.request_type": {
+    "id": "Jenis permintaan",
+    "en": "Request type"
+  },
+  "driver_request.requested_by": {
+    "id": "Diminta oleh",
+    "en": "Requested by"
+  },
+  "driver_request.review_driver_and_vehicle_requests": {
+    "id": "Periksa permintaan supir dan kendaraan. Yang disetujui dikirim ke plant setelah dikonfirmasi SAP.",
+    "en": "Review driver and vehicle requests. Approved ones go to the plant once SAP confirms them."
+  },
+  "driver_request.review_history": {
+    "id": "Riwayat pemeriksaan",
+    "en": "Review history"
+  },
+  "driver_request.revise": {
+    "id": "Perbaiki",
+    "en": "Revise"
+  },
+  "driver_request.revise_request": {
+    "id": "Perbaiki permintaan {noun}",
+    "en": "Revise {noun} request"
+  },
+  "driver_request.revision_submitted": {
+    "id": "Perbaikan sudah diajukan.",
+    "en": "Revision submitted."
+  },
+  "driver_request.saving": {
+    "id": "Menyimpan…",
+    "en": "Saving…"
+  },
+  "driver_request.see_the_reason_below": {
+    "id": "Lihat alasan di bawah, lalu ajukan perbaikan.",
+    "en": "See the reason below and submit a revision."
+  },
+  "driver_request.select_a_plant": {
+    "id": "Pilih plant",
+    "en": "Select a plant"
+  },
+  "driver_request.sent_to_plant": {
+    "id": "Dikirim ke plant",
+    "en": "Sent to plant"
+  },
+  "driver_request.status_filter": {
+    "id": "Filter status",
+    "en": "Status filter"
+  },
+  "driver_request.stnk_photo": {
+    "id": "Foto STNK",
+    "en": "STNK photo"
+  },
+  "driver_request.submit_request": {
+    "id": "Ajukan permintaan",
+    "en": "Submit request"
+  },
+  "driver_request.submit_revision": {
+    "id": "Ajukan perbaikan",
+    "en": "Submit revision"
+  },
+  "driver_request.supply_both_cursor_id": {
+    "id": "Kirim cursorId dan cursorAt bersamaan",
+    "en": "Supply both cursorId and cursorAt"
+  },
+  "driver_request.the_file_is_larger_than": {
+    "id": "Ukuran berkas lebih dari 5 MB.",
+    "en": "The file is larger than 5 MB."
+  },
+  "driver_request.the_plant_this_will_be": {
+    "id": "Plant tujuan pengiriman data ini setelah dikonfirmasi SAP.",
+    "en": "The plant this will be sent to once SAP confirms it."
+  },
+  "driver_request.the_requested_plant": {
+    "id": "plant yang diminta",
+    "en": "the requested plant"
+  },
+  "driver_request.this_driver_is_already_registered": {
+    "id": "Supir ini sudah terdaftar di SAP; pilih saat membuat registrasi",
+    "en": "This driver is already registered in SAP; select it when creating a registration"
+  },
+  "driver_request.this_vehicle_is_already_registered": {
+    "id": "Kendaraan ini sudah terdaftar di SAP; pilih saat membuat registrasi",
+    "en": "This vehicle is already registered in SAP; select it when creating a registration"
+  },
+  "driver_request.upload_the": {
+    "id": "Unggah {label}",
+    "en": "Upload the {label}"
+  },
+  "driver_request.uploaded": {
+    "id": "Terunggah",
+    "en": "Uploaded"
+  },
+  "driver_request.uploading": {
+    "id": "Mengunggah…",
+    "en": "Uploading…"
+  },
+  "driver_request.use_a_jpeg_png": {
+    "id": "Gunakan berkas JPEG, PNG, atau PDF.",
+    "en": "Use a JPEG, PNG or PDF file."
+  },
+  "driver_request.use_your_own_uploaded_document": {
+    "id": "Gunakan dokumen yang Anda unggah sendiri dengan kategori yang sesuai",
+    "en": "Use your own uploaded document with the matching category"
+  },
+  "driver_request.vehicle": {
+    "id": "Kendaraan {vehiclePlateNumber}",
+    "en": "Vehicle {vehiclePlateNumber}"
+  },
+  "driver_request.vehicle_details": {
+    "id": "Data kendaraan",
+    "en": "Vehicle details"
+  },
+  "driver_request.vehicle_noun": {
+    "id": "kendaraan",
+    "en": "vehicle"
+  },
+  "driver_request.vehicle_registration_stnk": {
+    "id": "STNK kendaraan",
+    "en": "Vehicle registration (STNK)"
+  },
+  "driver_request.vehicle_request": {
+    "id": "Permintaan kendaraan",
+    "en": "Vehicle request"
+  },
+  "driver_request.vehicle_request_submitted": {
+    "id": "Permintaan kendaraan sudah diajukan.",
+    "en": "Vehicle request submitted."
+  },
+  "driver_request.vehicles": {
+    "id": "Kendaraan",
+    "en": "Vehicles"
+  },
+  "driver_request.view": {
+    "id": "Lihat",
+    "en": "View"
+  },
+  "driver_request.waiting_for_logistics_to_review": {
+    "id": "Menunggu pemeriksaan Logistik.",
+    "en": "Waiting for Logistics to review."
+  },
+  "driver_request.waiting_for_sap": {
+    "id": "Menunggu SAP",
+    "en": "Waiting for SAP"
+  },
+  "driver_request.waiting_for_your_review": {
+    "id": "Menunggu pemeriksaan Anda.",
+    "en": "Waiting for your review."
+  },
+  "driver_request.you_have_not_registered_any": {
+    "id": "Anda belum mendaftarkan {noun}.",
+    "en": "You have not registered any {noun} yet."
+  },
+  "forbidden.your_account_cannot_access": {
+    "id": "Akun Anda tidak bisa membuka halaman ini.",
+    "en": "Your account cannot access this page."
+  },
+  "history.approved": {
+    "id": "Disetujui",
+    "en": "Approved"
+  },
+  "history.cancelled": {
+    "id": "Dibatalkan",
+    "en": "Cancelled"
+  },
+  "history.completed": {
+    "id": "Selesai",
+    "en": "Completed"
+  },
+  "history.created_draft": {
+    "id": "Draf dibuat",
+    "en": "Created draft"
+  },
+  "history.expired": {
+    "id": "Kedaluwarsa",
+    "en": "Expired"
+  },
+  "history.failed": {
+    "id": "Gagal",
+    "en": "Failed"
+  },
+  "history.rejected": {
+    "id": "Ditolak",
+    "en": "Rejected"
+  },
+  "history.sap_reconciled": {
+    "id": "Dicocokkan dengan SAP",
+    "en": "Sap reconciled"
+  },
+  "history.submitted": {
+    "id": "Diajukan",
+    "en": "Submitted"
+  },
+  "history.updated_draft": {
+    "id": "Draf diubah",
+    "en": "Updated draft"
+  },
+  "internal_user.account_created_credentials_are_available": {
+    "id": "Akun dibuat. Kata sandinya ada di konsol pengembangan lokal.",
+    "en": "Account created. Credentials are available in the local development console."
+  },
+  "internal_user.account_type_cannot_be_changed": {
+    "id": "Jenis akun tidak bisa diubah",
+    "en": "Account type cannot be changed"
+  },
+  "internal_user.duplicate_selection": {
+    "id": "Ada pilihan ganda",
+    "en": "Duplicate selection"
+  },
+  "internal_user.filters_must_contain_valid_json": {
+    "id": "Filter harus berisi JSON yang valid",
+    "en": "Filters must contain valid JSON"
+  },
+  "internal_user.internal_user_record_not_found": {
+    "id": "Akun tidak ditemukan",
+    "en": "InternalUserRecord not found"
+  },
+  "internal_user.one_or_more_plants": {
+    "id": "Ada plant yang tidak tersedia",
+    "en": "One or more plants are unavailable"
+  },
+  "internal_user.password_reset_credentials_are_available": {
+    "id": "Kata sandi diatur ulang. Kata sandi barunya ada di konsol pengembangan lokal.",
+    "en": "Password reset. Credentials are available in the local development console."
+  },
+  "internal_user.role_does_not_match_account": {
+    "id": "Peran tidak sesuai dengan jenis akun",
+    "en": "Role does not match account type"
+  },
+  "internal_user.role_is_unavailable": {
+    "id": "Peran tidak tersedia",
+    "en": "Role is unavailable"
+  },
+  "internal_user.the_last_active_administrator_cannot": {
+    "id": "Administrator aktif terakhir tidak bisa dinonaktifkan atau diturunkan",
+    "en": "The last active administrator cannot be disabled or demoted"
+  },
+  "internal_user.user_not_found": {
+    "id": "Pengguna tidak ditemukan",
+    "en": "User not found"
+  },
+  "internal_user.username_cannot_be_changed": {
+    "id": "Nama pengguna tidak bisa diubah",
+    "en": "Username cannot be changed"
+  },
+  "internal_user.username_is_already_in_use": {
+    "id": "Nama pengguna sudah dipakai",
+    "en": "Username is already in use"
+  },
+  "internal_user.username_or_email_is_already": {
+    "id": "Nama pengguna atau email sudah dipakai",
+    "en": "Username or email is already in use"
+  },
+  "jul.1_truck_do": {
+    "id": "1 truk · 1 DO",
+    "en": "1 truck · 1 DO"
+  },
+  "jul.1_truck_dos": {
+    "id": "1 truk · {lineCount} DO",
+    "en": "1 truck · {lineCount} DOs"
+  },
+  "jul.a_draft_can_be_saved": {
+    "id": "Draf bisa disimpan walau belum lengkap. Untuk mengajukan, semua butir di atas harus terpenuhi.",
+    "en": "A draft can be saved with details missing. Submitting needs every item above."
+  },
+  "jul.a_jul_registration_covers_one": {
+    "id": "Satu registrasi JUL untuk satu delivery order; gunakan trip multi-DO untuk beberapa",
+    "en": "A JUL registration covers one delivery order; use a multi-DO trip for several"
+  },
+  "jul.a_multi_do_trip_requires": {
+    "id": "Trip multi-DO membutuhkan minimal dua delivery order",
+    "en": "A multi-DO trip requires at least two delivery orders"
+  },
+  "jul.a_multi_do_trip_takes": {
+    "id": "Trip multi-DO hanya untuk delivery order LCO.",
+    "en": "A multi-DO trip takes LCO delivery orders only."
+  },
+  "jul.a_registration_holds_at_most": {
+    "id": "Satu registrasi memuat paling banyak 50 truk.",
+    "en": "A registration holds at most 50 trucks."
+  },
+  "jul.add_a_truck": {
+    "id": "Tambah truk untuk DO ini",
+    "en": "Add a truck for this DO"
+  },
+  "jul.add_another_truck_for": {
+    "id": "Tambah truk lagi untuk {referenceDocument}",
+    "en": "Add another truck for {referenceDocument}"
+  },
+  "jul.add_at_least_two_dos": {
+    "id": "Tambahkan minimal dua DO dari plant yang sama di langkah 1.",
+    "en": "Add at least two DOs of the same plant in step 1."
+  },
+  "jul.add_this_do": {
+    "id": "Tambahkan DO ini ke trip",
+    "en": "Add this DO to the trip"
+  },
+  "jul.adjust_held_quantity": {
+    "id": "Ubah kuantitas ditahan",
+    "en": "Adjust held quantity"
+  },
+  "jul.after_approval": {
+    "id": "Setelah disetujui",
+    "en": "After approval"
+  },
+  "jul.all_delivery_orders": {
+    "id": "Semua delivery order dalam trip multi-DO harus di plant yang sama",
+    "en": "All delivery orders in a multi-DO trip must be on the same plant"
+  },
+  "jul.all_delivery_orders_in_a_multi": {
+    "id": "Semua delivery order dalam trip multi-DO harus memakai kendaraan, supir, tanggal muat, dan moda transportasi yang sama",
+    "en": "All delivery orders in a multi-DO trip must share one vehicle, driver, loading date and transport mode"
+  },
+  "jul.already_on_the_trip_pick": {
+    "id": "Sudah ada di trip. Pilih DO lain dari plant yang sama.",
+    "en": "Already on the trip. Pick another DO of the same plant."
+  },
+  "jul.approve_all_pending_delivery_orders": {
+    "id": "Setujui semua delivery order yang menunggu dalam trip multi-DO sekaligus",
+    "en": "Approve all pending delivery orders in a multi-DO trip together"
+  },
+  "jul.approve_and_create": {
+    "id": "Setujui dan buat",
+    "en": "Approve and create"
+  },
+  "jul.approve_create_loading_notes": {
+    "id": "Setujui & buat loading note",
+    "en": "Approve & create loading notes"
+  },
+  "jul.approve_every_do": {
+    "id": "Setujui semua DO dalam trip ini sekaligus.",
+    "en": "Approve every DO of the trip together."
+  },
+  "jul.approve_this_allocation": {
+    "id": "Setujui alokasi ini",
+    "en": "Approve this allocation"
+  },
+  "jul.approve_truck_s_and_ask": {
+    "id": "Setujui {count} truk dan minta SAP membuat loading note-nya.",
+    "en": "Approve {count} truck(s) and ask SAP to create their loading notes."
+  },
+  "jul.at_least_1_truck": {
+    "id": "Minimal 1 truk",
+    "en": "At least 1 truck"
+  },
+  "jul.at_least_2_dos": {
+    "id": "Minimal 2 DO dalam trip",
+    "en": "At least 2 DOs on the trip"
+  },
+  "jul.available": {
+    "id": "· tersedia {available} {uom}",
+    "en": "· {available} {uom} available"
+  },
+  "jul.available_to_register": {
+    "id": "Bisa diregistrasi",
+    "en": "Available to register"
+  },
+  "jul.available_with_available_quantity_and_uom": {
+    "id": "Tersedia {availableQuantity} {uom}",
+    "en": "Available {availableQuantity} {uom}"
+  },
+  "jul.back_to_jul_list": {
+    "id": "Kembali ke daftar JUL",
+    "en": "Back to JUL list"
+  },
+  "jul.cancel": {
+    "id": "Batalkan {cancelled}",
+    "en": "Cancel {cancelled}"
+  },
+  "jul.cancel_all_trucks": {
+    "id": "Semua ({trucks}) dibatalkan dan kuantitasnya kembali ke delivery order. Tindakan ini tidak bisa diurungkan.",
+    "en": "All {trucks} will be cancelled and their quantity goes back to the delivery order. This cannot be undone."
+  },
+  "jul.cancel_remaining_trucks": {
+    "id": "Batalkan sisa truk",
+    "en": "Cancel remaining trucks"
+  },
+  "jul.cancel_some_trucks": {
+    "id": "{cancelled} tanpa loading note dibatalkan dan kuantitasnya kembali ke delivery order. {kept} yang sudah punya loading note tetap. Tindakan ini tidak bisa diurungkan.",
+    "en": "{cancelled} without a loading note will be cancelled and their quantity goes back to the delivery order. The {kept} that already have a loading note stay as they are. This cannot be undone."
+  },
+  "jul.cancel_the_remaining_trucks_of": {
+    "id": "Batalkan sisa truk {number}",
+    "en": "Cancel the remaining trucks of {number}"
+  },
+  "jul.cannot_request_the_same_delivery": {
+    "id": "Delivery order yang sama tidak bisa dipakai dua kali dalam satu trip multi-DO",
+    "en": "Cannot request the same delivery order twice in a multi-DO trip"
+  },
+  "jul.check_each_truck_enter": {
+    "id": "Periksa setiap truk, masukkan kata sandi SAP Anda, lalu setujui untuk membuat loading note.",
+    "en": "Check each truck, enter your SAP password and approve to create the loading notes."
+  },
+  "jul.check_sap_status": {
+    "id": "Periksa status SAP",
+    "en": "Check SAP status"
+  },
+  "jul.choose_a_customer": {
+    "id": "Pilih customer",
+    "en": "Choose a customer"
+  },
+  "jul.choose_a_customer_first": {
+    "id": "Pilih customer dulu",
+    "en": "Choose a customer first"
+  },
+  "jul.choose_a_delivery_order": {
+    "id": "Pilih delivery order di langkah 1, lalu tambahkan truknya.",
+    "en": "Choose a delivery order in step 1, then add a truck for it."
+  },
+  "jul.choose_an_active_customer": {
+    "id": "Pilih customer yang aktif",
+    "en": "Choose an active customer"
+  },
+  "jul.choose_an_sto": {
+    "id": "Pilih STO",
+    "en": "Choose an STO"
+  },
+  "jul.choose_how_the_trucks_load": {
+    "id": "Pilih cara truk memuat, lalu DO-nya. Kuantitas terbukanya diperiksa di SAP.",
+    "en": "Choose how the trucks load, then the DO. Its open quantity is checked in SAP."
+  },
+  "jul.choose_the_matching_downstream_jul": {
+    "id": "Pilih varian JUL downstream yang sesuai",
+    "en": "Choose the matching downstream JUL variant"
+  },
+  "jul.choose_the_related_sto_first": {
+    "id": "Pilih STO terkait dulu.",
+    "en": "Choose the related STO first."
+  },
+  "jul.complete_driver_vehicle_and_loading": {
+    "id": "Lengkapi supir, kendaraan, dan tanggal muat sebelum mengajukan",
+    "en": "Complete driver, vehicle and loading date before submitting"
+  },
+  "jul.contract_document": {
+    "id": "Dokumen kontrak",
+    "en": "Contract document"
+  },
+  "jul.contract_quantity": {
+    "id": "Kuantitas kontrak",
+    "en": "Contract quantity"
+  },
+  "jul.create_loading_notes": {
+    "id": "Buat loading note?",
+    "en": "Create loading notes?"
+  },
+  "jul.creating_loading_notes": {
+    "id": "Membuat loading note",
+    "en": "Creating loading notes"
+  },
+  "jul.customer": {
+    "id": "Customer",
+    "en": "Customer"
+  },
+  "jul.delivery_order": {
+    "id": "Delivery order",
+    "en": "Delivery order"
+  },
+  "jul.delivery_orders_on_this_trip": {
+    "id": "Delivery order dalam trip ini",
+    "en": "Delivery orders on this trip"
+  },
+  "jul.down_payment_eligible": {
+    "id": "Uang muka memenuhi syarat",
+    "en": "Down payment eligible"
+  },
+  "jul.down_payment_insufficient": {
+    "id": "Uang muka tidak cukup",
+    "en": "Down payment insufficient"
+  },
+  "jul.down_payment_now_short": {
+    "id": "Uang muka tidak lagi cukup untuk {document}",
+    "en": "Down payment is no longer sufficient for {document}"
+  },
+  "jul.down_payment_ok": {
+    "id": "Uang muka cukup",
+    "en": "Down payment OK"
+  },
+  "jul.down_payment_short": {
+    "id": "Uang muka tidak cukup untuk {document}",
+    "en": "Down payment is not sufficient for {document}"
+  },
+  "jul.draft_changed_reload_before_saving": {
+    "id": "Draf sudah berubah; muat ulang sebelum menyimpan",
+    "en": "Draft changed; reload before saving"
+  },
+  "jul.draft_changed_reload_before_submitting": {
+    "id": "Draf sudah berubah; muat ulang sebelum mengajukan",
+    "en": "Draft changed; reload before submitting"
+  },
+  "jul.draft_fill_in_every_truck": {
+    "id": "Draf: lengkapi setiap truk, lalu ajukan. Logistik menyetujuinya dan SAP membuat loading note per truk.",
+    "en": "Draft: fill in every truck, then submit. Logistics approves it and SAP creates a loading note per truck."
+  },
+  "jul.driver_licence": {
+    "id": "SIM supir",
+    "en": "Driver licence"
+  },
+  "jul.driver_license_is_not_registered": {
+    "id": "SIM supir tidak terdaftar di SAP",
+    "en": "Driver license is not registered in SAP"
+  },
+  "jul.each_truck_loads_one_do": {
+    "id": "Setiap truk memuat satu DO. Tambahkan truk sebanyak yang dibutuhkan.",
+    "en": "Each truck loads one DO. Add as many trucks as you need."
+  },
+  "jul.edit": {
+    "id": "Ubah {number}",
+    "en": "Edit {number}"
+  },
+  "jul.enter_a_positive_quantity": {
+    "id": "Isi kuantitas lebih dari nol",
+    "en": "Enter a positive quantity"
+  },
+  "jul.enter_your_sap_password": {
+    "id": "Masukkan kata sandi SAP Anda",
+    "en": "Enter your SAP password"
+  },
+  "jul.every_delivery_order_is_already": {
+    "id": "Semua delivery order sudah ada di trip.",
+    "en": "Every delivery order is already on the trip."
+  },
+  "jul.every_do_on_a_trip": {
+    "id": "Semua DO dalam satu trip harus dari plant yang sama.",
+    "en": "Every DO on a trip must be from the same plant."
+  },
+  "jul.every_truck_has_its_loading": {
+    "id": "Semua truk sudah punya loading note. Berikan tiket QR kepada setiap supir untuk ditunjukkan di plant.",
+    "en": "Every truck has its loading note. Give each driver their QR pass to show at the plant."
+  },
+  "jul.factory_batch": {
+    "id": "Batch pabrik",
+    "en": "Factory batch"
+  },
+  "jul.factory_storage": {
+    "id": "Penyimpanan pabrik",
+    "en": "Factory storage"
+  },
+  "jul.factory_valuation": {
+    "id": "Valuasi pabrik",
+    "en": "Factory valuation"
+  },
+  "jul.frc_delivery_orders_load_as": {
+    "id": "Delivery order FRC dimuat sebagai LCO lewat STO ini.",
+    "en": "FRC delivery orders load as LCO through this STO."
+  },
+  "jul.frc_to_lco": {
+    "id": "FRC ke LCO",
+    "en": "FRC to LCO"
+  },
+  "jul.held_quantity": {
+    "id": "Kuantitas ditahan",
+    "en": "Held quantity"
+  },
+  "jul.hold_exceeds_the_available_balance": {
+    "id": "Penahanan melebihi saldo yang tersedia",
+    "en": "Hold exceeds the available balance"
+  },
+  "jul.hold_reason": {
+    "id": "Alasan penahanan",
+    "en": "Hold reason"
+  },
+  "jul.in_this_registration": {
+    "id": "Di registrasi ini",
+    "en": "In this registration"
+  },
+  "jul.jul_detail": {
+    "id": "Detail JUL",
+    "en": "JUL detail"
+  },
+  "jul.jul_registration_not_found": {
+    "id": "Registrasi JUL tidak ditemukan",
+    "en": "JUL registration not found"
+  },
+  "jul.keep_them": {
+    "id": "Jangan batalkan",
+    "en": "Keep them"
+  },
+  "jul.left_after_these_trucks": {
+    "id": "Sisa setelah truk ini:",
+    "en": "Left after these trucks:"
+  },
+  "jul.loading_date": {
+    "id": "Tanggal muat sudah lewat; batalkan lalu buat permintaan baru",
+    "en": "Loading date is in the past; cancel and create a new request"
+  },
+  "jul.loading_date_cannot_be": {
+    "id": "Tanggal muat tidak boleh di masa lalu",
+    "en": "Loading date cannot be in the past"
+  },
+  "jul.loading_delivery_orders": {
+    "id": "Memuat delivery order…",
+    "en": "Loading delivery orders…"
+  },
+  "jul.loading_note": {
+    "id": "Loading note {loadingNoteNumber} · {quantity}",
+    "en": "Loading note {loadingNoteNumber} · {quantity}"
+  },
+  "jul.loading_note_with_loading_note_number": {
+    "id": "Loading note {loadingNoteNumber}",
+    "en": "Loading note {loadingNoteNumber}"
+  },
+  "jul.loading_notes": {
+    "id": "Loading note",
+    "en": "Loading notes"
+  },
+  "jul.loading_stos": {
+    "id": "Memuat STO…",
+    "en": "Loading STOs…"
+  },
+  "jul.logistics_approval_permission_required": {
+    "id": "Membutuhkan izin persetujuan Logistik",
+    "en": "Logistics approval permission required"
+  },
+  "jul.map_this_sap_plant": {
+    "id": "Hubungkan plant SAP ini ke plant lokal yang aktif sebelum melanjutkan",
+    "en": "Map this SAP plant to an active local plant before continuing"
+  },
+  "jul.minimum_quantity_is_1": {
+    "id": "Kuantitas minimal 1",
+    "en": "Minimum quantity is 1"
+  },
+  "jul.more_do_details": {
+    "id": "Detail DO lainnya",
+    "en": "More DO details"
+  },
+  "jul.multi_do": {
+    "id": "Multi-DO ·",
+    "en": "Multi-DO ·"
+  },
+  "jul.multi_do_trip": {
+    "id": "Trip multi-DO",
+    "en": "Multi-DO trip"
+  },
+  "jul.multi_do_trips": {
+    "id": "Trip multi-DO hanya untuk delivery order LCO customer",
+    "en": "Multi-DO trips are for customer LCO delivery orders"
+  },
+  "jul.new_held_quantity": {
+    "id": "Kuantitas ditahan yang baru",
+    "en": "New held quantity"
+  },
+  "jul.no_delivery_order_matches": {
+    "id": "Tidak ada delivery order yang cocok.",
+    "en": "No delivery order matches."
+  },
+  "jul.no_delivery_orders_available": {
+    "id": "Tidak ada delivery order.",
+    "en": "No delivery orders available."
+  },
+  "jul.no_driver_registered_in_sap": {
+    "id": "Tidak ada supir terdaftar di SAP yang cocok.",
+    "en": "No driver registered in SAP matches."
+  },
+  "jul.no_jul_registrations": {
+    "id": "Tidak ada registrasi JUL dengan status ini.",
+    "en": "No JUL registrations with this status."
+  },
+  "jul.no_jul_registrations_yet": {
+    "id": "Belum ada registrasi JUL.",
+    "en": "No JUL registrations yet."
+  },
+  "jul.no_loading_note_type": {
+    "id": "Tipe loading note belum diatur untuk {incoterm}",
+    "en": "Loading-note type is not configured for {incoterm}"
+  },
+  "jul.no_sto_available": {
+    "id": "Tidak ada STO untuk delivery order ini.",
+    "en": "No STO available for this delivery order."
+  },
+  "jul.no_transport_mode_is_active": {
+    "id": "Tidak ada moda transportasi yang aktif",
+    "en": "No transport mode is active"
+  },
+  "jul.no_vehicle_registered_in_sap": {
+    "id": "Tidak ada kendaraan terdaftar di SAP yang cocok.",
+    "en": "No vehicle registered in SAP matches."
+  },
+  "jul.of_loading_notes_ready": {
+    "id": "{completedCount} dari {lineCount} loading note siap",
+    "en": "{completedCount} of {lineCount} loading notes ready"
+  },
+  "jul.of_ready": {
+    "id": "{completedCount} dari {lineCount} siap",
+    "en": "{completedCount} of {lineCount} ready"
+  },
+  "jul.of_ready_to_submit": {
+    "id": "{count} dari {count2} siap diajukan",
+    "en": "{count} of {count2} ready to submit"
+  },
+  "jul.one_card_per_truck_each": {
+    "id": "Satu kartu per truk. Setiap truk mendapat tiket QR sendiri setelah loading note-nya siap.",
+    "en": "One card per truck. Each truck gets its own QR pass once its loading note is ready."
+  },
+  "jul.one_truck": {
+    "id": "1 truk",
+    "en": "1 truck"
+  },
+  "jul.one_truck_and_driver_carry": {
+    "id": "Satu truk dan supir membawa semua DO; isi kuantitas per DO.",
+    "en": "One truck and driver carry every DO; set the quantity per DO."
+  },
+  "jul.one_truck_carries_every_do": {
+    "id": "Satu truk membawa semua DO di bawah ini.",
+    "en": "One truck carries every DO below."
+  },
+  "jul.one_truck_carries_several_dos": {
+    "id": "Satu truk membawa beberapa DO dari plant yang sama.",
+    "en": "One truck carries several DOs of the same plant."
+  },
+  "jul.only_drafts_can_be_edited": {
+    "id": "Hanya draf yang bisa diubah.",
+    "en": "Only drafts can be edited."
+  },
+  "jul.only_submitted_or_retryable_lines": {
+    "id": "Hanya baris yang diajukan atau bisa diulang yang bisa disetujui",
+    "en": "Only submitted or retryable lines can be approved"
+  },
+  "jul.open_in_sap": {
+    "id": "Terbuka di SAP",
+    "en": "Open in SAP"
+  },
+  "jul.optional_note_for_logistics": {
+    "id": "Catatan opsional untuk Logistik",
+    "en": "Optional note for Logistics"
+  },
+  "jul.other_batch": {
+    "id": "Batch lain",
+    "en": "Other batch"
+  },
+  "jul.other_storage": {
+    "id": "Penyimpanan lain",
+    "en": "Other storage"
+  },
+  "jul.other_valuation": {
+    "id": "Valuasi lain",
+    "en": "Other valuation"
+  },
+  "jul.over_balance": {
+    "id": "Kuantitas melebihi saldo yang tersedia untuk {document}",
+    "en": "Quantity exceeds the available balance for {document}"
+  },
+  "jul.over_the_available_quantity_by": {
+    "id": "Melebihi kuantitas yang tersedia sebesar",
+    "en": "Over the available quantity by"
+  },
+  "jul.partly_ready": {
+    "id": "Siap sebagian",
+    "en": "Partly ready"
+  },
+  "jul.pick_a_delivery_order_add": {
+    "id": "Pilih delivery order, tambahkan truk untuk setiap kendaraan yang memuat, lalu ajukan.",
+    "en": "Pick a delivery order, add a truck for each vehicle that will load, then submit."
+  },
+  "jul.pick_the_next_do": {
+    "id": "Pilih DO berikutnya dari plant yang sama untuk ditambahkan ke trip.",
+    "en": "Pick the next DO of the same plant to add it to the trip."
+  },
+  "jul.plan_downstream_deliveries_using": {
+    "id": "Rencanakan pengiriman downstream dari delivery order SAP Anda.",
+    "en": "Plan downstream deliveries using your SAP delivery orders."
+  },
+  "jul.quantity": {
+    "id": "Kuantitas ({uom})",
+    "en": "Quantity ({uom})"
+  },
+  "jul.quantity_for_every_do": {
+    "id": "Kuantitas untuk setiap DO",
+    "en": "Quantity for every DO"
+  },
+  "jul.quantity_for_every_truck": {
+    "id": "Kuantitas untuk setiap truk",
+    "en": "Quantity for every truck"
+  },
+  "jul.quantity_in": {
+    "id": "Kuantitas dalam {uom}",
+    "en": "Quantity in {uom}"
+  },
+  "jul.ready": {
+    "id": "Siap",
+    "en": "Ready"
+  },
+  "jul.reference_do": {
+    "id": "DO referensi",
+    "en": "Reference DO"
+  },
+  "jul.registration_mode": {
+    "id": "Mode registrasi",
+    "en": "Registration mode"
+  },
+  "jul.related_sto": {
+    "id": "STO terkait",
+    "en": "Related STO"
+  },
+  "jul.reload_the_draft_before_saving": {
+    "id": "Muat ulang draf sebelum menyimpan",
+    "en": "Reload the draft before saving"
+  },
+  "jul.remove_do": {
+    "id": "Hapus DO {reference}",
+    "en": "Remove DO {reference}"
+  },
+  "jul.remove_truck": {
+    "id": "Hapus truk {index}",
+    "en": "Remove truck {index}"
+  },
+  "jul.request_changed_reload_before_approving": {
+    "id": "Permintaan sudah berubah; muat ulang sebelum menyetujui",
+    "en": "Request changed; reload before approving"
+  },
+  "jul.request_changed_reload_before_cancelling": {
+    "id": "Permintaan sudah berubah; muat ulang sebelum membatalkan",
+    "en": "Request changed; reload before cancelling"
+  },
+  "jul.reserved_hold": {
+    "id": "Dipesan {reservedQuantity} · Ditahan {heldQuantity}",
+    "en": "Reserved {reservedQuantity} · Hold {heldQuantity}"
+  },
+  "jul.resolve_this_sap_operators_pending": {
+    "id": "Selesaikan dulu proses loading note operator SAP ini yang masih tertunda",
+    "en": "Resolve this SAP operator’s pending loading-note job first"
+  },
+  "jul.resume_staging": {
+    "id": "Lanjutkan proses",
+    "en": "Resume staging"
+  },
+  "jul.sap_could_not_process": {
+    "id": "SAP belum bisa memproses truk ini. Logistik bisa mengirimnya lagi setelah dokumennya bebas; kuantitasnya tetap dipesan sampai saat itu.",
+    "en": "SAP could not process this truck yet. Logistics can push it again once the document is free; the quantity stays reserved until then."
+  },
+  "jul.sap_creates_a_loading_note": {
+    "id": "SAP membuat loading note untuk setiap truk yang disetujui.",
+    "en": "SAP creates a loading note for each approved truck."
+  },
+  "jul.sap_document_changed_refresh": {
+    "id": "Dokumen SAP berubah; muat ulang pilihan dokumennya",
+    "en": "SAP document changed; refresh the document selection"
+  },
+  "jul.sap_failed": {
+    "id": "Gagal di SAP",
+    "en": "SAP failed"
+  },
+  "jul.sap_is_creating_the_loading": {
+    "id": "SAP sedang membuat loading note. Gunakan \"Periksa status SAP\" untuk memperbarui.",
+    "en": "SAP is creating the loading notes. Use \"Check SAP status\" to refresh."
+  },
+  "jul.sap_job_not_found": {
+    "id": "Proses SAP tidak ditemukan",
+    "en": "SAP job not found"
+  },
+  "jul.sap_outcome_is_uncertain": {
+    "id": "Hasil pemicu SAP belum pasti; pencocokan masih berjalan",
+    "en": "SAP trigger outcome is uncertain; reconciliation continues"
+  },
+  "jul.sap_processing": {
+    "id": "Proses SAP · {status}",
+    "en": "SAP processing · {status}"
+  },
+  "jul.sap_temporary_error": {
+    "id": "SAP memberi error sementara; kirim ulang alokasi yang terdampak",
+    "en": "SAP returned a temporary error; push the affected allocations again"
+  },
+  "jul.search_a_delivery_order_number": {
+    "id": "Cari nomor delivery order",
+    "en": "Search a delivery order number"
+  },
+  "jul.search_by_licence_number": {
+    "id": "Cari dengan nomor SIM atau nama; hanya supir yang terdaftar di SAP.",
+    "en": "Search by licence number or name; only drivers registered in SAP."
+  },
+  "jul.search_by_plate_number_only": {
+    "id": "Cari dengan nomor plat; hanya kendaraan yang terdaftar di SAP.",
+    "en": "Search by plate number; only vehicles registered in SAP."
+  },
+  "jul.search_jul_registrations": {
+    "id": "Cari registrasi JUL",
+    "en": "Search JUL registrations"
+  },
+  "jul.select_each_line_once": {
+    "id": "Pilih setiap baris satu kali",
+    "en": "Select each line once"
+  },
+  "jul.select_submitted_or_retryable_lines": {
+    "id": "Pilih baris yang diajukan atau bisa diulang",
+    "en": "Select submitted or retryable lines"
+  },
+  "jul.single_do": {
+    "id": "Satu DO",
+    "en": "Single DO"
+  },
+  "jul.some_trucks_already": {
+    "id": "Sebagian truk sudah punya loading note dan tiket QR; yang lain masih terbuka.",
+    "en": "Some trucks already have a loading note and a QR pass; the others are still open."
+  },
+  "jul.staging_was_interrupted": {
+    "id": "Pengiriman ke staging SAP terputus; setujui ulang untuk melanjutkan dengan aman",
+    "en": "Staging was interrupted; reauthorize to resume safely"
+  },
+  "jul.sto_number": {
+    "id": "Nomor STO",
+    "en": "STO number"
+  },
+  "jul.storage_and_valuation_rules": {
+    "id": "Aturan penyimpanan dan valuasi belum diatur untuk plant/material ini",
+    "en": "Storage and valuation rules are not configured for this plant/material"
+  },
+  "jul.storage_or_valuation_does_not": {
+    "id": "Penyimpanan atau valuasi tidak sesuai dengan aturan plant",
+    "en": "Storage or valuation does not match the configured plant rules"
+  },
+  "jul.submit_for_review": {
+    "id": "Ajukan untuk diperiksa",
+    "en": "Submit for review"
+  },
+  "jul.system": {
+    "id": "Sistem",
+    "en": "System"
+  },
+  "jul.the_customer_cannot_be_changed": {
+    "id": "Customer tidak bisa diubah",
+    "en": "The customer cannot be changed"
+  },
+  "jul.the_customer_has_not_submitted": {
+    "id": "Customer belum mengajukan registrasi ini.",
+    "en": "The customer has not submitted this registration yet."
+  },
+  "jul.the_down_payment": {
+    "id": "Uang muka DO ini tidak cukup.",
+    "en": "The down payment of this DO is insufficient."
+  },
+  "jul.the_registration_mode_cannot_be": {
+    "id": "Mode registrasi tidak bisa diubah",
+    "en": "The registration mode cannot be changed"
+  },
+  "jul.this_document_is_outside_downstream": {
+    "id": "Dokumen ini di luar JUL downstream",
+    "en": "This document is outside downstream JUL"
+  },
+  "jul.this_job_is_already_being": {
+    "id": "Proses ini sedang berjalan; periksa statusnya",
+    "en": "This job is already being staged; reconcile its status"
+  },
+  "jul.this_plant_is_not_configured": {
+    "id": "Plant ini belum diatur untuk JUL downstream",
+    "en": "This plant is not configured for downstream JUL"
+  },
+  "jul.this_plant_is_outside": {
+    "id": "Plant ini di luar akses Anda",
+    "en": "This plant is outside your access"
+  },
+  "jul.this_reserves_the_quantity": {
+    "id": "Kuantitas pada delivery order akan dipesan dan truk dikirim ke Logistik untuk disetujui.",
+    "en": "This reserves the quantity on the delivery order and sends the trucks to Logistics for approval."
+  },
+  "jul.this_truck_was_released_create": {
+    "id": "Truk ini sudah dilepas. Buat registrasi baru setelah kesalahan SAP diperbaiki.",
+    "en": "This truck was released. Create a new registration after the SAP error is fixed."
+  },
+  "jul.this_variant_requires_an_associated": {
+    "id": "Varian ini membutuhkan STO terkait",
+    "en": "This variant requires an associated STO"
+  },
+  "jul.tick_the_trucks_to_approve": {
+    "id": "Centang truk yang akan disetujui di atas.",
+    "en": "Tick the trucks to approve above."
+  },
+  "jul.total_quantity": {
+    "id": "Total kuantitas",
+    "en": "Total quantity"
+  },
+  "jul.trans_type": {
+    "id": "Tipe trans.",
+    "en": "Trans. type"
+  },
+  "jul.transport_mode_is_not_active": {
+    "id": "Moda transportasi tidak aktif",
+    "en": "Transport mode is not active"
+  },
+  "jul.trip": {
+    "id": "Trip",
+    "en": "Trip"
+  },
+  "jul.truck": {
+    "id": "Truk {index}",
+    "en": "Truck {index}"
+  },
+  "jul.truck_and_driver": {
+    "id": "Truk dan supir",
+    "en": "Truck and driver"
+  },
+  "jul.truck_count": {
+    "id": "{count} truk",
+    "en": "{count} trucks"
+  },
+  "jul.truck_for_this_trip": {
+    "id": "Truk untuk trip ini",
+    "en": "Truck for this trip"
+  },
+  "jul.type_a_licence_number": {
+    "id": "Ketik nomor SIM atau nama",
+    "en": "Type a licence number or name"
+  },
+  "jul.type_a_plate_number": {
+    "id": "Ketik nomor plat",
+    "en": "Type a plate number"
+  },
+  "jul.type_at_least_2_characters": {
+    "id": "Ketik minimal 2 karakter.",
+    "en": "Type at least 2 characters."
+  },
+  "jul.unable_to_load_jul_registrations": {
+    "id": "Registrasi JUL gagal dimuat.",
+    "en": "Unable to load JUL registrations."
+  },
+  "jul.unable_to_load_the_jul": {
+    "id": "Formulir JUL gagal dimuat.",
+    "en": "Unable to load the JUL form."
+  },
+  "jul.unable_to_load_this_jul": {
+    "id": "Registrasi JUL ini gagal dimuat.",
+    "en": "Unable to load this JUL registration."
+  },
+  "jul.unit_of_measure": {
+    "id": "Satuan",
+    "en": "Unit of measure"
+  },
+  "jul.update_hold": {
+    "id": "Simpan penahanan",
+    "en": "Update hold"
+  },
+  "jul.use_your_own_customer_account": {
+    "id": "Gunakan akun customer Anda sendiri",
+    "en": "Use your own customer account"
+  },
+  "jul.used_for_this_request_only": {
+    "id": "Hanya dipakai untuk permintaan ini; tidak pernah disimpan.",
+    "en": "Used for this request only; never saved."
+  },
+  "jul.vehicle_is_not_registered": {
+    "id": "Kendaraan tidak terdaftar di SAP",
+    "en": "Vehicle is not registered in SAP"
+  },
+  "jul.vehicle_plate": {
+    "id": "Plat kendaraan",
+    "en": "Vehicle plate"
+  },
+  "jul.waiting_for_logistics_to_approve": {
+    "id": "Menunggu persetujuan Logistik. Setiap truk mendapat tiket QR setelah SAP mengonfirmasi loading note-nya.",
+    "en": "Waiting for Logistics to approve. Each truck gets its QR pass once SAP confirms its loading note."
+  },
+  "jul.waiting_for_sap_staging": {
+    "id": "Menunggu SAP mengonfirmasi nomor loading note.",
+    "en": "Waiting for SAP staging to confirm a loading-note number."
+  },
+  "jul.why_are_these_trucks_cancelled": {
+    "id": "Mengapa truk ini dibatalkan?",
+    "en": "Why are these trucks cancelled?"
+  },
+  "jul.your_sap_job_was_not": {
+    "id": "Proses SAP Anda tidak ditemukan",
+    "en": "Your SAP job was not found"
+  },
+  "jul.your_sap_password": {
+    "id": "Kata sandi SAP Anda",
+    "en": "Your SAP password"
+  },
+  "nav.general": {
+    "id": "Umum",
+    "en": "General"
+  },
+  "nav.new_request": {
+    "id": "Permintaan baru",
+    "en": "New request"
+  },
+  "not_found.the_page_youre_looking": {
+    "id": "Halaman yang Anda cari tidak ada atau sudah dipindahkan.",
+    "en": "The page you're looking for doesn't exist or has been moved."
+  },
+  "permission.approve_preregs": {
+    "id": "Setujui pra-registrasi",
+    "en": "Approve pre-registrations"
+  },
+  "permission.create_accounts": {
+    "id": "Buat akun",
+    "en": "Create accounts"
+  },
+  "permission.create_preregs": {
+    "id": "Buat pra-registrasi",
+    "en": "Create pre-registrations"
+  },
+  "permission.delete_preregs": {
+    "id": "Hapus pra-registrasi",
+    "en": "Delete pre-registrations"
+  },
+  "permission.read_documents": {
+    "id": "Baca dokumen yang diizinkan",
+    "en": "Read permitted documents"
+  },
+  "permission.reset_passwords": {
+    "id": "Atur ulang kata sandi akun",
+    "en": "Reset account passwords"
+  },
+  "permission.update_accounts": {
+    "id": "Ubah atau nonaktifkan akun",
+    "en": "Update or deactivate accounts"
+  },
+  "permission.update_preregs": {
+    "id": "Ubah pra-registrasi",
+    "en": "Update pre-registrations"
+  },
+  "permission.update_roles": {
+    "id": "Ubah izin peran",
+    "en": "Update role permissions"
+  },
+  "permission.upload_documents": {
+    "id": "Unggah dokumen",
+    "en": "Upload documents"
+  },
+  "permission.view_accounts": {
+    "id": "Lihat akun",
+    "en": "View accounts"
+  },
+  "permission.view_preregs": {
+    "id": "Lihat pra-registrasi",
+    "en": "View pre-registrations"
+  },
+  "permission.view_roles": {
+    "id": "Lihat izin peran",
+    "en": "View role permissions"
+  },
+  "registration.customer_deliveries": {
+    "id": "Pengiriman customer",
+    "en": "Customer deliveries"
+  },
+  "registration.new_registration": {
+    "id": "Registrasi {type} baru",
+    "en": "New {type} registration"
+  },
+  "registration.trucks_registered_by_customers_jul": {
+    "id": "Truk yang diregistrasi customer (JUL) dan vendor (BEL). Buka salah satu untuk menyetujuinya.",
+    "en": "Trucks registered by customers (JUL) and vendors (BEL). Open one to approve it."
+  },
+  "registration.trucks_registered_by_customers_jul_and_vendors": {
+    "id": "Truk yang diregistrasi customer (JUL) dan vendor (BEL).",
+    "en": "Trucks registered by customers (JUL) and vendors (BEL)."
+  },
+  "registration.vendor_deliveries": {
+    "id": "Pengiriman vendor",
+    "en": "Vendor deliveries"
+  },
+  "registration.waiting": {
+    "id": "{waiting} menunggu",
+    "en": "{waiting} waiting"
+  },
+  "registration_report.customer_vendor_code": {
+    "id": "Kode Customer/Vendor",
+    "en": "Customer/Vendor Code"
+  },
+  "registration_report.customer_vendor_name": {
+    "id": "Nama Customer/Vendor",
+    "en": "Customer/Vendor Name"
+  },
+  "registration_report.do_po_no": {
+    "id": "No. DO / PO",
+    "en": "DO / PO No."
+  },
+  "registration_report.driver_licence": {
+    "id": "SIM Supir",
+    "en": "Driver Licence"
+  },
+  "registration_report.export_matches_rows_exceeding": {
+    "id": "Ekspor berisi {total} baris, melebihi batas {MAX_EXPORT_ROWS} baris; persempit filter lalu coba lagi",
+    "en": "Export matches {total} rows, exceeding the {MAX_EXPORT_ROWS} row limit; narrow your filters and retry"
+  },
+  "registration_report.loading_date": {
+    "id": "Tanggal Muat",
+    "en": "Loading Date"
+  },
+  "registration_report.mode": {
+    "id": "Moda",
+    "en": "Mode"
+  },
+  "registration_report.no_loading_note": {
+    "id": "No. Loading Note",
+    "en": "No. Loading Note"
+  },
+  "registration_report.only_internal_accounts_can_filter": {
+    "id": "Hanya akun internal yang bisa menyaring menurut customer atau vendor",
+    "en": "Only internal accounts can filter by customer or vendor"
+  },
+  "registration_report.planned_quantity": {
+    "id": "Kuantitas Rencana",
+    "en": "Planned Quantity"
+  },
+  "registration_report.po_item": {
+    "id": "Item PO",
+    "en": "PO Item"
+  },
+  "registration_report.registration_no": {
+    "id": "No. Registrasi",
+    "en": "Registration No."
+  },
+  "registration_report.registration_report": {
+    "id": "Laporan Registrasi",
+    "en": "Registration Report"
+  },
+  "registration_report.registration_report_is_not_available": {
+    "id": "Laporan registrasi tidak tersedia untuk peran akun ini",
+    "en": "Registration report is not available for this account role"
+  },
+  "registration_report.request_date": {
+    "id": "Tanggal Request",
+    "en": "Request Date"
+  },
+  "registration_report.start_date_must_be": {
+    "id": "Tanggal awal harus sama atau sebelum tanggal akhir",
+    "en": "Start date must be on or before end date"
+  },
+  "registration_report.sto_no": {
+    "id": "No. STO",
+    "en": "STO No."
+  },
+  "registration_report.type": {
+    "id": "Jenis",
+    "en": "Type"
+  },
+  "registration_report.vehicle_plate": {
+    "id": "Plat Kendaraan",
+    "en": "Vehicle Plate"
+  },
+  "role.administrators_always_have_full_access": {
+    "id": "Administrator selalu punya akses penuh. Izin ini tidak bisa dibatasi.",
+    "en": "Administrators always have full access. These permissions cannot be restricted."
+  },
+  "role.all_changes_saved": {
+    "id": "Semua perubahan tersimpan",
+    "en": "All changes saved"
+  },
+  "role.all_roles": {
+    "id": "Semua peran",
+    "en": "All roles"
+  },
+  "role.discard_permission_changes": {
+    "id": "Buang perubahan izin?",
+    "en": "Discard permission changes?"
+  },
+  "role.find_a_permission_or_module": {
+    "id": "Cari izin atau modul…",
+    "en": "Find a permission or module…"
+  },
+  "role.find_a_role": {
+    "id": "Cari peran…",
+    "en": "Find a role…"
+  },
+  "role.full_access": {
+    "id": "Akses penuh",
+    "en": "Full access"
+  },
+  "role.loading_role": {
+    "id": "Memuat peran…",
+    "en": "Loading role…"
+  },
+  "role.manage_access_for": {
+    "id": "Kelola akses untuk {code}.",
+    "en": "Manage access for {code}."
+  },
+  "role.manage_permissions": {
+    "id": "Kelola izin {code}",
+    "en": "Manage {code} permissions"
+  },
+  "role.on_this_page": {
+    "id": "{count} / {count2} di halaman ini",
+    "en": "{count} / {count2} on this page"
+  },
+  "role.permissions": {
+    "id": "{permissionCount} izin",
+    "en": "{permissionCount} permissions"
+  },
+  "role.permissions_of": {
+    "id": "Izin {role}",
+    "en": "{role} permissions"
+  },
+  "role.permissions_saved": {
+    "id": "Izin tersimpan",
+    "en": "Permissions saved"
+  },
+  "role.permissions_selected_across_all_pages": {
+    "id": "{count} izin dipilih di semua halaman",
+    "en": "{count} permissions selected across all pages"
+  },
+  "role.roles": {
+    "id": "{total} peran",
+    "en": "{total} roles"
+  },
+  "role.search_permissions": {
+    "id": "Cari izin",
+    "en": "Search permissions"
+  },
+  "role.search_roles": {
+    "id": "Cari peran",
+    "en": "Search roles"
+  },
+  "role.select_page": {
+    "id": "Pilih halaman ini",
+    "en": "Select page"
+  },
+  "role.select_page_of_permissions": {
+    "id": "Pilih izin {module} di halaman ini",
+    "en": "Select page of {module} permissions"
+  },
+  "role.sort_actions_within_each_module": {
+    "id": "Urutkan aksi di setiap modul",
+    "en": "Sort actions within each module"
+  },
+  "role.sort_by_number_of_assigned": {
+    "id": "Urutkan menurut jumlah izin",
+    "en": "Sort by number of assigned permissions"
+  },
+  "role.sort_permissions_within_each_module": {
+    "id": "Urutkan izin di setiap modul",
+    "en": "Sort permissions within each module"
+  },
+  "role.synchronization": {
+    "id": "Sinkronisasi",
+    "en": "Synchronization"
+  },
+  "role.this_role_is_inactive": {
+    "id": "Peran ini nonaktif. Izinnya tidak bisa diubah.",
+    "en": "This role is inactive. Its permissions cannot be changed."
+  },
+  "role.workspace_role": {
+    "id": "Peran ruang kerja",
+    "en": "Workspace role"
+  },
+  "role.your_unsaved_permission_changes_will": {
+    "id": "Perubahan izin yang belum disimpan akan hilang.",
+    "en": "Your unsaved permission changes will be lost."
+  },
+  "role_permission.administrator_permissions_cannot_be_restricted": {
+    "id": "Izin administrator tidak bisa dibatasi",
+    "en": "Administrator permissions cannot be restricted"
+  },
+  "role_permission.duplicate_permissions": {
+    "id": "Ada izin ganda",
+    "en": "Duplicate permissions"
+  },
+  "role_permission.invalid_permission_codes": {
+    "id": "Kode izin tidak valid: {missingCodes}",
+    "en": "Invalid permission codes: {missingCodes}"
+  },
+  "role_permission.role_record_is_inactive": {
+    "id": "Peran ini nonaktif",
+    "en": "RoleRecord is inactive"
+  },
+  "role_permission.role_record_not_found": {
+    "id": "Peran tidak ditemukan",
+    "en": "RoleRecord not found"
+  },
+  "role_permission.role_record_with_id_not": {
+    "id": "Peran dengan ID '{id}' tidak ditemukan",
+    "en": "RoleRecord with ID '{id}' not found"
+  },
+  "role_permission.role_record_with_id_not_found": {
+    "id": "Peran dengan ID '{roleId}' tidak ditemukan",
+    "en": "RoleRecord with ID '{roleId}' not found"
+  },
+  "role_permission.unsupported_permission_code": {
+    "id": "Kode izin tidak didukung",
+    "en": "Unsupported permission code"
+  },
+  "sap.do_is_not_associated": {
+    "id": "DO ini tidak terkait dengan STO ini",
+    "en": "DO is not associated with this STO"
+  },
+  "sap.document_does_not_belong": {
+    "id": "Dokumen ini bukan milik akun ini",
+    "en": "Document does not belong to this account"
+  },
+  "sap.enter_your_sap_password": {
+    "id": "Masukkan kata sandi SAP Anda untuk membuat loading note",
+    "en": "Enter your SAP password to create loading notes"
+  },
+  "sap.lookup_failed": {
+    "id": "Pencarian SAP gagal (HTTP {status})",
+    "en": "SAP lookup failed (HTTP {status})"
+  },
+  "sap.sap_document_was_not_found": {
+    "id": "Dokumen SAP tidak ditemukan",
+    "en": "SAP document was not found"
+  },
+  "sap.sap_lookup_is_unavailable": {
+    "id": "Pencarian SAP tidak tersedia",
+    "en": "SAP lookup is unavailable"
+  },
+  "sap.sap_payment_data_is_incomplete": {
+    "id": "Data pembayaran SAP tidak lengkap",
+    "en": "SAP payment data is incomplete"
+  },
+  "sap.sap_returned_an_unsupported": {
+    "id": "SAP mengirim data yang tidak didukung atau tidak lengkap",
+    "en": "SAP returned an unsupported or incomplete collection"
+  },
+  "sap.sap_returned_inconsistent_sto_data": {
+    "id": "SAP mengirim data STO yang tidak konsisten",
+    "en": "SAP returned inconsistent STO data"
+  },
+  "sap.sto_is_not_available": {
+    "id": "STO tidak tersedia untuk customer dan DO ini",
+    "en": "STO is not available for this customer and DO"
+  },
+  "sap_master.a_sap_download_is_already": {
+    "id": "Unduhan SAP sedang berjalan",
+    "en": "A SAP download is already running"
+  },
+  "sap_master.download_failed": {
+    "id": "Unduhan dari SAP gagal",
+    "en": "SAP download failed"
+  },
+  "sap_master.download_from_sap": {
+    "id": "Unduh dari SAP",
+    "en": "Download from SAP"
+  },
+  "sap_master.download_the_drivers_and_trucks": {
+    "id": "Unduh supir dan truk yang terdaftar di SAP. Hanya data ini yang bisa dipilih pada registrasi.",
+    "en": "Download the drivers and trucks registered in SAP. Only these can be chosen on a registration."
+  },
+  "sap_master.downloading": {
+    "id": "Mengunduh…",
+    "en": "Downloading…"
+  },
+  "sap_master.drivers_and_trucks_found": {
+    "id": "Supir dan truk yang ditemukan lewat pencarian SIM atau plat yang persis ditambahkan ke sini secara otomatis.",
+    "en": "Drivers and trucks found by an exact license or plate search are added here automatically."
+  },
+  "sap_master.drivers_trucks": {
+    "id": "{driverCount} supir · {vehicleCount} truk",
+    "en": "{driverCount} drivers · {vehicleCount} trucks"
+  },
+  "sap_master.finished": {
+    "id": "Selesai",
+    "en": "Finished"
+  },
+  "sap_master.interrupted": {
+    "id": "Terputus sebelum selesai",
+    "en": "Interrupted before finishing"
+  },
+  "sap_master.last_download": {
+    "id": "Unduhan terakhir",
+    "en": "Last download"
+  },
+  "sap_master.no_download_has_run_yet": {
+    "id": "Belum pernah ada unduhan.",
+    "en": "No download has run yet."
+  },
+  "sap_master.registered_in_sap": {
+    "id": "Terdaftar di SAP",
+    "en": "Registered in SAP"
+  },
+  "sap_master.started": {
+    "id": "Mulai",
+    "en": "Started"
+  },
+  "sap_master.status_failed": {
+    "id": "GAGAL",
+    "en": "FAILED"
+  },
+  "sap_master.status_running": {
+    "id": "BERJALAN",
+    "en": "RUNNING"
+  },
+  "sap_master.status_succeeded": {
+    "id": "BERHASIL",
+    "en": "SUCCEEDED"
+  },
+  "user.account_details_are_up": {
+    "id": "Data akun sudah yang terbaru",
+    "en": "Account details are up to date"
+  },
+  "user.account_filters": {
+    "id": "Filter akun",
+    "en": "Account filters"
+  },
+  "user.account_identity": {
+    "id": "Identitas akun",
+    "en": "Account identity"
+  },
+  "user.account_not_found": {
+    "id": "Akun tidak ditemukan.",
+    "en": "Account not found."
+  },
+  "user.account_preview": {
+    "id": "Pratinjau akun",
+    "en": "Account preview"
+  },
+  "user.account_status_updated": {
+    "id": "Status akun diperbarui.",
+    "en": "Account status updated."
+  },
+  "user.account_summary": {
+    "id": "Ringkasan akun",
+    "en": "Account summary"
+  },
+  "user.account_type": {
+    "id": "Jenis akun",
+    "en": "Account type"
+  },
+  "user.account_type_and_username": {
+    "id": "Jenis akun dan nama pengguna bersifat tetap. Profil dan akses bisa diperbarui di bawah.",
+    "en": "Account type and username are permanent. You can update the profile and access below."
+  },
+  "user.account_updated": {
+    "id": "Akun diperbarui.",
+    "en": "Account updated."
+  },
+  "user.activate": {
+    "id": "Aktifkan",
+    "en": "Activate"
+  },
+  "user.activate_account": {
+    "id": "Aktifkan akun?",
+    "en": "Activate account?"
+  },
+  "user.assigned_plants": {
+    "id": "Plant yang ditetapkan",
+    "en": "Assigned plants"
+  },
+  "user.back_to_accounts": {
+    "id": "Kembali ke akun",
+    "en": "Back to accounts"
+  },
+  "user.business_partner": {
+    "id": "Mitra bisnis",
+    "en": "Business partner"
+  },
+  "user.can_sign_in_again": {
+    "id": "{username} bisa masuk lagi.",
+    "en": "{username} will be able to sign in again."
+  },
+  "user.choose_a_role": {
+    "id": "Pilih peran",
+    "en": "Choose a role"
+  },
+  "user.clear_filters": {
+    "id": "Hapus filter",
+    "en": "Clear filters"
+  },
+  "user.company_name": {
+    "id": "Nama perusahaan",
+    "en": "Company name"
+  },
+  "user.company_partner_name": {
+    "id": "Nama perusahaan / mitra",
+    "en": "Company / partner name"
+  },
+  "user.complete_the_required_fields": {
+    "id": "Lengkapi isian wajib untuk membuat akun ini",
+    "en": "Complete the required fields to create this account"
+  },
+  "user.contact_details": {
+    "id": "Data kontak",
+    "en": "Contact details"
+  },
+  "user.create_a_new_account": {
+    "id": "Buat akun baru",
+    "en": "Create a new account"
+  },
+  "user.create_account": {
+    "id": "Buat akun",
+    "en": "Create account"
+  },
+  "user.customers_vendors_and_intercompany": {
+    "id": "Customer, vendor, dan intercompany",
+    "en": "Customers, vendors and intercompany"
+  },
+  "user.deactivate": {
+    "id": "Nonaktifkan",
+    "en": "Deactivate"
+  },
+  "user.deactivate_account": {
+    "id": "Nonaktifkan akun?",
+    "en": "Deactivate account?"
+  },
+  "user.discard_account_changes": {
+    "id": "Buang perubahan akun?",
+    "en": "Discard account changes?"
+  },
+  "user.e_g_operations_team": {
+    "id": "mis. operations.team",
+    "en": "e.g. operations.team"
+  },
+  "user.edit_account": {
+    "id": "Ubah akun",
+    "en": "Edit account"
+  },
+  "user.email_address": {
+    "id": "Alamat email",
+    "en": "Email address"
+  },
+  "user.enter_the_sap_code": {
+    "id": "Isi kode SAP",
+    "en": "Enter the SAP code"
+  },
+  "user.enter_their_full_name": {
+    "id": "Isi nama lengkap",
+    "en": "Enter their full name"
+  },
+  "user.internal_staff": {
+    "id": "Staf internal",
+    "en": "Internal staff"
+  },
+  "user.letters_numbers_dots_underscores": {
+    "id": "Bisa memakai huruf, angka, titik, garis bawah, @, dan tanda hubung.",
+    "en": "Letters, numbers, dots, underscores, @ and hyphens are supported."
+  },
+  "user.loading_account": {
+    "id": "Memuat akun…",
+    "en": "Loading account…"
+  },
+  "user.loading_account_options": {
+    "id": "Memuat pilihan akun…",
+    "en": "Loading account options…"
+  },
+  "user.loading_assigned_plants": {
+    "id": "Memuat plant yang ditetapkan",
+    "en": "Loading assigned plants"
+  },
+  "user.more_plants": {
+    "id": "+{count} lagi",
+    "en": "+{count} more"
+  },
+  "user.name_company_com": {
+    "id": "name@company.com",
+    "en": "name@company.com"
+  },
+  "user.name_is_required": {
+    "id": "Nama wajib diisi",
+    "en": "Name is required"
+  },
+  "user.no_accounts_found": {
+    "id": "Tidak ada akun",
+    "en": "No accounts found"
+  },
+  "user.no_assigned_plants": {
+    "id": "Tidak ada plant",
+    "en": "No assigned plants"
+  },
+  "user.no_matching_plants": {
+    "id": "Tidak ada plant yang cocok.",
+    "en": "No matching plants."
+  },
+  "user.not_provided": {
+    "id": "Tidak diisi",
+    "en": "Not provided"
+  },
+  "user.one_plant": {
+    "id": "1 plant",
+    "en": "1 plant"
+  },
+  "user.optional_contact_information": {
+    "id": "Informasi kontak opsional untuk orang atau perusahaan ini.",
+    "en": "Optional contact information for this person or business."
+  },
+  "user.plant_access_for": {
+    "id": "Akses plant untuk {username}",
+    "en": "Plant access for {username}"
+  },
+  "user.plant_count": {
+    "id": "{count} plant",
+    "en": "{count} plants"
+  },
+  "user.plants": {
+    "id": "Plant",
+    "en": "Plants"
+  },
+  "user.reset_password": {
+    "id": "Atur ulang kata sandi?",
+    "en": "Reset password?"
+  },
+  "user.reset_the_password_for_all": {
+    "id": "Atur ulang kata sandi {username}. Semua sesi yang sedang berjalan akan berakhir.",
+    "en": "Reset the password for {username}. All existing sessions will end."
+  },
+  "user.retry_options": {
+    "id": "Muat ulang pilihan",
+    "en": "Retry options"
+  },
+  "user.saving_access_changes_ends": {
+    "id": "Menyimpan perubahan akses akan mengakhiri sesi akun ini yang sedang berjalan.",
+    "en": "Saving access changes ends this account’s existing sessions."
+  },
+  "user.search_accounts": {
+    "id": "Cari akun",
+    "en": "Search accounts"
+  },
+  "user.search_accounts_2": {
+    "id": "Cari akun…",
+    "en": "Search accounts…"
+  },
+  "user.search_assigned_plants": {
+    "id": "Cari plant yang ditetapkan",
+    "en": "Search assigned plants"
+  },
+  "user.search_name_or_code": {
+    "id": "Cari nama atau kode…",
+    "en": "Search name or code…"
+  },
+  "user.select_the_plants_this_business": {
+    "id": "Pilih plant yang bisa diakses mitra bisnis ini. Tanpa pilihan, tidak ada akses plant.",
+    "en": "Select the plants this business partner can access. No selection grants no plant access."
+  },
+  "user.selected": {
+    "id": "{count} dipilih",
+    "en": "{count} selected"
+  },
+  "user.set_up_a_profile_choose": {
+    "id": "Isi profil, pilih peran, dan tentukan akses yang dibutuhkan.",
+    "en": "Set up a profile, choose a role, and assign the access they need."
+  },
+  "user.sign_in_credentials_are_generated": {
+    "id": "Kata sandi masuk dibuat otomatis saat akun dibuat.",
+    "en": "Sign-in credentials are generated when the account is created."
+  },
+  "user.sort_by_email": {
+    "id": "Urutkan menurut email",
+    "en": "Sort by email"
+  },
+  "user.sort_by_number_of_assigned": {
+    "id": "Urutkan menurut jumlah plant",
+    "en": "Sort by number of assigned plants"
+  },
+  "user.try_adjusting_your_search": {
+    "id": "Coba ubah pencarian atau filter Anda.",
+    "en": "Try adjusting your search or filters."
+  },
+  "user.update_the_profile_and_access": {
+    "id": "Perbarui profil dan akses {username}.",
+    "en": "Update the profile and access for {username}."
+  },
+  "user.use_the_business_partners_sap": {
+    "id": "Gunakan kode SAP mitra bisnis sebagai nama penggunanya.",
+    "en": "Use the business partner’s SAP code as their username."
+  },
+  "user.user_accounts": {
+    "id": "Akun pengguna",
+    "en": "User accounts"
+  },
+  "user.username_must_contain_at_least": {
+    "id": "Nama pengguna minimal 3 karakter",
+    "en": "Username must contain at least 3 characters"
+  },
+  "user.username_not_set": {
+    "id": "Nama pengguna belum diisi",
+    "en": "Username not set"
+  },
+  "user.username_sap_code": {
+    "id": "Nama pengguna (kode SAP)",
+    "en": "Username (SAP Code)"
+  },
+  "user.who_is_this_account": {
+    "id": "Untuk siapa akun ini? Jenis akun menentukan peran yang tersedia.",
+    "en": "Who is this account for? Their account type determines the available roles."
+  },
+  "user.will_lose_access": {
+    "id": "{username} kehilangan akses dan sesi yang sedang berjalan akan berakhir.",
+    "en": "{username} will lose access and existing sessions will end."
+  },
+  "user.your_new_account": {
+    "id": "Akun baru Anda",
+    "en": "Your new account"
+  },
+  "user.your_operations_and_support_teams": {
+    "id": "Tim operasional dan pendukung Anda",
+    "en": "Your operations and support teams"
+  },
+  "user.your_unsaved_account_details_will": {
+    "id": "Data akun yang belum disimpan akan hilang.",
+    "en": "Your unsaved account details will be lost."
+  }
+}

@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useId, useState, type ComponentPropsWithRef, type KeyboardEvent } from 'react'
 import KeyboardArrowDownOutlined from '@mui/icons-material/KeyboardArrowDownOutlined'
 import { Skeleton } from '../atoms/Skeleton'
@@ -29,7 +30,7 @@ export function Combobox({
   onInputChange,
   onSelect,
   isLoading = false,
-  emptyMessage = 'No matches.',
+  emptyMessage = t('ui.no_matches'),
   filterOptions = false,
   disabled,
   className = '',

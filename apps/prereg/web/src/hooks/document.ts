@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { DocumentFile } from '@/types/document'
@@ -16,10 +17,10 @@ export function useDocumentFile(url: string | null) {
       if (!response.ok)
         throw new Error(
           response.status === 404
-            ? 'Document not found.'
+            ? t('common.document_not_found')
             : response.status === 403
-              ? 'You do not have permission to view this document.'
-              : 'The document could not be loaded.',
+              ? t('common.you_do_not_have_permission')
+              : t('common.the_document_could_not_be'),
         )
 
       const name = /filename\*=UTF-8''([^;]+)/i.exec(

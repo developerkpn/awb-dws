@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { Navigate, useParams } from 'react-router'
 import { masterKind, type MasterKind } from '@awb/contracts'
 import ErrorState from '@/components/ErrorState'
@@ -34,9 +35,11 @@ function MasterTable<K extends MasterKind>({ kind }: MasterTableProps<K>) {
         action={<PullButton kind={kind} size="md" />}
       />
       <Input
-        aria-label={`Search ${MASTER_INFO[kind].label.toLowerCase()}`}
+        aria-label={t('ui.search_in', {
+          label: MASTER_INFO[kind].label.toLowerCase(),
+        })}
         placeholder={
-          kind === 'contract' ? 'Search PO, DO, contract or PI…' : 'Search code or name…'
+          kind === 'contract' ? t('master.search_po_do_contract') : t('master.search_code_or_name')
         }
         leadingIcon={<Search className="size-4" />}
         value={pagination.q}
@@ -45,7 +48,7 @@ function MasterTable<K extends MasterKind>({ kind }: MasterTableProps<K>) {
       />
       {query.isError ? (
         <ErrorState
-          message={getErrorMessage(query.error, 'Unable to load this master.')}
+          message={getErrorMessage(query.error, t('master.unable_to_load_this_master'))}
           onRetry={() => void query.refetch()}
         />
       ) : (
@@ -60,8 +63,8 @@ function MasterTable<K extends MasterKind>({ kind }: MasterTableProps<K>) {
             total: query.data?.total ?? 0,
             isLoading: query.isFetching,
           }}
-          emptyMessage="No rows yet."
-          emptyDescription="Rows appear after a pull from SAP or the WB.NET backfill."
+          emptyMessage={t('master.no_rows_yet')}
+          emptyDescription={t('master.rows_appear_after_a_pull')}
         />
       )}
     </div>

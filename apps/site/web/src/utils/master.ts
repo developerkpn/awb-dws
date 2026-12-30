@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import type { MasterKind, MasterPullStatus } from '@awb/contracts'
 import {
   Building,
@@ -16,55 +17,59 @@ import type { MasterKindInfo } from '@/types/master'
 export function pullSummary(status: MasterPullStatus | undefined) {
   if (!status) return ''
 
-  if (!status.lastPulledAt) return 'Not pulled from SAP yet'
+  if (!status.lastPulledAt) return t('common.not_pulled_from_sap_yet')
 
-  return `Last pulled from SAP ${formatDateTime(status.lastPulledAt)}${status.lastPullStatus === 'FAILED' ? ' (failed)' : ''}`
+  const time = formatDateTime(status.lastPulledAt)
+
+  return status.lastPullStatus === 'FAILED'
+    ? t('master.last_pull_failed', { time })
+    : t('master.last_pull', { time })
 }
 
 export const MASTER_INFO: Record<MasterKind, MasterKindInfo> = {
   contract: {
-    label: 'PO / DO register',
-    description: 'PO and DO register with commodity, buyer/seller and quality specs.',
+    label: t('common.po_do_register'),
+    description: t('common.po_and_do_register'),
     icon: FileText,
   },
   vehicle: {
-    label: 'Trucks',
-    description: 'Plates with transporter, tanker and tare range.',
+    label: t('common.trucks'),
+    description: t('common.plates_with_transporter_tanker'),
     icon: Truck,
   },
   driver: {
-    label: 'Drivers',
-    description: 'Driver licences (SIM) and names.',
+    label: t('common.drivers'),
+    description: t('common.driver_licences_sim_and_names'),
     icon: IdCard,
   },
   transporter: {
-    label: 'Transporters',
-    description: 'Transport companies.',
+    label: t('common.transporters'),
+    description: t('common.transport_companies'),
     icon: Building,
   },
   tanker: {
-    label: 'Tankers',
-    description: 'Tanker numbers and capacity.',
+    label: t('common.tankers'),
+    description: t('common.tanker_numbers_and_capacity'),
     icon: Tanker,
   },
   commodity: {
-    label: 'Commodities',
-    description: 'Materials with unit and tolerance.',
+    label: t('common.commodities'),
+    description: t('common.materials_with_unit_and_tolerance'),
     icon: Package,
   },
   relation: {
-    label: 'Buyers & sellers',
-    description: 'Customers and vendors.',
+    label: t('common.buyers_sellers'),
+    description: t('common.customers_and_vendors'),
     icon: Handshake,
   },
   estate: {
-    label: 'Estates',
-    description: 'Estates (kebun) that supply the plant.',
+    label: t('common.estates'),
+    description: t('common.estates_kebun_that_supply'),
     icon: Trees,
   },
   qualityItem: {
-    label: 'QC items',
-    description: 'Quality parameters such as FFA, M&I and DOBI.',
+    label: t('common.qc_items'),
+    description: t('common.quality_parameters_such_as_ffa'),
     icon: Flask,
   },
 }

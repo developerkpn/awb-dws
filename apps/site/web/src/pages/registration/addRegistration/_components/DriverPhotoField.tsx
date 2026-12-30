@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useId, useState } from 'react'
 import { useWatch } from 'react-hook-form'
 import { Button } from '@/ui/Button'
@@ -25,7 +26,7 @@ export function DriverPhotoField({ form }: RegistrationSectionProps) {
   return (
     <div role="group" aria-labelledby={id} className="ui-field">
       <p id={id} className="text-[0.8125rem] font-medium text-ink">
-        Driver photo
+        {t('common.driver_photo')}
         <span aria-hidden="true" className="ui-required">
           {' '}
           *
@@ -38,7 +39,7 @@ export function DriverPhotoField({ form }: RegistrationSectionProps) {
           }`}
         >
           {photo ? (
-            <img src={photo} alt="Driver" className="size-full object-cover" />
+            <img src={photo} alt={t('common.driver')} className="size-full object-cover" />
           ) : (
             <Profile className="size-10! text-stone-300" />
           )}
@@ -53,7 +54,7 @@ export function DriverPhotoField({ form }: RegistrationSectionProps) {
               onClick={() => setCamera(true)}
             >
               <Camera className="size-4" />
-              {photo ? 'Retake' : 'Take photo'}
+              {photo ? t('registration.retake') : t('registration.take_photo')}
             </Button>
             {photo && (
               <Button
@@ -63,7 +64,7 @@ export function DriverPhotoField({ form }: RegistrationSectionProps) {
                 onClick={() => setValue('driverPhoto', '', pick)}
               >
                 <Trash className="size-4 text-rose-600" />
-                Remove
+                {t('registration.remove')}
               </Button>
             )}
           </div>
@@ -72,9 +73,7 @@ export function DriverPhotoField({ form }: RegistrationSectionProps) {
               {error}
             </p>
           ) : (
-            <p className="ui-field-hint">
-              Taken with the desk camera. Each stage checks the driver against this photo.
-            </p>
+            <p className="ui-field-hint">{t('registration.taken_with_the_desk_camera')}</p>
           )}
         </div>
       </div>

@@ -1,3 +1,5 @@
+import { t } from '@awb/i18n'
+import { rich } from '@awb/ui'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import type { RegistrationListItem } from '@awb/contracts'
@@ -31,9 +33,9 @@ export function CheckOutButton({
       await checkOut.mutateAsync(row.id)
 
       setIsOpen(false)
-      onCheckedOut(`${row.plateNumber} checked out; its RFID card is free again.`)
+      onCheckedOut(t('registration.checked_out_its_rfid_card', { plateNumber: row.plateNumber }))
     } catch (failure) {
-      setError(getErrorMessage(failure, 'Unable to check the truck out.'))
+      setError(getErrorMessage(failure, t('common.unable_to_check_the_truck')))
     }
   }
 
@@ -54,23 +56,24 @@ export function CheckOutButton({
           setIsOpen(true)
         }}
       >
-        Check out
+        {t('common.check_out')}
       </Button>
       {isOpen && (
-        <Modal title="Registration out" size="sm" onClose={() => setIsOpen(false)}>
+        <Modal title={t('common.registration_out')} size="sm" onClose={() => setIsOpen(false)}>
           <div className="space-y-4 text-sm">
             <p className="text-stone-700">
-              Check out <span className="font-semibold">{row.plateNumber}</span> (
-              <span className="font-mono">{row.number}</span>)? It has no completed weighing, so
-              there is no ticket. The trip is completed and the RFID card is freed.
+              {rich('registration.check_out_without_ticket', {
+                plate: <span className="font-semibold">{row.plateNumber}</span>,
+                number: <span className="font-mono">{row.number}</span>,
+              })}
             </p>
             <FormError message={error} />
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => setIsOpen(false)}>
-                Cancel
+                {t('common.cancel')}
               </Button>
               <Button type="button" isLoading={checkOut.isPending} onClick={() => void confirm()}>
-                Check out
+                {t('common.check_out')}
               </Button>
             </div>
           </div>

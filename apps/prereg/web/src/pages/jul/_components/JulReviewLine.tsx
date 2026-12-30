@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useState } from 'react'
 import { Button, Field, FormError, Input, Select, Skeleton } from '@awb/ui'
 import { useJulApprovalChoices, useJulHold } from '@/hooks/jul'
@@ -40,12 +41,22 @@ export function JulReviewLine({ line, selected, change }: JulReviewLineProps) {
   return (
     <div className="space-y-4 border-t border-stone-200 pt-5">
       <div className="grid gap-3 text-sm sm:grid-cols-3">
-        <p>{choices.paymentEligible ? 'Down payment eligible' : 'Down payment insufficient'}</p>
         <p>
-          Available {choices.availableQuantity} {choices.uom}
+          {choices.paymentEligible
+            ? t('jul.down_payment_eligible')
+            : t('jul.down_payment_insufficient')}
         </p>
         <p>
-          Reserved {choices.reservedQuantity} · Hold {choices.heldQuantity}
+          {t('jul.available_with_available_quantity_and_uom', {
+            availableQuantity: choices.availableQuantity,
+            uom: choices.uom,
+          })}
+        </p>
+        <p>
+          {t('jul.reserved_hold', {
+            reservedQuantity: choices.reservedQuantity,
+            heldQuantity: choices.heldQuantity,
+          })}
         </p>
       </div>
       <label className="flex items-center gap-2 text-sm font-medium">
@@ -55,11 +66,14 @@ export function JulReviewLine({ line, selected, change }: JulReviewLineProps) {
           disabled={!choices.paymentEligible}
           onChange={(event) => change(event.target.checked ? current : undefined)}
         />
-        Approve this allocation
+        {t('jul.approve_this_allocation')}
       </label>
       <fieldset disabled={!selected} className="grid gap-4 sm:grid-cols-3">
         {(['factoryStorage', 'otherStorage'] as const).map((key) => (
-          <Field key={key} label={key === 'factoryStorage' ? 'Factory storage' : 'Other storage'}>
+          <Field
+            key={key}
+            label={key === 'factoryStorage' ? t('jul.factory_storage') : t('jul.other_storage')}
+          >
             <Select
               value={current[key]}
               onChange={(event) =>
@@ -80,7 +94,9 @@ export function JulReviewLine({ line, selected, change }: JulReviewLineProps) {
         {(['factoryValuation', 'otherValuation'] as const).map((key) => (
           <Field
             key={key}
-            label={key === 'factoryValuation' ? 'Factory valuation' : 'Other valuation'}
+            label={
+              key === 'factoryValuation' ? t('jul.factory_valuation') : t('jul.other_valuation')
+            }
           >
             <Select
               value={current[key]}
@@ -98,7 +114,10 @@ export function JulReviewLine({ line, selected, change }: JulReviewLineProps) {
           </Field>
         ))}
         {(['factoryBatch', 'otherBatch'] as const).map((key) => (
-          <Field key={key} label={key === 'factoryBatch' ? 'Factory batch' : 'Other batch'}>
+          <Field
+            key={key}
+            label={key === 'factoryBatch' ? t('jul.factory_batch') : t('jul.other_batch')}
+          >
             <Input
               value={current[key]}
               maxLength={40}
@@ -113,16 +132,16 @@ export function JulReviewLine({ line, selected, change }: JulReviewLineProps) {
         ))}
       </fieldset>
       <details className="text-sm text-stone-600">
-        <summary className="cursor-pointer">Adjust held quantity</summary>
+        <summary className="cursor-pointer">{t('jul.adjust_held_quantity')}</summary>
         <div className="mt-4 grid items-end gap-3 sm:grid-cols-3">
-          <Field label="New held quantity">
+          <Field label={t('jul.new_held_quantity')}>
             <QuantityInput
               placeholder={choices.heldQuantity}
               value={held}
               onValueChange={setHeld}
             />
           </Field>
-          <Field label="Hold reason">
+          <Field label={t('jul.hold_reason')}>
             <Input
               value={reason}
               maxLength={500}
@@ -141,7 +160,7 @@ export function JulReviewLine({ line, selected, change }: JulReviewLineProps) {
               })
             }
           >
-            Update hold
+            {t('jul.update_hold')}
           </Button>
         </div>
         <FormError message={hold.error ? getErrorMessage(hold.error) : null} />

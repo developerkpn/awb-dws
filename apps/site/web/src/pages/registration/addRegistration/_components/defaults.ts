@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import type { RegistrationCreateInput, RegistrationDoInput } from '@awb/contracts'
 
 export function emptyRegistration(): RegistrationCreateInput {
@@ -67,12 +68,12 @@ export const WEIGHING_TYPE_OPTIONS = [
   {
     value: '2X',
     label: '2X',
-    description: 'Weighed in and out',
+    description: t('registration.weighed_in_and_out'),
   },
   {
     value: 'NX',
     label: '4X',
-    description: 'Weighed four times',
+    description: t('registration.weighed_four_times'),
   },
 ] as const
 

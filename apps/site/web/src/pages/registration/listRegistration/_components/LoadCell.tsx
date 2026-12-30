@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { poDoLabel } from '@/utils/registration'
 import type { RegistrationCellProps } from '@/types/registration'
 
@@ -18,7 +19,7 @@ export function LoadCell({ row }: RegistrationCellProps) {
           {first.transactionCode}
         </span>
         <span className="line-clamp-1 font-medium text-stone-900">
-          {first.commodityName || first.commodityCode || 'No commodity'}
+          {first.commodityName || first.commodityCode || t('common.no_commodity')}
         </span>
       </p>
       <p className="mt-0.5 line-clamp-1 text-xs text-stone-500">
@@ -28,7 +29,11 @@ export function LoadCell({ row }: RegistrationCellProps) {
         {rest.length > 0 && ` · +${rest.length} PO/DO`}
       </p>
       {row.otherPartyNet && (
-        <p className="mt-0.5 text-xs text-stone-500">Ticket net {kg(row.otherPartyNet)} kg</p>
+        <p className="mt-0.5 text-xs text-stone-500">
+          {t('common.ticket_net_kg', {
+            otherPartyNet: kg(row.otherPartyNet),
+          })}
+        </p>
       )}
     </div>
   )

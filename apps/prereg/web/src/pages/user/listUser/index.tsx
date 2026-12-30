@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { UserPlus } from '@/ui/icons'
@@ -78,9 +79,11 @@ export default function ListUser() {
     if (
       isSaving ||
       !(await confirm({
-        title: `${user.isActive ? 'Deactivate' : 'Activate'} account?`,
-        description: `${user.username} ${user.isActive ? 'will lose access and existing sessions will end.' : 'will be able to sign in again.'}`,
-        confirmLabel: user.isActive ? 'Deactivate' : 'Activate',
+        title: user.isActive ? t('user.deactivate_account') : t('user.activate_account'),
+        description: user.isActive
+          ? t('user.will_lose_access', { username: user.username })
+          : t('user.can_sign_in_again', { username: user.username }),
+        confirmLabel: user.isActive ? t('user.deactivate') : t('user.activate'),
         variant: user.isActive ? 'danger' : 'primary',
       }))
     )
@@ -93,7 +96,7 @@ export default function ListUser() {
       })
 
       setToast({
-        message: 'Account status updated.',
+        message: t('user.account_status_updated'),
         type: 'success',
       })
     } catch (err) {
@@ -108,9 +111,9 @@ export default function ListUser() {
     if (
       isSaving ||
       !(await confirm({
-        title: 'Reset password?',
-        description: `Reset the password for ${user.username}. All existing sessions will end.`,
-        confirmLabel: 'Reset password',
+        title: t('user.reset_password'),
+        description: t('user.reset_the_password_for_all', { username: user.username }),
+        confirmLabel: t('common.reset_password'),
         variant: 'danger',
       }))
     )
@@ -136,10 +139,10 @@ export default function ListUser() {
   return (
     <>
       <PageHeader
-        title="User management"
+        title={t('common.user_management')}
         action={
           <Button icon={<UserPlus className="size-4" />} onClick={() => navigate('/users/new')}>
-            Add account
+            {t('common.add_account')}
           </Button>
         }
       />

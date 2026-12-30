@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { Fragment, useRef, useState, type SyntheticEvent } from 'react'
 import { isWithinOneMonthRange, type WeighingListReportQuery } from '@awb/contracts'
 import ErrorState from '@/components/ErrorState'
@@ -63,15 +64,15 @@ const INITIAL: WeighingFormState = {
 const CELL = 'border border-stone-300 px-2 py-1 whitespace-nowrap'
 
 const REPORT_TITLES: Record<WeighingFormState['direction'], string> = {
-  ALL: 'WEIGHING LIST',
-  INBOUND: 'WEIGHING LIST OF GOODS RECEIVE',
-  OUTBOUND: 'WEIGHING LIST OF GOODS ISSUE',
+  ALL: t('report.weighing_list'),
+  INBOUND: t('report.weighing_list_of_goods_receive'),
+  OUTBOUND: t('report.weighing_list_of_goods_issue'),
 }
 
 const DIRECTION_LABELS: Record<WeighingFormState['direction'], string> = {
-  ALL: 'Semua',
-  INBOUND: 'Penerimaan',
-  OUTBOUND: 'Pengeluaran',
+  ALL: t('report.all'),
+  INBOUND: t('report.goods_receive'),
+  OUTBOUND: t('report.goods_issue'),
 }
 
 function isOptionDisabled(key: WeighingOptionKey, direction: WeighingFormState['direction']) {
@@ -97,16 +98,16 @@ const LOOKUP_MASTER: Record<
 }
 
 const LOOKUP_TITLE: Record<WeighingLookupKind, string> = {
-  commodity: 'Pilih Komoditi',
-  relation: 'Pilih Relasi',
-  estate: 'Pilih Kebun',
-  doNumber: 'Pilih DO No.',
-  contractNumber: 'Pilih Contract No',
-  transporter: 'Pilih Pengangkutan',
-  driver: 'Pilih No SIM',
-  vehicle: 'Pilih Nomor Truck',
-  tanker: 'Pilih Tanker',
-  qStandard: 'Pilih Q.Standard',
+  commodity: t('report.choose_commodity_2'),
+  relation: t('report.choose_relation'),
+  estate: t('report.choose_estate'),
+  doNumber: t('report.choose_do_no'),
+  contractNumber: t('report.choose_contract_no'),
+  transporter: t('report.choose_transporter_2'),
+  driver: t('report.choose_driver_licence_no'),
+  vehicle: t('report.choose_truck_number'),
+  tanker: t('report.choose_tanker'),
+  qStandard: t('report.choose_q_standard'),
 }
 
 function WeighingLookupModal({
@@ -218,22 +219,26 @@ function WeighingLookupModal({
         <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Cari kode atau nama..."
+          placeholder={t('report.search_code_or_name')}
           autoFocus
         />
         <div className="max-h-72 overflow-y-auto rounded-lg border border-stone-200">
           {isLoading ? (
-            <div className="p-4 text-center text-sm text-stone-500">Memuat...</div>
+            <div className="p-4 text-center text-sm text-stone-500">{t('report.loading')}</div>
           ) : !items.length ? (
-            <div className="p-4 text-center text-sm text-stone-500">Data tidak ditemukan.</div>
+            <div className="p-4 text-center text-sm text-stone-500">
+              {t('report.no_data_found')}
+            </div>
           ) : (
             <table className="w-full text-left text-xs">
               <thead className="sticky top-0 bg-stone-50 text-stone-600">
                 <tr>
                   <th className="border-b border-stone-200 px-3 py-2 font-semibold">
-                    Kode / Nomor
+                    {t('report.code_number')}
                   </th>
-                  <th className="border-b border-stone-200 px-3 py-2 font-semibold">Keterangan</th>
+                  <th className="border-b border-stone-200 px-3 py-2 font-semibold">
+                    {t('report.description')}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100">
@@ -340,13 +345,12 @@ export default function WeighingListReport() {
     event.preventDefault()
 
     if (form.useDateFilter) {
-      if (!form.from || !form.to) return setFormError('Enter the start and end date.')
+      if (!form.from || !form.to) return setFormError(t('report.enter_the_start_and_end'))
 
-      if (form.to < form.from)
-        return setFormError('The end date must be on or after the start date.')
+      if (form.to < form.from) return setFormError(t('report.the_end_date_must_be'))
 
       if (!isWithinOneMonthRange(form.from, form.to))
-        return setFormError('The date range cannot exceed 1 month.')
+        return setFormError(t('report.the_date_range_cannot_exceed'))
     }
 
     setFormError(null)
@@ -372,8 +376,8 @@ export default function WeighingListReport() {
       {mode === 'filter' && (
         <div className="no-print">
           <PageHeader
-            title="Weighing list"
-            subtitle="Report List Weighing / Transaksi Harian — filter, select columns, preview, print, and export."
+            title={t('common.weighing_list')}
+            subtitle={t('report.weighing_list_daily_transactions_filter')}
           />
         </div>
       )}
@@ -385,13 +389,13 @@ export default function WeighingListReport() {
         >
           <div className="flex flex-wrap gap-8 border-b border-stone-200 pb-4">
             <div className="space-y-1.5">
-              <p className="text-xs font-medium text-stone-600">Tipe Laporan</p>
+              <p className="text-xs font-medium text-stone-600">{t('report.report_type_2')}</p>
               <div className="flex flex-wrap gap-4 text-sm">
                 {(
                   [
-                    ['ALL', 'All'],
-                    ['INBOUND', 'Penerimaan'],
-                    ['OUTBOUND', 'Pengeluaran'],
+                    ['ALL', t('common.all')],
+                    ['INBOUND', t('report.goods_receive')],
+                    ['OUTBOUND', t('report.goods_issue')],
                   ] as const
                 ).map(([value, label]) => (
                   <label key={value} className="flex items-center gap-1.5">
@@ -408,13 +412,13 @@ export default function WeighingListReport() {
             </div>
 
             <div className="space-y-1.5">
-              <p className="text-xs font-medium text-stone-600">Plat (KB / Non KB)</p>
+              <p className="text-xs font-medium text-stone-600">{t('report.plate_kb_non_kb')}</p>
               <div className="flex flex-wrap gap-4 text-sm">
                 {(
                   [
-                    ['ALL', 'All'],
+                    ['ALL', t('common.all')],
                     ['KALBAR', 'KB'],
-                    ['NON_KALBAR', 'Non KB'],
+                    ['NON_KALBAR', t('report.non_kb')],
                   ] as const
                 ).map(([value, label]) => (
                   <label key={value} className="flex items-center gap-1.5">
@@ -431,12 +435,12 @@ export default function WeighingListReport() {
             </div>
 
             <div className="space-y-1.5">
-              <p className="text-xs font-medium text-stone-600">Group By</p>
+              <p className="text-xs font-medium text-stone-600">{t('report.group_by')}</p>
               <div className="flex flex-wrap gap-4 text-sm">
                 {(
                   [
-                    ['NONE', 'None'],
-                    ['COMMODITY', 'Commodity'],
+                    ['NONE', t('common.none')],
+                    ['COMMODITY', t('report.commodity')],
                   ] as const
                 ).map(([value, label]) => (
                   <label key={value} className="flex items-center gap-1.5">
@@ -460,11 +464,11 @@ export default function WeighingListReport() {
                 checked={form.useDateFilter}
                 onChange={(e) => set('useDateFilter', e.target.checked)}
               />
-              Pada Tanggal
+              {t('report.on_date')}
             </label>
 
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-              <Field label="Dari Tanggal" required={form.useDateFilter}>
+              <Field label={t('report.from_date_2')} required={form.useDateFilter}>
                 <Input
                   type="date"
                   disabled={!form.useDateFilter}
@@ -472,7 +476,7 @@ export default function WeighingListReport() {
                   onChange={(e) => set('from', e.target.value)}
                 />
               </Field>
-              <Field label="Jam">
+              <Field label={t('report.time')}>
                 <Input
                   type="time"
                   disabled={!form.useDateFilter}
@@ -480,7 +484,11 @@ export default function WeighingListReport() {
                   onChange={(e) => set('timeFrom', e.target.value)}
                 />
               </Field>
-              <Field label="Sampai Tanggal" required={form.useDateFilter} hint="Maksimal 1 bulan">
+              <Field
+                label={t('report.to_date_2')}
+                required={form.useDateFilter}
+                hint={t('report.up_to_1_month')}
+              >
                 <Input
                   type="date"
                   disabled={!form.useDateFilter}
@@ -488,7 +496,7 @@ export default function WeighingListReport() {
                   onChange={(e) => set('to', e.target.value)}
                 />
               </Field>
-              <Field label="Jam">
+              <Field label={t('report.time')}>
                 <Input
                   type="time"
                   disabled={!form.useDateFilter}
@@ -497,14 +505,14 @@ export default function WeighingListReport() {
                 />
               </Field>
 
-              <Field label="No Ref">
+              <Field label={t('common.ref_no')}>
                 <Input
                   placeholder="EUK1..."
                   value={form.referenceNumber}
                   onChange={(e) => set('referenceNumber', e.target.value)}
                 />
               </Field>
-              <Field label="Komoditi">
+              <Field label={t('common.commodity_2')}>
                 <div className="flex gap-1.5">
                   <Input
                     placeholder="8010-10.11102"
@@ -521,7 +529,7 @@ export default function WeighingListReport() {
                   </Button>
                 </div>
               </Field>
-              <Field label="DO No.">
+              <Field label={t('report.do_no')}>
                 <div className="flex gap-1.5">
                   <Input value={form.doNumber} onChange={(e) => set('doNumber', e.target.value)} />
                   <Button
@@ -534,7 +542,7 @@ export default function WeighingListReport() {
                   </Button>
                 </div>
               </Field>
-              <Field label="Contract No">
+              <Field label={t('report.contract_no_2')}>
                 <div className="flex gap-1.5">
                   <Input
                     value={form.contractNumber}
@@ -551,7 +559,7 @@ export default function WeighingListReport() {
                 </div>
               </Field>
 
-              <Field label="Pengangkutan">
+              <Field label={t('common.transporter_2')}>
                 <div className="flex gap-1.5">
                   <Input
                     value={form.transporterCode}
@@ -567,7 +575,7 @@ export default function WeighingListReport() {
                   </Button>
                 </div>
               </Field>
-              <Field label="No SIM">
+              <Field label={t('common.driver_licence_no_2')}>
                 <div className="flex gap-1.5">
                   <Input
                     value={form.licenseNumber}
@@ -583,7 +591,7 @@ export default function WeighingListReport() {
                   </Button>
                 </div>
               </Field>
-              <Field label="Nomor Truck">
+              <Field label={t('common.truck_number')}>
                 <div className="flex gap-1.5">
                   <Input
                     value={form.plateNumber}
@@ -599,7 +607,7 @@ export default function WeighingListReport() {
                   </Button>
                 </div>
               </Field>
-              <Field label="Relasi">
+              <Field label={t('common.relation')}>
                 <div className="flex gap-1.5">
                   <Input
                     value={form.relationCode}
@@ -615,7 +623,7 @@ export default function WeighingListReport() {
                   </Button>
                 </div>
               </Field>
-              <Field label="Kebun">
+              <Field label={t('common.estate_2')}>
                 <div className="flex gap-1.5">
                   <Input value={form.estate} onChange={(e) => set('estate', e.target.value)} />
                   <Button
@@ -628,7 +636,7 @@ export default function WeighingListReport() {
                   </Button>
                 </div>
               </Field>
-              <Field label="Tanker">
+              <Field label={t('report.tanker')}>
                 <div className="flex gap-1.5">
                   <Input
                     value={form.tankerNumber}
@@ -651,7 +659,7 @@ export default function WeighingListReport() {
                     checked={form.tankerOnly}
                     onChange={(e) => set('tankerOnly', e.target.checked)}
                   />
-                  Tanker Saja
+                  {t('report.tankers_only')}
                 </label>
               </div>
             </div>
@@ -672,7 +680,7 @@ export default function WeighingListReport() {
                       }))
                     }}
                   />
-                  Q.Standard
+                  {t('report.q_standard')}
                 </label>
                 <Input
                   disabled={!form.qStandardOnly}
@@ -703,7 +711,7 @@ export default function WeighingListReport() {
                     }))
                   }}
                 />
-                Non Q.Standard
+                {t('report.non_q_standard')}
               </label>
               <label className="flex items-center gap-2">
                 <input
@@ -711,7 +719,7 @@ export default function WeighingListReport() {
                   checked={form.warehouseOnly}
                   onChange={(e) => set('warehouseOnly', e.target.checked)}
                 />
-                Gudang
+                {t('report.warehouse')}
               </label>
             </div>
           </div>
@@ -720,7 +728,7 @@ export default function WeighingListReport() {
             <div className="flex flex-wrap items-center gap-6">
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={allSelected} onChange={toggleAllColumns} />
-                Checked / Unchecked All
+                {t('report.check_uncheck_all')}
               </label>
               <label className="flex items-center gap-2 text-sm">
                 <input
@@ -728,7 +736,7 @@ export default function WeighingListReport() {
                   checked={form.includeOpen}
                   onChange={(e) => set('includeOpen', e.target.checked)}
                 />
-                Termasuk Truck Gantung
+                {t('report.include_trucks_not_weighed_out_2')}
               </label>
               <label className="flex items-center gap-2 text-sm">
                 <input
@@ -736,17 +744,20 @@ export default function WeighingListReport() {
                   checked={form.includeNotWeighed}
                   onChange={(e) => set('includeNotWeighed', e.target.checked)}
                 />
-                Include Has not 1st Weigh
+                {t('report.include_trucks_without_a_1st')}
               </label>
             </div>
             <Button type="submit" isLoading={query.isFetching}>
-              Proses
+              {t('report.process_2')}
             </Button>
           </div>
 
           <details open>
             <summary className="cursor-pointer text-sm font-medium text-stone-700">
-              Pilihan Kolom ({visible.length} dari {WEIGHING_OPTIONS.length})
+              {t('report.columns_of', {
+                count: visible.length,
+                count2: WEIGHING_OPTIONS.length,
+              })}
             </summary>
             <div className="mt-3 grid grid-flow-col grid-rows-10 gap-x-6 gap-y-2">
               {WEIGHING_OPTIONS.map((option) => {
@@ -784,17 +795,20 @@ export default function WeighingListReport() {
                 icon={<ArrowLeft />}
                 onClick={() => setMode('filter')}
               >
-                Ubah Filter
+                {t('report.change_filter')}
               </Button>
               <p className="text-xs text-stone-600">
                 <strong className="text-stone-900">{DIRECTION_LABELS[appliedDirection]}</strong> ·{' '}
                 {applied?.useDateFilter && applied.from && applied.to
                   ? `${formatReportDate(applied.from)} s/d ${formatReportDate(applied.to)}`
-                  : 'Semua Tanggal'}
+                  : t('report.all_dates_2')}
                 {report && (
                   <>
                     {' '}
-                    · <strong className="text-stone-900">{report.totals.rowCount} records</strong>
+                    ·{' '}
+                    <strong className="text-stone-900">
+                      {t('report.records', { rowCount: report.totals.rowCount })}
+                    </strong>
                   </>
                 )}
               </p>
@@ -826,7 +840,7 @@ export default function WeighingListReport() {
                   }
                 }}
               >
-                Export CSV
+                {t('report.export_csv')}
               </Button>
               <Button
                 variant="secondary"
@@ -842,7 +856,7 @@ export default function WeighingListReport() {
                   )
                 }
               >
-                Export HTML
+                {t('report.export_html')}
               </Button>
               <Button
                 variant="secondary"
@@ -851,16 +865,16 @@ export default function WeighingListReport() {
                 disabled={!report}
                 onClick={() => window.print()}
               >
-                Print
+                {t('common.print')}
               </Button>
             </div>
           </div>
 
-          {query.isPending && <LoadingState message="Memuat laporan penimbangan..." />}
+          {query.isPending && <LoadingState message={t('report.loading_the_weighing_report')} />}
 
           {query.isError && (
             <ErrorState
-              message={getErrorMessage(query.error, 'Unable to load the report.')}
+              message={getErrorMessage(query.error, t('report.unable_to_load_the_report'))}
               onRetry={() => void query.refetch()}
             />
           )}
@@ -888,15 +902,19 @@ export default function WeighingListReport() {
               </div>
               <div className="pt-1 text-xs text-stone-700">
                 <p>
-                  Selected Date :{' '}
+                  {t('report.selected_date')}{' '}
                   <strong>
                     {report.from && report.to
-                      ? `${formatReportDate(report.from)} to ${formatReportDate(report.to)}`
-                      : 'All Dates'}
+                      ? t('report.to_with_from_and_to', {
+                          from: formatReportDate(report.from),
+                          to: formatReportDate(report.to),
+                        })
+                      : t('report.all_dates')}
                   </strong>
                 </p>
                 <p>
-                  Report Date : <strong>{formatReportDate(report.plant.generatedAt)}</strong>
+                  {t('report.report_date')}{' '}
+                  <strong>{formatReportDate(report.plant.generatedAt)}</strong>
                 </p>
               </div>
 
@@ -907,7 +925,7 @@ export default function WeighingListReport() {
                       <>
                         <tr className="bg-stone-100">
                           <th rowSpan={2} className={CELL}>
-                            No.
+                            {t('report.no')}
                           </th>
                           {(() => {
                             let renderedGroup = false
@@ -920,7 +938,7 @@ export default function WeighingListReport() {
 
                                 return (
                                   <th key="weighing-group" colSpan={weighingSpan} className={CELL}>
-                                    Weighing In &amp; Out
+                                    {t('report.weighing_in_out')}
                                   </th>
                                 )
                               }
@@ -945,7 +963,7 @@ export default function WeighingListReport() {
                       </>
                     ) : (
                       <tr className="bg-stone-100">
-                        <th className={CELL}>No.</th>
+                        <th className={CELL}>{t('report.no')}</th>
                         {columns.map((column) => (
                           <th key={column.key} className={CELL}>
                             {column.label}
@@ -958,7 +976,7 @@ export default function WeighingListReport() {
                     {report.rows.length === 0 && (
                       <tr>
                         <td className={`${CELL} text-center`} colSpan={columns.length + 1}>
-                          No weighings in this period.
+                          {t('report.no_weighings_in_this_period')}
                         </td>
                       </tr>
                     )}
@@ -991,7 +1009,7 @@ export default function WeighingListReport() {
                           ))}
                           {group.title && (
                             <tr className="font-semibold">
-                              <td className={CELL}>Subtotal</td>
+                              <td className={CELL}>{t('common.subtotal')}</td>
                               {columns.map((column) => (
                                 <td
                                   key={column.key}
@@ -1026,28 +1044,30 @@ export default function WeighingListReport() {
 
               {report.truncated && (
                 <p className="no-print rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                  Tanpa filter tanggal, hanya 2.000 transaksi terbaru yang dibaca. Gunakan filter
-                  tanggal untuk melihat data yang lebih lama.
+                  {t('report.without_a_date_filter_only')}
                 </p>
               )}
 
               {report.rows.length > 0 && (
                 <div className="no-print flex flex-wrap items-center justify-between gap-3 pt-2 text-xs text-stone-600">
                   <div className="flex items-center gap-2">
-                    <span>Tampilkan</span>
+                    <span>{t('report.show')}</span>
                     <select
                       className="rounded-md border border-stone-300 bg-white px-2 py-1 text-xs text-stone-800"
                       value={pageSize}
                       onChange={(e) => changePage(1, Number(e.target.value))}
                     >
-                      <option value={100}>100 / halaman</option>
-                      <option value={200}>200 / halaman</option>
-                      <option value={500}>500 / halaman</option>
-                      <option value={0}>Semua ({totalRows})</option>
+                      <option value={100}>{t('report.100_page')}</option>
+                      <option value={200}>{t('report.200_page')}</option>
+                      <option value={500}>{t('report.500_page')}</option>
+                      <option value={0}>{t('report.all_with_total_rows', { totalRows })}</option>
                     </select>
                     <span>
-                      Menampilkan {rowOffset + 1}–
-                      {Math.min(rowOffset + pagedRows.length, totalRows)} dari {totalRows} baris
+                      {t('report.showing_of_rows', {
+                        rowOffset: rowOffset + 1,
+                        rowOffset2: Math.min(rowOffset + pagedRows.length, totalRows),
+                        totalRows,
+                      })}
                     </span>
                   </div>
                   {totalPages > 1 && (
@@ -1059,10 +1079,13 @@ export default function WeighingListReport() {
                         disabled={currentPage <= 1 || query.isFetching}
                         onClick={() => changePage(currentPage - 1)}
                       >
-                        Prev
+                        {t('report.prev')}
                       </Button>
                       <span>
-                        Hal {currentPage} / {totalPages}
+                        {t('report.page', {
+                          currentPage,
+                          totalPages,
+                        })}
                       </span>
                       <Button
                         type="button"
@@ -1071,7 +1094,7 @@ export default function WeighingListReport() {
                         disabled={currentPage >= totalPages || query.isFetching}
                         onClick={() => changePage(currentPage + 1)}
                       >
-                        Next
+                        {t('common.next')}
                       </Button>
                     </div>
                   )}
@@ -1080,16 +1103,16 @@ export default function WeighingListReport() {
 
               <div className="grid grid-cols-3 gap-8 pt-10 text-center text-xs text-stone-800">
                 <div>
-                  <p className="font-semibold">Dibuat Oleh</p>
+                  <p className="font-semibold">{t('report.prepared_by')}</p>
                   <div className="mx-auto mt-14 w-44 border-b border-stone-600" />
                   <p className="mt-1 font-semibold">{report.plant.generatedBy}</p>
                 </div>
                 <div>
-                  <p className="font-semibold">Dicek Oleh</p>
+                  <p className="font-semibold">{t('report.checked_by')}</p>
                   <div className="mx-auto mt-14 w-44 border-b border-stone-600" />
                 </div>
                 <div>
-                  <p className="font-semibold">Disetujui Oleh</p>
+                  <p className="font-semibold">{t('report.approved_by')}</p>
                   <div className="mx-auto mt-14 w-44 border-b border-stone-600" />
                 </div>
               </div>

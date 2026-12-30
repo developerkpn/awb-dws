@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useId, useState, type ReactNode } from 'react'
 import KeyboardArrowDownOutlined from '@mui/icons-material/KeyboardArrowDownOutlined'
 import '../styles/summary-popover.css'
@@ -35,7 +36,7 @@ export function SummaryPopover({
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={id}
-        aria-label={`View ${label}`}
+        aria-label={t('ui.view', { label })}
         onClick={(event) => {
           const rect = event.currentTarget.getBoundingClientRect()
           const width = Math.min(352, innerWidth - 16)

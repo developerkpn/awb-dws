@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
@@ -63,9 +64,9 @@ export default function UserForm({ user, isSubmitting, error, onSubmit, onCancel
     if (
       !form.formState.isDirty ||
       (await confirm({
-        title: 'Discard account changes?',
-        description: 'Your unsaved account details will be lost.',
-        confirmLabel: 'Discard changes',
+        title: t('user.discard_account_changes'),
+        description: t('user.your_unsaved_account_details_will'),
+        confirmLabel: t('common.discard_changes'),
         variant: 'danger',
       }))
     )
@@ -82,7 +83,12 @@ export default function UserForm({ user, isSubmitting, error, onSubmit, onCancel
 
   if (options.isPending)
     return (
-      <PageSkeleton message="Loading account options…" view="form" back partner={partnerAccount} />
+      <PageSkeleton
+        message={t('user.loading_account_options')}
+        view="form"
+        back
+        partner={partnerAccount}
+      />
     )
 
   return (
@@ -94,14 +100,14 @@ export default function UserForm({ user, isSubmitting, error, onSubmit, onCancel
         disabled={isSubmitting}
         onClick={() => void cancel()}
       >
-        Back to accounts
+        {t('user.back_to_accounts')}
       </Button>
       <PageHeader
-        title={user ? 'Edit account' : 'Create a new account'}
+        title={user ? t('user.edit_account') : t('user.create_a_new_account')}
         subtitle={
           user
-            ? `Update the profile and access for ${user.username}.`
-            : 'Set up a profile, choose a role, and assign the access they need.'
+            ? t('user.update_the_profile_and_access', { username: user.username })
+            : t('user.set_up_a_profile_choose')
         }
       />
       <form noValidate onSubmit={form.handleSubmit(onSubmit)}>
@@ -110,7 +116,7 @@ export default function UserForm({ user, isSubmitting, error, onSubmit, onCancel
           <div className="account-options-error">
             <FormError message={getErrorMessage(options.error)} />
             <Button variant="secondary" size="sm" onClick={() => void options.refetch()}>
-              Retry options
+              {t('user.retry_options')}
             </Button>
           </div>
         )}
@@ -118,10 +124,14 @@ export default function UserForm({ user, isSubmitting, error, onSubmit, onCancel
           <fieldset disabled={isSubmitting} className="account-sections">
             <FormSection
               step="01"
-              title="Account identity"
-              description="Who is this account for? Their account type determines the available roles."
+              title={t('user.account_identity')}
+              description={t('user.who_is_this_account')}
             >
-              <div className="account-type-options" role="radiogroup" aria-label="Account type">
+              <div
+                className="account-type-options"
+                role="radiogroup"
+                aria-label={t('user.account_type')}
+              >
                 {(['INTERNAL', 'PARTNER'] as const).map((type) => (
                   <label
                     key={type}
@@ -138,25 +148,24 @@ export default function UserForm({ user, isSubmitting, error, onSubmit, onCancel
                     />
                     <Users />
                     <span>
-                      <strong>{type === 'INTERNAL' ? 'Internal staff' : 'Business partner'}</strong>
+                      <strong>
+                        {type === 'INTERNAL'
+                          ? t('user.internal_staff')
+                          : t('user.business_partner')}
+                      </strong>
                       <small>
                         {type === 'INTERNAL'
-                          ? 'Your operations and support teams'
-                          : 'Customers, vendors and intercompany'}
+                          ? t('user.your_operations_and_support_teams')
+                          : t('user.customers_vendors_and_intercompany')}
                       </small>
                     </span>
                   </label>
                 ))}
               </div>
-              {user && (
-                <p className="account-note">
-                  Account type and username are permanent. You can update the profile and access
-                  below.
-                </p>
-              )}
+              {user && <p className="account-note">{t('user.account_type_and_username')}</p>}
               <div className="account-fields">
                 <Field
-                  label={partnerAccount ? 'Company / partner name' : 'Full name'}
+                  label={partnerAccount ? t('user.company_partner_name') : t('common.full_name')}
                   htmlFor="account-name"
                   required
                   error={errors.name?.message}
@@ -164,12 +173,19 @@ export default function UserForm({ user, isSubmitting, error, onSubmit, onCancel
                   <Input
                     id="account-name"
                     autoComplete="name"
-                    placeholder={partnerAccount ? 'Company name' : 'Enter their full name'}
+                    placeholder={
+                      partnerAccount ? t('user.company_name') : t('user.enter_their_full_name')
+                    }
                     maxLength={150}
                     {...form.register('name')}
                   />
                 </Field>
-                <Field label="Role" htmlFor="account-role" required error={errors.role?.message}>
+                <Field
+                  label={t('common.role')}
+                  htmlFor="account-role"
+                  required
+                  error={errors.role?.message}
+                >
                   <Select
                     id="account-role"
                     value={values.role}
@@ -191,20 +207,24 @@ export default function UserForm({ user, isSubmitting, error, onSubmit, onCancel
                 </Field>
                 <div className="account-full-width">
                   <Field
-                    label={partnerAccount ? 'Username (SAP Code)' : 'Username'}
+                    label={partnerAccount ? t('user.username_sap_code') : t('common.username')}
                     htmlFor="account-username"
                     required
                     error={errors.username?.message}
                     hint={
                       partnerAccount
-                        ? 'Use the business partner’s SAP code as their username.'
-                        : 'Letters, numbers, dots, underscores, @ and hyphens are supported.'
+                        ? t('user.use_the_business_partners_sap')
+                        : t('user.letters_numbers_dots_underscores')
                     }
                   >
                     <Input
                       id="account-username"
                       autoComplete="off"
-                      placeholder={partnerAccount ? 'Enter the SAP code' : 'e.g. operations.team'}
+                      placeholder={
+                        partnerAccount
+                          ? t('user.enter_the_sap_code')
+                          : t('user.e_g_operations_team')
+                      }
                       maxLength={100}
                       readOnly={!!user}
                       {...form.register('username')}
@@ -215,21 +235,29 @@ export default function UserForm({ user, isSubmitting, error, onSubmit, onCancel
             </FormSection>
             <FormSection
               step="02"
-              title="Contact details"
-              description="Optional contact information for this person or business."
+              title={t('user.contact_details')}
+              description={t('user.optional_contact_information')}
             >
               <div className="account-fields">
-                <Field label="Email address" htmlFor="account-email" error={errors.email?.message}>
+                <Field
+                  label={t('user.email_address')}
+                  htmlFor="account-email"
+                  error={errors.email?.message}
+                >
                   <Input
                     id="account-email"
                     type="email"
                     autoComplete="email"
-                    placeholder="name@company.com"
+                    placeholder={t('user.name_company_com')}
                     maxLength={254}
                     {...form.register('email')}
                   />
                 </Field>
-                <Field label="Phone number" htmlFor="account-phone" error={errors.phone?.message}>
+                <Field
+                  label={t('common.phone_number')}
+                  htmlFor="account-phone"
+                  error={errors.phone?.message}
+                >
                   <Input
                     id="account-phone"
                     type="tel"
@@ -244,8 +272,8 @@ export default function UserForm({ user, isSubmitting, error, onSubmit, onCancel
             {partnerAccount && (
               <FormSection
                 step="03"
-                title="Plant access"
-                description="Select the plants this business partner can access. No selection grants no plant access."
+                title={t('common.plant_access')}
+                description={t('user.select_the_plants_this_business')}
               >
                 <div className="account-plant-options">
                   {options.data?.plants.map((plant) => (
@@ -261,47 +289,47 @@ export default function UserForm({ user, isSubmitting, error, onSubmit, onCancel
               </FormSection>
             )}
           </fieldset>
-          <aside className="account-summary" aria-label="Account summary">
+          <aside className="account-summary" aria-label={t('user.account_summary')}>
             <div className="account-summary-icon">
               <ShieldCheck />
             </div>
-            <span className="account-eyebrow">Account preview</span>
-            <h2>{values.name || 'Your new account'}</h2>
-            <p>{values.username || 'Username not set'}</p>
+            <span className="account-eyebrow">{t('user.account_preview')}</span>
+            <h2>{values.name || t('user.your_new_account')}</h2>
+            <p>{values.username || t('user.username_not_set')}</p>
             <dl>
               <div>
-                <dt>Account type</dt>
-                <dd>{partnerAccount ? 'Business partner' : 'Internal staff'}</dd>
+                <dt>{t('user.account_type')}</dt>
+                <dd>{partnerAccount ? t('user.business_partner') : t('user.internal_staff')}</dd>
               </div>
               <div>
-                <dt>Role</dt>
+                <dt>{t('common.role')}</dt>
                 <dd>{roles.find((role) => role.code === values.role)?.name ?? values.role}</dd>
               </div>
               {partnerAccount && (
                 <div>
-                  <dt>Plant access</dt>
-                  <dd>{values.plantIds.length} selected</dd>
+                  <dt>{t('common.plant_access')}</dt>
+                  <dd>{t('user.selected', { count: values.plantIds.length })}</dd>
                 </div>
               )}
             </dl>
             <div className="account-summary-note">
               {user
-                ? 'Saving access changes ends this account’s existing sessions.'
-                : 'Sign-in credentials are generated when the account is created.'}
+                ? t('user.saving_access_changes_ends')
+                : t('user.sign_in_credentials_are_generated')}
             </div>
           </aside>
         </div>
         <div className="account-save-bar">
           <p>
             {form.formState.isDirty
-              ? 'You have unsaved changes'
+              ? t('common.you_have_unsaved_changes')
               : user
-                ? 'Account details are up to date'
-                : 'Complete the required fields to create this account'}
+                ? t('user.account_details_are_up')
+                : t('user.complete_the_required_fields')}
           </p>
           <div>
             <Button variant="secondary" disabled={isSubmitting} onClick={() => void cancel()}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button
               type="submit"
@@ -309,7 +337,7 @@ export default function UserForm({ user, isSubmitting, error, onSubmit, onCancel
               isLoading={isSubmitting}
               disabled={options.isPending || !!options.error}
             >
-              {user ? 'Save changes' : 'Create account'}
+              {user ? t('common.save_changes') : t('user.create_account')}
             </Button>
           </div>
         </div>

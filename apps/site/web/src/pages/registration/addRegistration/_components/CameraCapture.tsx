@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/ui/Button'
 import { Camera } from '@/ui/icons'
@@ -51,12 +52,10 @@ export function CameraCapture({ onCapture, onClose }: CameraCaptureProps) {
     onCapture(toJpeg(video, video.videoWidth, video.videoHeight))
   }
 
-  const message = supported
-    ? error
-    : 'The camera only opens when the console is served over HTTPS. Ask IT to open the console over HTTPS.'
+  const message = supported ? error : t('registration.the_camera_only_opens_when')
 
   return (
-    <Modal title="Driver photo" size="lg" onClose={onClose}>
+    <Modal title={t('common.driver_photo')} size="lg" onClose={onClose}>
       <div className="space-y-4">
         {message ? (
           <p role="alert" className="rounded-lg bg-amber-50 p-4 text-sm text-amber-800">
@@ -74,19 +73,19 @@ export function CameraCapture({ onCapture, onClose }: CameraCaptureProps) {
             />
             {!ready && (
               <p className="absolute inset-0 flex items-center justify-center text-sm text-stone-300">
-                Opening the camera…
+                {t('registration.opening_the_camera')}
               </p>
             )}
           </div>
         )}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           {!message && (
             <Button type="button" disabled={!ready} onClick={capture}>
               <Camera className="size-4" />
-              Capture
+              {t('registration.capture')}
             </Button>
           )}
         </div>

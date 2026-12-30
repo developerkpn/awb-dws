@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 import { Button } from '@awb/ui'
@@ -91,27 +92,26 @@ export function TruckPass({ code, details }: TruckPassProps) {
       {image ? (
         <img
           src={image}
-          alt={`QR code ${code}`}
+          alt={t('common.qr_code', { code })}
           className="size-36 rounded-lg bg-white ring-1 ring-stone-200"
         />
       ) : (
         <div className="size-36 animate-pulse rounded-lg bg-white ring-1 ring-stone-200" />
       )}
       <div className="min-w-0 flex-1 space-y-2">
-        <p className="text-xs font-medium text-emerald-800">Truck pass for the plant gate</p>
-        <p className="font-mono text-2xl font-semibold tracking-wider text-stone-900">{code}</p>
-        <p className="text-sm text-stone-600">
-          Give this QR to the driver. At the plant the operator scans it or types the code, and the
-          registration fills in.
+        <p className="text-xs font-medium text-emerald-800">
+          {t('common.truck_pass_for_the_plant')}
         </p>
+        <p className="font-mono text-2xl font-semibold tracking-wider text-stone-900">{code}</p>
+        <p className="text-sm text-stone-600">{t('common.give_this_qr')}</p>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" size="sm" disabled={!image} onClick={print}>
             <Printer className="size-4" />
-            Print
+            {t('common.print')}
           </Button>
           <Button variant="ghost" size="sm" onClick={() => void download()}>
             <FileDownload className="size-4" />
-            Download
+            {t('common.download')}
           </Button>
         </div>
       </div>

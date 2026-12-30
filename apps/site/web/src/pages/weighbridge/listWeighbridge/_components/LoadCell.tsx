@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { poDoLabel } from '@/utils/registration'
 import { formatKg } from '@/utils/weighbridge'
 import type { QueueCellProps } from '@/types/weighbridge'
@@ -14,7 +15,7 @@ export function LoadCell({ row }: Pick<QueueCellProps, 'row'>) {
           {first.transactionCode}
         </span>
         <span className="line-clamp-1 font-medium text-stone-900">
-          {first.commodityName || first.commodityCode || 'No commodity'}
+          {first.commodityName || first.commodityCode || t('common.no_commodity')}
         </span>
       </p>
       <p className="mt-0.5 line-clamp-1 text-xs text-stone-500">
@@ -23,7 +24,11 @@ export function LoadCell({ row }: Pick<QueueCellProps, 'row'>) {
         {rest.length > 0 && ` · +${rest.length} PO/DO`}
       </p>
       {row.otherPartyNet && (
-        <p className="mt-0.5 text-xs text-stone-500">Ticket net {formatKg(row.otherPartyNet)} kg</p>
+        <p className="mt-0.5 text-xs text-stone-500">
+          {t('common.ticket_net_kg', {
+            otherPartyNet: formatKg(row.otherPartyNet),
+          })}
+        </p>
       )}
     </div>
   )

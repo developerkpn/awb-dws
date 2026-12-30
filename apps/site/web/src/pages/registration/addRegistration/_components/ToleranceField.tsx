@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useEffect, useRef } from 'react'
 import { useWatch } from 'react-hook-form'
 import { DecimalInput } from '@/components/DecimalInput'
@@ -30,22 +31,26 @@ export function ToleranceField({ form, index, doNumber }: LoadingNoteFieldProps)
       })
   }, [doNumber, form, name, sap])
 
-  let hint = 'Asking SAP…'
+  let hint = t('registration.asking_sap')
 
   if (sap !== undefined)
     hint =
       value !== '' && Number(value) !== sap
-        ? `Changed from SAP's ${sap}%.`
-        : 'From SAP; change it if needed.'
-  else if (notes.isError) hint = "SAP's tolerance could not be read; empty takes SAP's on save."
+        ? t('registration.changed_from_saps', { sap })
+        : t('registration.from_sap_change_it_if')
+  else if (notes.isError) hint = t('registration.saps_tolerance_could_not_be')
 
   return (
     <Field
-      label="Over-delivery tolerance (%)"
+      label={t('registration.over_delivery_tolerance')}
       hint={hint}
       error={form.formState.errors.dos?.[index]?.overDeliveryPercent?.message}
     >
-      <DecimalInput form={form} name={name} placeholder="Enter the tolerance in %" />
+      <DecimalInput
+        form={form}
+        name={name}
+        placeholder={t('registration.enter_the_tolerance_in')}
+      />
     </Field>
   )
 }

@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useEffect, type ReactNode } from 'react'
 import { CheckCircle, XCircle } from '@/ui/icons'
 import type { ToastType } from '@/types/ui'
@@ -12,9 +13,9 @@ export function Toast({
   onDismiss: () => void
 }) {
   useEffect(() => {
-    const t = setTimeout(onDismiss, 4000)
+    const timer = setTimeout(onDismiss, 4000)
 
-    return () => clearTimeout(t)
+    return () => clearTimeout(timer)
   }, [onDismiss])
 
   const style =
@@ -35,7 +36,7 @@ export function Toast({
       <button
         type="button"
         onClick={onDismiss}
-        aria-label="Dismiss"
+        aria-label={t('common.dismiss')}
         className="ml-1 rounded p-0.5 opacity-60 hover:opacity-100"
       >
         ×

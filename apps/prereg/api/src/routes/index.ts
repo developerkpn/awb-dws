@@ -11,9 +11,11 @@ import belRouter from '../modules/bel/bel.routes'
 import julRouter from '../modules/jul/jul.routes'
 import registrationReportRouter from '../modules/registration-report/registration-report.routes'
 import sapMasterRouter from '../modules/sap-master/sap-master.routes'
+import translationRouter from '../modules/translation/translation.routes'
 
 const router = Router()
 
+router.use('/translations', translationRouter)
 router.use('/auth', authRouter)
 router.use('/users', requireAuth, internalUserRouter)
 router.use('/internal-users', requireAuth, internalUserRouter)

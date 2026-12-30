@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { z } from 'zod'
 import { CustomError } from '@awb/server-core'
 import { preregTruck, type PreregTruck, type PreregTruckQuery } from '@awb/contracts'
@@ -53,13 +54,12 @@ export default {
         signal: AbortSignal.timeout(env.SYNC_REQUEST_TIMEOUT_MS),
       })
     } catch {
-      throw new CustomError('HO cannot be reached to look up this prereg code; try again', 502)
+      throw new CustomError(t('prereg.ho_cannot_be_reached'), 502)
     }
 
     const body = response.ok ? hoResponse.safeParse(await response.json().catch(() => null)) : null
 
-    if (!body?.success)
-      throw new CustomError('HO could not look up this prereg code; try again', 502)
+    if (!body?.success) throw new CustomError(t('prereg.ho_could_not_look_up'), 502)
 
     return body.data.data.trucks
   },

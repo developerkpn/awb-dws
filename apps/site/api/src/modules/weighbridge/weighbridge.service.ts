@@ -1,3 +1,5 @@
+import { t } from '@awb/i18n'
+import { statusText } from '../../lib/status-text'
 import {
   weighingFirstInput,
   type OperatorSession,
@@ -22,7 +24,7 @@ import {
   type WeighingTicket,
   type WeighingType,
 } from '@awb/contracts'
-import { CustomError, NotFoundError, ValidationError } from '@awb/server-core'
+import { CustomError, NotFoundError, ValidationError, savedText } from '@awb/server-core'
 import type {
   DoDeduction,
   DoLimit,
@@ -204,7 +206,9 @@ async function weighbridgeOrFail(pcIp: string) {
   if (!code)
     throw new ValidationError({
       weighbridge: [
-        `This PC (${pcIp || 'unknown address'}) is not set up for one weighbridge; set it as pc_ip on its weighbridge controllers`,
+        t('weighbridge.pc_without_weighbridge', {
+          pcIp: pcIp || t('weighbridge.unknown_address'),
+        }),
       ],
     })
 
@@ -282,7 +286,12 @@ async function scaleFreeOrFail(weighbridge: string, registrationId: string) {
 
   if (truck && truck.registrationId !== registrationId)
     throw new CustomError(
-      `${weighbridge} has ${truck.plateNumber} (${truck.registrationNumber}) on it. Weigh that truck first, or release ${weighbridge} on the Weighbridge page.`,
+      t('weighbridge.has_on_it_weigh', {
+        weighbridge,
+        plateNumber: truck.plateNumber,
+        registrationNumber: truck.registrationNumber,
+        weighbridge2: weighbridge,
+      }),
       409,
     )
 }
@@ -336,15 +345,13 @@ function presentQueued(row: QueuedRegistration): WeighingQueueItem {
 async function ticketable(registrationId: string) {
   const row = await repository.ticketSource(registrationId)
 
-  if (!row) throw new NotFoundError('Registration not found')
+  if (!row) throw new NotFoundError(t('common.registration_not_found'))
 
-  if (row.status === 'CANCELLED') throw new CustomError(`${row.number} was cancelled`, 409)
+  if (row.status === 'CANCELLED')
+    throw new CustomError(t('weighbridge.was_cancelled', { number: row.number }), 409)
 
   if (row.weighing?.status !== 'COMPLETED')
-    throw new CustomError(
-      `${row.number} has not been weighed out yet; the ticket comes after the second weight`,
-      409,
-    )
+    throw new CustomError(t('weighbridge.has_not_been_weighed_out', { number: row.number }), 409)
 
   return {
     ...row,
@@ -588,19 +595,31 @@ const deductionOn = (receivedKg: Kg, deduction: DoDeduction) =>
 async function weighable(registrationId: string, step: WeighingStep) {
   const row = await repository.form(registrationId)
 
-  if (!row) throw new NotFoundError('Registration not found')
+  if (!row) throw new NotFoundError(t('common.registration_not_found'))
 
   const stage = step === 'FIRST' ? 'wb_in' : 'wb_out'
 
   if (row.status !== 'ACTIVE' || row.stageCode !== stage)
     throw new CustomError(
-      `${row.number} is not waiting for the ${step === 'FIRST' ? 'first' : 'second'} weight (stage ${row.stageCode}, ${row.status.toLowerCase()})`,
+      t(
+        step === 'FIRST'
+          ? 'weighbridge.not_waiting_for_first_weight'
+          : 'weighbridge.not_waiting_for_second_weight',
+        {
+          number: row.number,
+          stage: row.stageCode,
+          status: statusText(row.status),
+        },
+      ),
       409,
     )
 
   if (row.weighingType !== '2X')
     throw new CustomError(
-      `${row.number} is ${row.weighingType} weighing; only 2X is supported`,
+      t('weighbridge.is_weighing_only_2x', {
+        number: row.number,
+        weighingType: row.weighingType,
+      }),
       422,
     )
 
@@ -633,7 +652,13 @@ async function outstanding(row: WeighingFormRow) {
 async function nextStageOrFail(row: WeighingFormRow) {
   const next = await repository.nextStage(row.flowCode, row.stageCode)
 
-  if (!next) throw new Error(`Flow ${row.flowCode} has no stage after ${row.stageCode}`)
+  if (!next)
+    throw new Error(
+      t('weighbridge.flow_has_no_stage_after', {
+        flowCode: row.flowCode,
+        stageCode: row.stageCode,
+      }),
+    )
 
   return next
 }
@@ -694,9 +719,7 @@ async function manualReasonOrFail(weighbridge: string, reason: string, kioskLane
 
   if (reason.length < 3)
     throw new ValidationError({
-      manualReason: [
-        `${weighbridge} weighs unmanned; enter why this weight is typed at the console`,
-      ],
+      manualReason: [t('weighbridge.weighs_unmanned_enter_why', { weighbridge })],
     })
 
   return reason
@@ -704,13 +727,14 @@ async function manualReasonOrFail(weighbridge: string, reason: string, kioskLane
 
 function stillThere(error: unknown, row: WeighingFormRow): never {
   if (error instanceof StageMovedError)
-    throw new CustomError(`${row.number} was weighed or moved by someone else; reload it`, 409)
+    throw new CustomError(t('weighbridge.was_weighed_or_moved', { number: row.number }), 409)
 
   throw error
 }
 
 function dosOrFail(row: WeighingFormRow) {
-  if (!row.dos.length) throw new CustomError(`${row.number} has no DO to weigh`, 422)
+  if (!row.dos.length)
+    throw new CustomError(t('weighbridge.has_no_do_to_weigh', { number: row.number }), 422)
 }
 
 /**
@@ -840,7 +864,12 @@ async function holdOverDo(
       checkedKg: netKg,
       limitMinKg: null,
       limitMaxKg: allowedKg,
-      message: `Over DO: ${row.plateNumber} weighs out a net of ${netKg.toString()} kg, more than the ${allowedKg.toString()} kg allowed on ${doList(limits)}.`,
+      message: savedText('weighbridge.over_do_weighs_out', {
+        plateNumber: row.plateNumber,
+        netKg: netKg.toString(),
+        allowedKg: allowedKg.toString(),
+        limits: doList(limits),
+      }),
       header: JSON.stringify(data),
       capturedAt: new Date(),
     },
@@ -953,12 +982,16 @@ async function notHeldOrFail(row: WeighingFormRow) {
   if (!hold) return
 
   const deciders = [
-    hold.managerCheckId && 'a manager',
-    hold.kioskLane && 'a security card at the kiosk',
+    hold.managerCheckId && t('weighbridge.a_manager'),
+    hold.kioskLane && t('weighbridge.a_security_card_at'),
   ]
 
   throw new CustomError(
-    `${row.number} is held: ${hold.message} It waits for ${deciders.filter(Boolean).join(' or ')}.`,
+    t('weighbridge.is_held', {
+      number: row.number,
+      message: hold.message,
+      deciders: deciders.filter(Boolean).join(t('common.or')),
+    }),
     409,
   )
 }
@@ -993,7 +1026,13 @@ async function holdOverTare(
       checkedKg: tare,
       limitMinKg: allowed.minKg,
       limitMaxKg: allowed.maxKg,
-      message: `Over tare: ${row.plateNumber} weighs in empty at ${tare.toString()} kg, outside ${range} (its last ${TARE_HISTORY_SIZE} tares${margin.isZero() ? '' : ` ± ${margin.toString()} kg`}).`,
+      message: savedText('weighbridge.over_tare_weighs_in_empty', {
+        plateNumber: row.plateNumber,
+        tare: tare.toString(),
+        range,
+        count: TARE_HISTORY_SIZE,
+        margin: margin.isZero() ? '' : ` ± ${margin.toString()} kg`,
+      }),
       header: JSON.stringify(data),
       capturedAt: new Date(),
     },
@@ -1053,28 +1092,27 @@ export default {
     const reading = currentReading(weighbridge)
 
     if (!reading)
-      throw new CustomError(
-        `The indicator of ${weighbridge} is not answering. Check its cable, or type the weight it shows.`,
-        409,
-      )
+      throw new CustomError(t('weighbridge.the_indicator_of_is_not', { weighbridge }), 409)
 
     if (reading.kg < env.WB_MIN_CAPTURE_KG)
       throw new CustomError(
-        `The indicator of ${weighbridge} reads ${reading.kg} kg: no truck on the scale.`,
+        t('weighbridge.the_indicator_of_reads_kg', {
+          weighbridge,
+          kg: reading.kg,
+        }),
         409,
       )
 
     if (reading.kg > env.WB_MAX_CAPTURE_KG)
       throw new CustomError(
-        `The indicator of ${weighbridge} reads ${reading.kg} kg, more than the scale can weigh.`,
+        t('weighbridge.the_indicator_of_reads_kg_more', {
+          weighbridge,
+          kg: reading.kg,
+        }),
         409,
       )
 
-    if (!reading.stable)
-      throw new CustomError(
-        'The weight is still moving. Wait until it settles and read again.',
-        409,
-      )
+    if (!reading.stable) throw new CustomError(t('weighbridge.the_weight_is_still_moving'), 409)
 
     return {
       weighbridge,
@@ -1088,23 +1126,21 @@ export default {
     const truck = await truckOn(weighbridge)
 
     if (!truck || truck.registrationId !== input.registrationId)
-      throw new CustomError(
-        `${weighbridge} is no longer held by that truck; reload the page to see who is on it`,
-        409,
-      )
+      throw new CustomError(t('weighbridge.is_no_longer_held', { weighbridge }), 409)
 
     if (!truck.tapId)
-      throw new CustomError(`${weighbridge} weighs unmanned; its lane frees itself`, 409)
+      throw new CustomError(t('weighbridge.weighs_unmanned_its_lane_frees', { weighbridge }), 409)
 
     if (await holdRepository.pendingOf(truck.registrationId))
       throw new CustomError(
-        `${truck.plateNumber} is held over a limit; a manager decides whether it is weighed or sent back`,
+        t('weighbridge.is_held_over_a_limit', { plateNumber: truck.plateNumber }),
         409,
       )
 
     const { count } = await gateRepository.releaseTap(truck.tapId, releasedBy, input.reason)
 
-    if (!count) throw new CustomError(`${weighbridge} was released at the same moment`, 409)
+    if (!count)
+      throw new CustomError(t('weighbridge.was_released_at_the_same', { weighbridge }), 409)
 
     await journeyService.record({
       registrationId: truck.registrationId,
@@ -1139,7 +1175,7 @@ export default {
       .catch((error: unknown) => {
         if (error instanceof ReprintReasonError)
           throw new ValidationError({
-            reason: ['Pick why the ticket is printed again'],
+            reason: [t('weighbridge.pick_why_the_ticket')],
           })
 
         throw error
@@ -1162,22 +1198,26 @@ export default {
     reason: string,
     operator: OperatorSession,
   ): Promise<WeighingCancelled> {
-    if (operator.role !== 'ADMIN') throw new CustomError('Only an admin can cancel a truck', 403)
+    if (operator.role !== 'ADMIN')
+      throw new CustomError(t('weighbridge.only_an_admin_can_cancel'), 403)
 
     const operatorId = operator.id
     const row = await repository.form(registrationId)
 
-    if (!row) throw new NotFoundError('Registration not found')
+    if (!row) throw new NotFoundError(t('common.registration_not_found'))
 
     if (row.status !== 'ACTIVE' && row.status !== 'ON_HOLD')
       throw new CustomError(
-        `${row.number} is ${row.status.toLowerCase()}; it cannot be cancelled`,
+        t('weighbridge.cannot_be_cancelled', {
+          number: row.number,
+          status: statusText(row.status),
+        }),
         409,
       )
 
     if (row.weighing && row.weighing.status !== 'OPEN')
       throw new CustomError(
-        `${row.number} was already weighed out; correct its data on the ticket instead`,
+        t('weighbridge.was_already_weighed_out_correct', { number: row.number }),
         409,
       )
 
@@ -1226,7 +1266,7 @@ export default {
         after: after[field] || null,
       }))
 
-    if (!changes.length) throw new CustomError('Nothing was changed', 422)
+    if (!changes.length) throw new CustomError(t('weighbridge.nothing_was_changed'), 422)
 
     await repository.correct({
       registrationId: row.id,
@@ -1260,12 +1300,18 @@ export default {
   async form(registrationId: string, pcIp = ''): Promise<WeighingForm> {
     const row = await repository.form(registrationId)
 
-    if (!row) throw new NotFoundError('Registration not found')
+    if (!row) throw new NotFoundError(t('common.registration_not_found'))
 
     const step = STEP_OF_STAGE[row.stageCode]
 
     if (row.status !== 'ACTIVE' || !step)
-      throw new CustomError(`${row.number} is not at the weighbridge (stage ${row.stageCode})`, 409)
+      throw new CustomError(
+        t('weighbridge.is_not_at_the_weighbridge', {
+          number: row.number,
+          stageCode: row.stageCode,
+        }),
+        409,
+      )
 
     const [left, tareHistory, weighbridge, hold] = await Promise.all([
       outstanding(row),
@@ -1396,8 +1442,8 @@ export default {
       if (row.weighing)
         throw new CustomError(
           row.cctvValidation === false
-            ? `${row.number} already has its first weight; it waits for a manager's CCTV decision`
-            : `${row.number} already has its first weight`,
+            ? t('weighbridge.already_has_its_first_weight', { number: row.number })
+            : t('weighbridge.already_has_its_first_weight_with_number', { number: row.number }),
           409,
         )
 
@@ -1431,7 +1477,11 @@ export default {
     return oneAtATime(hold.registrationId, async () => {
       const row = await weighable(hold.registrationId, 'FIRST')
 
-      if (row.weighing) throw new CustomError(`${row.number} already has its first weight`, 409)
+      if (row.weighing)
+        throw new CustomError(
+          t('weighbridge.already_has_its_first_weight_with_number', { number: row.number }),
+          409,
+        )
 
       return commitFirst(row, weighingFirstInput.parse(JSON.parse(hold.header)), {
         weighbridge: hold.weighbridge,
@@ -1463,8 +1513,8 @@ export default {
       if (!weighing || weighing.status !== 'OPEN')
         throw new CustomError(
           row.cctvValidationOut === false
-            ? `${row.number} already has its second weight; it waits for a manager's CCTV decision`
-            : `${row.number} has no first weight to complete`,
+            ? t('weighbridge.already_has_its_second_weight', { number: row.number })
+            : t('weighbridge.has_no_first_weight', { number: row.number }),
           409,
         )
 
@@ -1491,7 +1541,9 @@ export default {
       if (gross.equals(tare) && !rejected)
         fail(
           'weightKg',
-          `The second weight equals the first (${first.toString()} kg); the net would be 0`,
+          t('weighbridge.the_second_weight_equals', {
+            first: first.toString(),
+          }),
         )
 
       const limits = await doLimits(row)
@@ -1509,8 +1561,14 @@ export default {
         fail(
           'weightKg',
           limits.length === 1
-            ? `The deduction (${deductionKg.toString()} kg) is more than gross less tare`
-            : `The deduction on DO ${limits[index]?.doNumber} (${share.deductedKg.toString()} kg) is more than its share of gross less tare (${share.receivedKg.toString()} kg)`,
+            ? t('weighbridge.the_deduction_kg_is_more', {
+                deductionKg: deductionKg.toString(),
+              })
+            : t('weighbridge.the_deduction_on_do_kg', {
+                doNumber: limits[index]?.doNumber,
+                deductedKg: share.deductedKg.toString(),
+                receivedKg: share.receivedKg.toString(),
+              }),
         )
       })
 
@@ -1522,7 +1580,13 @@ export default {
 
       for (const quality of data.qualities) {
         if (!qualityRows.has(quality.code))
-          fail('qualities', `QC ${quality.code} is not on the QC list of DO ${firstDo?.doNumber}`)
+          fail(
+            'qualities',
+            t('common.qc_is_not', {
+              code: quality.code,
+              doNumber: firstDo?.doNumber,
+            }),
+          )
       }
 
       if (Object.keys(errors).length) throw new ValidationError(errors)
@@ -1551,7 +1615,10 @@ export default {
           doneBy: operatorId,
           weighbridge,
           weightKg: second,
-          message: `Over DO: net ${net.toString()} kg, ${allowedKg.toString()} kg allowed`,
+          message: t('weighbridge.over_do_net_kg_kg', {
+            net: net.toString(),
+            allowedKg: allowedKg.toString(),
+          }),
           detail: {
             reason: 'OVER_DO',
             netKg: net.toString(),
@@ -1561,7 +1628,11 @@ export default {
 
         throw new ValidationError({
           weightKg: [
-            `Net ${net.toString()} kg is more than the ${allowedKg.toString()} kg allowed on ${doList(limits)}; the truck unloads the extra and weighs out again`,
+            t('weighbridge.net_kg_is_more_than', {
+              net: net.toString(),
+              allowedKg: allowedKg.toString(),
+              limits: doList(limits),
+            }),
           ],
         })
       }

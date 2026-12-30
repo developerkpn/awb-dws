@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { randomUUID } from 'node:crypto'
 import { Router } from 'express'
 import multer from 'multer'
@@ -42,7 +43,9 @@ router.post(
       if (error) {
         next(
           new CustomError(
-            error.code === 'LIMIT_FILE_SIZE' ? 'Maximum file size is 5 MB' : 'Invalid upload',
+            error.code === 'LIMIT_FILE_SIZE'
+              ? t('document.maximum_file_size_is_5')
+              : t('document.invalid_upload'),
             422,
           ),
         )
@@ -54,13 +57,13 @@ router.post(
     })
   },
   async (req, res) => {
-    if (!req.file) throw new CustomError('Choose a file to upload', 422)
+    if (!req.file) throw new CustomError(t('document.choose_a_file_to_upload'), 422)
 
     const parsed = categories.safeParse(req.body?.category)
 
     if (!parsed.success) {
       await removeFile(req.file.path)
-      throw new CustomError('Category must be sim, driver or stnk', 422)
+      throw new CustomError(t('document.category_must_be_sim_driver'), 422)
     }
 
     res.status(201).json(success(await service.upload(req.file, parsed.data, currentUser(req).id)))
@@ -80,7 +83,7 @@ router.get('/:id', requirePermission('documents:read'), async (req, res, next) =
   )
 
   res.sendFile(result.path, { dotfiles: 'allow' }, (error) => {
-    if (error) next(new CustomError('Document unavailable', 404))
+    if (error) next(new CustomError(t('document.document_unavailable'), 404))
   })
 })
 

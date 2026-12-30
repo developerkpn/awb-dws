@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { CustomError } from '@awb/server-core'
 import {
   masterKinds,
@@ -226,9 +227,9 @@ export default {
   async pull(kind: MasterKind) {
     const puller = PULLERS[kind]
 
-    if (!puller) throw new CustomError(`SAP service for ${kind} is not available yet`, 409)
+    if (!puller) throw new CustomError(t('master.sap_service_for_is_not', { kind }), 409)
 
-    if (running.has(kind)) throw new CustomError(`A pull for ${kind} is already running`, 409)
+    if (running.has(kind)) throw new CustomError(t('master.a_pull_for_is_already', { kind }), 409)
 
     running.add(kind)
 
@@ -238,7 +239,7 @@ export default {
       await repository.recordPull(kind, { rowCount })
     } catch (error) {
       await repository.recordPull(kind, {
-        error: error instanceof Error ? error.message : 'SAP pull failed',
+        error: error instanceof Error ? error.message : t('master.sap_pull_failed'),
       })
 
       throw error

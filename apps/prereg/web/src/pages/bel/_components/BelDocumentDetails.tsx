@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import type { BelPoItemChoice } from '@awb/contracts'
 import { quantityUnits, unitsText } from '@/utils/quantity'
 
@@ -14,17 +15,26 @@ export default function BelDocumentDetails({
   const remainingAfterAllocations = effectiveAvailable - allocated
 
   const fields = [
-    ['PO number / item', `PO ${choice.poNumber} / ${choice.poItem}`],
-    ['Material', choice.material],
-    ['Description', choice.description],
-    ['Ordered quantity', `${unitsText(quantityUnits(choice.orderedQuantity))} ${choice.uom}`],
-    ['SAP GR quantity', `${unitsText(quantityUnits(choice.sapReceivedQuantity))} ${choice.uom}`],
-    ['Reserved in web', `${unitsText(quantityUnits(choice.reservedQuantity))} ${choice.uom}`],
+    [t('bel.po_number_item'), `PO ${choice.poNumber} / ${choice.poItem}`],
+    [t('common.material'), choice.material],
+    [t('common.description'), choice.description],
     [
-      'Remaining PO quota',
+      t('bel.ordered_quantity'),
+      `${unitsText(quantityUnits(choice.orderedQuantity))} ${choice.uom}`,
+    ],
+    [
+      t('bel.sap_gr_quantity'),
+      `${unitsText(quantityUnits(choice.sapReceivedQuantity))} ${choice.uom}`,
+    ],
+    [
+      t('bel.reserved_in_web'),
+      `${unitsText(quantityUnits(choice.reservedQuantity))} ${choice.uom}`,
+    ],
+    [
+      t('bel.remaining_po_quota'),
       `${unitsText(effectiveAvailable > 0n ? effectiveAvailable : 0n)} ${choice.uom}`,
     ],
-    ['Plant', `${choice.sapPlant} · ${choice.plantName}`],
+    [t('common.plant'), `${choice.sapPlant} · ${choice.plantName}`],
   ]
 
   return (
@@ -42,7 +52,7 @@ export default function BelDocumentDetails({
           remainingAfterAllocations < 0n ? 'text-sm text-rose-700' : 'text-sm text-stone-600'
         }
       >
-        Remaining PO quota after these allocations:{' '}
+        {t('bel.remaining_po_quota_after_these')}{' '}
         <span className="font-semibold">
           {unitsText(remainingAfterAllocations)} {choice.uom}
         </span>

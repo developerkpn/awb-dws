@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { Field, Input } from '@/ui/Field'
 import type { GroupProps, RegistrationSectionProps } from '@/types/registration'
 import { Section } from './Section'
@@ -18,47 +19,68 @@ export function ExtrasSection({ form }: RegistrationSectionProps) {
   return (
     <Section
       id="extras"
-      title="Extras (optional)"
-      description="Container, delivery note, seal and remarks. Fill in when present."
+      title={t('registration.extras_optional')}
+      description={t('registration.container_delivery_note_seal')}
       invalid={!!errors.containerNumber}
     >
       <div className="space-y-6">
-        <Group title="Container">
+        <Group title={t('registration.container')}>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Container number" error={errors.containerNumber?.message}>
+            <Field
+              label={t('registration.container_number')}
+              error={errors.containerNumber?.message}
+            >
               <Input
                 className="uppercase placeholder:normal-case"
-                placeholder="Enter the container number"
+                placeholder={t('registration.enter_the_container_number')}
                 {...register('containerNumber')}
               />
             </Field>
-            <Field label="Container seal">
-              <Input placeholder="Enter the container seal" {...register('containerSealNumber')} />
+            <Field label={t('registration.container_seal')}>
+              <Input
+                placeholder={t('registration.enter_the_container_seal')}
+                {...register('containerSealNumber')}
+              />
             </Field>
           </div>
         </Group>
 
-        <Group title="Documents">
+        <Group title={t('common.documents')}>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Delivery note">
-              <Input placeholder="Enter the delivery note number" {...register('deliveryNote')} />
+            <Field label={t('common.delivery_note')}>
+              <Input
+                placeholder={t('registration.enter_the_delivery_note_number')}
+                {...register('deliveryNote')}
+              />
             </Field>
-            <Field label="Seal number">
-              <Input placeholder="Enter the seal number" {...register('sealNumber')} />
+            <Field label={t('registration.seal_number')}>
+              <Input
+                placeholder={t('registration.enter_the_seal_number')}
+                {...register('sealNumber')}
+              />
             </Field>
           </div>
         </Group>
 
-        <Group title="Remarks">
+        <Group title={t('registration.remarks')}>
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="On the ticket">
-              <Input placeholder="Remark printed on the ticket" {...register('ticketRemark')} />
+            <Field label={t('registration.on_the_ticket')}>
+              <Input
+                placeholder={t('registration.remark_printed_on_the_ticket')}
+                {...register('ticketRemark')}
+              />
             </Field>
-            <Field label="On the report">
-              <Input placeholder="Remark shown on the report" {...register('reportRemark')} />
+            <Field label={t('registration.on_the_report')}>
+              <Input
+                placeholder={t('registration.remark_shown_on_the_report')}
+                {...register('reportRemark')}
+              />
             </Field>
-            <Field label="Additional info">
-              <Input placeholder="Enter any additional info" {...register('additionalInfo')} />
+            <Field label={t('common.additional_info')}>
+              <Input
+                placeholder={t('registration.enter_any_additional_info')}
+                {...register('additionalInfo')}
+              />
             </Field>
           </div>
         </Group>

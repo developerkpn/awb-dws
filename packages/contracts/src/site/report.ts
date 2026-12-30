@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { z } from 'zod'
 
 export const reportTransactionDirections = ['ALL', 'INBOUND', 'OUTBOUND'] as const
@@ -36,7 +37,9 @@ const booleanParam = (defaultValue: boolean) =>
 const timeParam = z
   .string()
   .trim()
-  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Enter time as HH:MM')
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, {
+    error: () => t('validation.enter_time_as_hh_mm'),
+  })
   .optional()
   .or(z.literal('').transform(() => undefined))
 
@@ -44,8 +47,16 @@ const timeParam = z
 export const weighingListReportQuery = z
   .object({
     useDateFilter: booleanParam(true),
-    from: z.iso.date('Enter the start date (YYYY-MM-DD)').optional(),
-    to: z.iso.date('Enter the end date (YYYY-MM-DD)').optional(),
+    from: z.iso
+      .date({
+        error: () => t('validation.enter_the_start_date_yyyy'),
+      })
+      .optional(),
+    to: z.iso
+      .date({
+        error: () => t('validation.enter_the_end_date_yyyy'),
+      })
+      .optional(),
     timeFrom: timeParam,
     timeTo: timeParam,
     direction: reportTransactionDirection.default('ALL'),
@@ -78,7 +89,7 @@ export const weighingListReportQuery = z
       ctx.addIssue({
         code: 'custom',
         path: ['from'],
-        message: 'Enter the start date (YYYY-MM-DD)',
+        message: t('validation.enter_the_start_date_yyyy'),
       })
     }
 
@@ -86,7 +97,7 @@ export const weighingListReportQuery = z
       ctx.addIssue({
         code: 'custom',
         path: ['to'],
-        message: 'Enter the end date (YYYY-MM-DD)',
+        message: t('validation.enter_the_end_date_yyyy'),
       })
     }
 
@@ -96,13 +107,13 @@ export const weighingListReportQuery = z
       ctx.addIssue({
         code: 'custom',
         path: ['to'],
-        message: 'End date must be on or after start date',
+        message: t('validation.end_date_must_be'),
       })
     } else if (!isWithinOneMonthRange(value.from, value.to)) {
       ctx.addIssue({
         code: 'custom',
         path: ['to'],
-        message: 'Date range cannot exceed 1 month',
+        message: t('validation.date_range_cannot_exceed_1'),
       })
     }
   })
@@ -120,7 +131,7 @@ function validateDateRange(
     ctx.addIssue({
       code: 'custom',
       path: ['from'],
-      message: 'Enter the start date (YYYY-MM-DD)',
+      message: t('validation.enter_the_start_date_yyyy'),
     })
   }
 
@@ -128,7 +139,7 @@ function validateDateRange(
     ctx.addIssue({
       code: 'custom',
       path: ['to'],
-      message: 'Enter the end date (YYYY-MM-DD)',
+      message: t('validation.enter_the_end_date_yyyy'),
     })
   }
 
@@ -138,24 +149,40 @@ function validateDateRange(
     ctx.addIssue({
       code: 'custom',
       path: ['to'],
-      message: 'End date must be on or after start date',
+      message: t('validation.end_date_must_be'),
     })
   } else if (!isWithinOneMonthRange(value.from, value.to)) {
     ctx.addIssue({
       code: 'custom',
       path: ['to'],
-      message: 'Date range cannot exceed 1 month',
+      message: t('validation.date_range_cannot_exceed_1'),
     })
   }
 }
 
 export const la1ReportQuery = z
   .object({
-    from: z.iso.date('Enter the start date (YYYY-MM-DD)'),
-    to: z.iso.date('Enter the end date (YYYY-MM-DD)'),
+    from: z.iso.date({
+      error: () => t('validation.enter_the_start_date_yyyy'),
+    }),
+    to: z.iso.date({
+      error: () => t('validation.enter_the_end_date_yyyy'),
+    }),
     direction: reportTransactionDirection.default('ALL'),
-    commodityCode: z.string().trim().min(1, 'Enter commodity code').max(50),
-    relationCode: z.string().trim().min(1, 'Enter supplier code').max(50),
+    commodityCode: z
+      .string()
+      .trim()
+      .min(1, {
+        error: () => t('validation.enter_commodity_code'),
+      })
+      .max(50),
+    relationCode: z
+      .string()
+      .trim()
+      .min(1, {
+        error: () => t('validation.enter_supplier_code'),
+      })
+      .max(50),
   })
   .superRefine((value, ctx) => validateDateRange(value, ctx))
 export type La1ReportQuery = z.input<typeof la1ReportQuery>
@@ -184,8 +211,12 @@ export type GoodsSortOption = z.infer<typeof goodsSortOption>
 
 export const goodsReportQuery = z
   .object({
-    from: z.iso.date('Enter the start date (YYYY-MM-DD)'),
-    to: z.iso.date('Enter the end date (YYYY-MM-DD)'),
+    from: z.iso.date({
+      error: () => t('validation.enter_the_start_date_yyyy'),
+    }),
+    to: z.iso.date({
+      error: () => t('validation.enter_the_end_date_yyyy'),
+    }),
     timeFrom: timeParam,
     timeTo: timeParam,
     direction: reportTransactionDirection.default('INBOUND'),
@@ -450,9 +481,23 @@ export type OutstandingDoReportType = z.infer<typeof outstandingDoReportType>
 export const outstandingDoReportQuery = z.object({
   reportType: outstandingDoReportType.default('GOOD_ISSUE'),
   showClosedDo: booleanParam(false),
-  doNumberFrom: z.string().trim().min(1, 'Please Fill in First DO Number.').max(100),
-  doNumberTo: z.string().trim().min(1, 'Please Fill in Second DO Number.').max(100),
-  currentDate: z.iso.date('Enter Current Date (YYYY-MM-DD)'),
+  doNumberFrom: z
+    .string()
+    .trim()
+    .min(1, {
+      error: () => t('common.enter_the_first_do_number'),
+    })
+    .max(100),
+  doNumberTo: z
+    .string()
+    .trim()
+    .min(1, {
+      error: () => t('common.enter_the_second_do_number'),
+    })
+    .max(100),
+  currentDate: z.iso.date({
+    error: () => t('validation.enter_current_date_yyyy_mm'),
+  }),
   maxRow: z.coerce.number().int().min(1).max(5000).default(999),
 })
 export type OutstandingDoReportQuery = z.input<typeof outstandingDoReportQuery>
@@ -528,8 +573,16 @@ export const qcReportQuery = z
   .object({
     direction: qcReportDirection.default('INBOUND'),
     useDateFilter: booleanParam(true),
-    from: z.iso.date('Enter the start date (YYYY-MM-DD)').optional(),
-    to: z.iso.date('Enter the end date (YYYY-MM-DD)').optional(),
+    from: z.iso
+      .date({
+        error: () => t('validation.enter_the_start_date_yyyy'),
+      })
+      .optional(),
+    to: z.iso
+      .date({
+        error: () => t('validation.enter_the_end_date_yyyy'),
+      })
+      .optional(),
     commodityCode: z.string().trim().max(50).optional(),
     estate: z.string().trim().max(100).optional(),
     relationCode: z.string().trim().max(50).optional(),
@@ -594,8 +647,16 @@ export const driverBlacklistReportQuery = z
     locationCode: z.string().trim().max(20).optional(),
     selectAllLocation: booleanParam(false),
     useDateFilter: booleanParam(true),
-    from: z.iso.date('Enter the start date (YYYY-MM-DD)').optional(),
-    to: z.iso.date('Enter the end date (YYYY-MM-DD)').optional(),
+    from: z.iso
+      .date({
+        error: () => t('validation.enter_the_start_date_yyyy'),
+      })
+      .optional(),
+    to: z.iso
+      .date({
+        error: () => t('validation.enter_the_end_date_yyyy'),
+      })
+      .optional(),
   })
   .superRefine((value, ctx) => {
     if (!value.useDateFilter) return
@@ -606,7 +667,7 @@ export const driverBlacklistReportQuery = z
       ctx.addIssue({
         code: 'custom',
         path: ['from'],
-        message: 'Enter the start date (YYYY-MM-DD)',
+        message: t('validation.enter_the_start_date_yyyy'),
       })
     }
 
@@ -614,7 +675,7 @@ export const driverBlacklistReportQuery = z
       ctx.addIssue({
         code: 'custom',
         path: ['to'],
-        message: 'Enter the end date (YYYY-MM-DD)',
+        message: t('validation.enter_the_end_date_yyyy'),
       })
     }
 
@@ -622,7 +683,7 @@ export const driverBlacklistReportQuery = z
       ctx.addIssue({
         code: 'custom',
         path: ['to'],
-        message: 'End date must be on or after start date',
+        message: t('validation.end_date_must_be'),
       })
     }
   })

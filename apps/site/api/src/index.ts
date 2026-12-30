@@ -7,10 +7,13 @@ import { startControllers, startIndicators } from './devices'
 import { gateHandlers } from './modules/gate/gate.service'
 import { startMasterPullWorker, stopMasterPullWorker } from './jobs/master-pull.worker'
 import { startSyncWorker, stopSyncWorker } from './jobs/sync.worker'
+import translations from './modules/translation/translation.service'
 
 const server = app.listen(env.PORT, env.HOST, () => {
   console.log(`site-api listening on :${env.PORT} (site ${env.SITE_ID})`)
 })
+
+translations.sync().catch((err: unknown) => console.error('translations not synced', err))
 
 if (env.SYNC_ENABLED !== 'false' && env.NODE_ENV !== 'test') {
   startSyncWorker()

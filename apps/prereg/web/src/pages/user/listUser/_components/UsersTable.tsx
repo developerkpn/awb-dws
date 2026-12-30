@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { tableLayout } from '@/ui/loadingLayouts'
 import { Table, type TableColumn } from '@/ui/Table'
 import { IconButton } from '@/ui/Button'
@@ -19,7 +20,7 @@ export default function UsersTable({
   const columns: TableColumn<AccountListItem>[] = [
     {
       key: 'name',
-      header: 'User',
+      header: t('common.user'),
       sortKey: 'name',
       render: (user) => (
         <div className="account-identity-cell">
@@ -34,22 +35,22 @@ export default function UsersTable({
     },
     {
       key: 'role',
-      header: 'Role',
+      header: t('common.role'),
       sortKey: 'role',
       render: (user) => (
         <div className="account-role-cell">
           <p className="text-sm text-stone-700">{user.roleName}</p>
           <p className="text-xs text-stone-500">
-            {user.accountType === 'PARTNER' ? 'Business partner' : 'Internal staff'}
+            {user.accountType === 'PARTNER' ? t('user.business_partner') : t('user.internal_staff')}
           </p>
         </div>
       ),
     },
     {
       key: 'contact',
-      header: 'Contact',
+      header: t('common.contact'),
       sortKey: 'email',
-      sortHint: 'Sort by email',
+      sortHint: t('user.sort_by_email'),
       render: (user) => (
         <div className="account-contact-cell">
           {user.email && (
@@ -63,37 +64,39 @@ export default function UsersTable({
             </p>
           )}
           {!user.email && !user.phone && (
-            <span className="text-xs text-stone-500">Not provided</span>
+            <span className="text-xs text-stone-500">{t('user.not_provided')}</span>
           )}
         </div>
       ),
     },
     {
       key: 'plants',
-      header: 'Plant access',
+      header: t('common.plant_access'),
       sortKey: 'plantAccess',
-      sortHint: 'Sort by number of assigned plants',
+      sortHint: t('user.sort_by_number_of_assigned'),
       render: (user) => <PlantAccess user={user} />,
     },
     {
       key: 'status',
-      header: 'Status',
+      header: t('common.status'),
       sortKey: 'isActive',
       render: (user) => (
-        <span className="text-sm text-stone-600">{user.isActive ? 'Active' : 'Inactive'}</span>
+        <span className="text-sm text-stone-600">
+          {user.isActive ? t('common.active') : t('common.inactive')}
+        </span>
       ),
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('common.actions'),
       align: 'right',
       render: (user) => (
         <div className="flex items-center justify-end gap-1.5">
-          <IconButton label="Edit" disabled={isSaving} onClick={() => onEdit(user.id)}>
+          <IconButton label={t('common.edit')} disabled={isSaving} onClick={() => onEdit(user.id)}>
             <Pencil className="size-3.5" />
           </IconButton>
           <IconButton
-            label={user.isActive ? 'Deactivate' : 'Activate'}
+            label={user.isActive ? t('user.deactivate') : t('user.activate')}
             disabled={isSaving}
             onClick={() => onStatusChange(user)}
           >
@@ -104,7 +107,7 @@ export default function UsersTable({
             )}
           </IconButton>
           <IconButton
-            label="Reset password"
+            label={t('common.reset_password')}
             disabled={isSaving}
             onClick={() => onResetPassword(user)}
           >
@@ -120,13 +123,13 @@ export default function UsersTable({
       minWidth="62rem"
       sorting={sorting}
       pagination={pagination}
-      aria-label="User accounts"
+      aria-label={t('user.user_accounts')}
       columns={tableLayout('accounts', columns)}
       data={users}
       keyExtractor={(u) => u.id}
       isLoading={isLoading}
-      emptyMessage="No accounts found"
-      emptyDescription="Try adjusting your search or filters."
+      emptyMessage={t('user.no_accounts_found')}
+      emptyDescription={t('user.try_adjusting_your_search')}
     />
   )
 }

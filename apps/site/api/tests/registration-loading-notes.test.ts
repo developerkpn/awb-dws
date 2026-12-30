@@ -366,7 +366,7 @@ describe('SAP loading notes of a JUL DO', () => {
 
   it('only builds URLs for SAP sets on the read list', () => {
     expect(() => sapUrl('DOTRXDELDOCSet', "Zdconr eq '1000000006533'")).toThrow(
-      'SAP set DOTRXDELDOCSet is not on the read list',
+      'Set SAP DOTRXDELDOCSet tidak ada di daftar baca',
     )
 
     expect(sapUrl('OUTDELIVSet', "Vbeln eq '1'").pathname).toBe(

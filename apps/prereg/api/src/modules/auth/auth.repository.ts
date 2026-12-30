@@ -23,6 +23,12 @@ export default {
       include: userInclude,
     })
   },
+  setLanguage(id: string, language: string) {
+    return prisma.user.update({
+      where: { id },
+      data: { language },
+    })
+  },
   createSession(userId: string, tokenHash: string, expiresAt: Date) {
     return prisma.authSession.create({
       data: {

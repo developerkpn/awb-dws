@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { Navigate, useNavigate } from 'react-router'
 import { Button, PageHeader } from '@awb/ui'
 import { useAuth } from '@/hooks/auth'
@@ -15,13 +16,13 @@ export default function ListBel() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="BEL registrations"
-        subtitle="Plan vendor deliveries using your SAP purchase orders."
+        title={t('common.bel_registrations')}
+        subtitle={t('bel.plan_vendor_deliveries_using')}
         action={
           hasPermission(user, 'prereg:create') ? (
             <Button onClick={() => navigate('/bel/new')}>
               <Plus className="size-4" />
-              New registration
+              {t('common.new_registration')}
             </Button>
           ) : undefined
         }

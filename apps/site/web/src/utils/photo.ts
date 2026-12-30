@@ -1,3 +1,5 @@
+import { t } from '@awb/i18n'
+
 // Browsers only open the camera on HTTPS or localhost.
 export const canOpenCamera = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia
 
@@ -18,14 +20,12 @@ export function toJpeg(source: CanvasImageSource, width: number, height: number)
 export function cameraErrorMessage(error: unknown) {
   const name = error instanceof DOMException ? error.name : ''
 
-  if (name === 'NotAllowedError')
-    return 'Camera access is blocked. Allow the camera for this site in the browser and try again.'
+  if (name === 'NotAllowedError') return t('common.camera_access_is_blocked_allow')
 
   if (name === 'NotFoundError' || name === 'OverconstrainedError')
-    return 'No camera was found. Connect a camera to this computer and try again.'
+    return t('common.no_camera_was_found_connect')
 
-  if (name === 'NotReadableError')
-    return 'The camera is in use by another app. Close that app and try again.'
+  if (name === 'NotReadableError') return t('common.the_camera_is_in_use')
 
-  return 'The camera could not be opened. Check the camera and try again.'
+  return t('common.the_camera_could_not_be')
 }

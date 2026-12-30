@@ -1,9 +1,10 @@
+import { t } from '@awb/i18n'
 import { SkeletonCell } from '@awb/ui'
 import { poLabel } from '@/utils/registration'
 import type { MasterColumns } from '@/types/master'
 
 const text = (value: string | null | undefined) => value || '—'
-const kg = (value: string | null) => (value ? `${Number(value).toLocaleString('en-US')} kg` : '—')
+const kg = (value: string | null) => (value ? Number(value).toLocaleString('en-US') + ' kg' : '—')
 const cell = <SkeletonCell width="70%" />
 
 const flag = (value: boolean, label: string) =>
@@ -19,116 +20,116 @@ export const MASTER_COLUMNS: MasterColumns = {
   vehicle: [
     {
       key: 'plate',
-      header: 'Plate',
+      header: t('common.plate'),
       skeleton: cell,
       render: (row) => <span className="font-semibold">{row.plateNumber}</span>,
     },
     {
       key: 'transporter',
-      header: 'Transporter',
+      header: t('common.transporter'),
       skeleton: cell,
       render: (row) => text([row.transporterCode, row.transporterName].filter(Boolean).join(' · ')),
     },
     {
       key: 'tanker',
-      header: 'Tanker',
+      header: t('master.tanker'),
       skeleton: cell,
       render: (row) => text(row.tankerNumber),
     },
     {
       key: 'tare',
-      header: 'Tare range',
+      header: t('master.tare_range'),
       skeleton: cell,
       render: (row) =>
         row.tareMinKg || row.tareMaxKg ? `${kg(row.tareMinKg)} – ${kg(row.tareMaxKg)}` : '—',
     },
     {
       key: 'blacklist',
-      header: 'Blacklist',
+      header: t('master.blacklist'),
       skeleton: cell,
-      render: (row) => flag(row.isBlacklisted, 'Blacklisted'),
+      render: (row) => flag(row.isBlacklisted, t('master.blacklisted')),
     },
   ],
   driver: [
     {
       key: 'license',
-      header: 'Licence (SIM)',
+      header: t('master.licence_sim'),
       skeleton: cell,
       render: (row) => <span className="font-semibold">{row.licenseNumber}</span>,
     },
     {
       key: 'name',
-      header: 'Name',
+      header: t('master.name'),
       skeleton: cell,
       render: (row) => row.name,
     },
     {
       key: 'phone',
-      header: 'Phone',
+      header: t('common.phone'),
       skeleton: cell,
       render: (row) => text(row.phone),
     },
     {
       key: 'truck',
-      header: 'Truck',
+      header: t('common.truck'),
       skeleton: cell,
       render: (row) => text(row.truckNumber),
     },
     {
       key: 'blacklist',
-      header: 'Blacklist',
+      header: t('master.blacklist'),
       skeleton: cell,
-      render: (row) => flag(row.isBlacklisted, 'Blacklisted'),
+      render: (row) => flag(row.isBlacklisted, t('master.blacklisted')),
     },
   ],
   transporter: [
     {
       key: 'code',
-      header: 'Code',
+      header: t('common.code'),
       skeleton: cell,
       render: (row) => <span className="font-semibold">{row.code}</span>,
     },
     {
       key: 'name',
-      header: 'Name',
+      header: t('master.name'),
       skeleton: cell,
       render: (row) => row.name,
     },
     {
       key: 'phone',
-      header: 'Phone',
+      header: t('common.phone'),
       skeleton: cell,
       render: (row) => text(row.phone),
     },
     {
       key: 'address',
-      header: 'Address',
+      header: t('common.address'),
       skeleton: cell,
       render: (row) => <p className="max-w-72 truncate">{text(row.address)}</p>,
     },
     {
       key: 'blacklist',
-      header: 'Blacklist',
+      header: t('master.blacklist'),
       skeleton: cell,
-      render: (row) => flag(row.isBlacklisted, 'Blacklisted'),
+      render: (row) => flag(row.isBlacklisted, t('master.blacklisted')),
     },
   ],
   tanker: [
     {
       key: 'number',
-      header: 'Tanker',
+      header: t('master.tanker'),
       skeleton: cell,
       render: (row) => <span className="font-semibold">{row.number}</span>,
     },
     {
       key: 'truck',
-      header: 'Truck',
+      header: t('common.truck'),
       skeleton: cell,
       render: (row) => text(row.truckNumber),
     },
     {
       key: 'capacity',
-      header: 'Capacity',
+      header: t('master.capacity'),
       skeleton: cell,
       render: (row) => kg(row.capacityKg),
     },
@@ -148,25 +149,25 @@ export const MASTER_COLUMNS: MasterColumns = {
     },
     {
       key: 'type',
-      header: 'Type',
+      header: t('master.type'),
       skeleton: cell,
       render: (row) => row.transactionCode,
     },
     {
       key: 'commodity',
-      header: 'Commodity',
+      header: t('common.commodity'),
       skeleton: cell,
       render: (row) => text(row.commodityName ?? row.commodityCode),
     },
     {
       key: 'relation',
-      header: 'Buyer/seller',
+      header: t('master.buyer_seller'),
       skeleton: cell,
       render: (row) => text(row.relationName ?? row.relationCode),
     },
     {
       key: 'contract',
-      header: 'Contract',
+      header: t('common.contract'),
       skeleton: cell,
       render: (row) => text(row.contractNumber),
     },
@@ -178,46 +179,46 @@ export const MASTER_COLUMNS: MasterColumns = {
     },
     {
       key: 'qty',
-      header: 'Quantity',
+      header: t('common.quantity'),
       skeleton: cell,
       render: (row) =>
         `${kg(row.quantityKg)}${row.tolerancePercent ? ` ± ${row.tolerancePercent}%` : ''}`,
     },
     {
       key: 'closed',
-      header: 'Status',
+      header: t('common.status'),
       skeleton: cell,
-      render: (row) => (row.isClosed ? 'Closed' : 'Open'),
+      render: (row) => (row.isClosed ? t('common.closed') : t('master.open')),
     },
   ],
   commodity: [
     {
       key: 'code',
-      header: 'Code',
+      header: t('common.code'),
       skeleton: cell,
       render: (row) => <span className="font-semibold">{row.code}</span>,
     },
     {
       key: 'name',
-      header: 'Name',
+      header: t('master.name'),
       skeleton: cell,
       render: (row) => row.name,
     },
     {
       key: 'unit',
-      header: 'Unit',
+      header: t('master.unit'),
       skeleton: cell,
       render: (row) => text(row.unit),
     },
     {
       key: 'tolerance',
-      header: 'Tolerance',
+      header: t('master.tolerance'),
       skeleton: cell,
       render: (row) => (row.tolerancePercent ? `${row.tolerancePercent}%` : '—'),
     },
     {
       key: 'sap',
-      header: 'SAP material',
+      header: t('master.sap_material'),
       skeleton: cell,
       render: (row) => text(row.sapMaterialCode),
     },
@@ -225,57 +226,58 @@ export const MASTER_COLUMNS: MasterColumns = {
   relation: [
     {
       key: 'code',
-      header: 'Code',
+      header: t('common.code'),
       skeleton: cell,
       render: (row) => <span className="font-semibold">{row.code}</span>,
     },
     {
       key: 'name',
-      header: 'Name',
+      header: t('master.name'),
       skeleton: cell,
       render: (row) => row.name,
     },
     {
       key: 'type',
-      header: 'Type',
+      header: t('master.type'),
       skeleton: cell,
-      render: (row) => (row.type === 'B' ? 'Buyer' : row.type === 'S' ? 'Seller' : '—'),
+      render: (row) =>
+        row.type === 'B' ? t('common.buyer') : row.type === 'S' ? t('master.seller') : '—',
     },
     {
       key: 'city',
-      header: 'City',
+      header: t('master.city'),
       skeleton: cell,
       render: (row) => text(row.city),
     },
     {
       key: 'blacklist',
-      header: 'Blacklist',
+      header: t('master.blacklist'),
       skeleton: cell,
-      render: (row) => flag(row.isBlacklisted, 'Blacklisted'),
+      render: (row) => flag(row.isBlacklisted, t('master.blacklisted')),
     },
   ],
   estate: [
     {
       key: 'code',
-      header: 'Code',
+      header: t('common.code'),
       skeleton: cell,
       render: (row) => <span className="font-semibold">{row.code}</span>,
     },
     {
       key: 'name',
-      header: 'Name',
+      header: t('master.name'),
       skeleton: cell,
       render: (row) => row.name,
     },
     {
       key: 'city',
-      header: 'City',
+      header: t('master.city'),
       skeleton: cell,
       render: (row) => text(row.city),
     },
     {
       key: 'sap',
-      header: 'SAP code',
+      header: t('master.sap_code'),
       skeleton: cell,
       render: (row) => text(row.sapCode),
     },
@@ -283,19 +285,19 @@ export const MASTER_COLUMNS: MasterColumns = {
   qualityItem: [
     {
       key: 'code',
-      header: 'Code',
+      header: t('common.code'),
       skeleton: cell,
       render: (row) => <span className="font-semibold">{row.code}</span>,
     },
     {
       key: 'name',
-      header: 'Name',
+      header: t('master.name'),
       skeleton: cell,
       render: (row) => row.name,
     },
     {
       key: 'sap',
-      header: 'SAP code',
+      header: t('master.sap_code'),
       skeleton: cell,
       render: (row) => text(row.sapCode),
     },

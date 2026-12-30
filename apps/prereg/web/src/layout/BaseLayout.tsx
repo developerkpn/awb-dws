@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { Suspense, useEffect, useState } from 'react'
 import { useMediaQuery } from '@awb/ui'
 import { Navigate, Outlet, useLocation } from 'react-router'
@@ -11,19 +12,19 @@ import SideBar from '@/components/SideBar'
 import Topbar from '@/components/Navbar'
 
 const PAGE_TITLES: Record<string, string> = {
-  '/': 'Overview',
-  '/users': 'User management',
-  '/users/new': 'Add account',
-  '/roles/permissions': 'Role permissions',
-  '/roles': 'Roles & permissions',
-  '/sap-master': 'SAP drivers & trucks',
-  '/driver-requests/new': 'New request',
-  '/driver-requests': 'Drivers & vehicles',
-  '/registrations': 'Registrations',
-  '/bel/new': 'New BEL registration',
-  '/bel': 'BEL registrations',
-  '/jul/new': 'New JUL registration',
-  '/jul': 'JUL registrations',
+  '/': t('common.overview'),
+  '/users': t('common.user_management'),
+  '/users/new': t('common.add_account'),
+  '/roles/permissions': t('common.role_permissions'),
+  '/roles': t('common.roles_permissions'),
+  '/sap-master': t('common.sap_drivers_trucks'),
+  '/driver-requests/new': t('nav.new_request'),
+  '/driver-requests': t('common.drivers_vehicles'),
+  '/registrations': t('common.registrations'),
+  '/bel/new': t('common.new_bel_registration'),
+  '/bel': t('common.bel_registrations'),
+  '/jul/new': t('common.new_jul_registration'),
+  '/jul': t('common.jul_registrations'),
 }
 
 function usePageTitle() {
@@ -49,7 +50,7 @@ export default function BaseLayout() {
 
   useDocumentTitle(title)
 
-  if (isLoading) return <LoadingState message="Checking your session…" shell />
+  if (isLoading) return <LoadingState message={t('nav.checking_your_session')} shell />
 
   if (error) {
     return (
@@ -57,7 +58,7 @@ export default function BaseLayout() {
         <div className="flex max-w-sm flex-col items-center gap-4 text-center">
           <AlertTriangle className="size-10 text-brand-600" />
           <p className="text-sm text-stone-700">{getErrorMessage(error)}</p>
-          <Button onClick={() => void refresh()}>Try again</Button>
+          <Button onClick={() => void refresh()}>{t('common.try_again')}</Button>
         </div>
       </div>
     )

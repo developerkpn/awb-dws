@@ -3,10 +3,13 @@ import { env } from './config/env'
 import { prisma } from './config/prisma'
 import authService from './modules/auth/auth.service'
 import { startJulWorker } from './jobs/jul.worker'
+import translations from './modules/translation/translation.service'
 
 const server = app.listen(env.PORT, env.HOST, () => {
   console.log(`prereg-api listening on :${env.PORT}`)
 })
+
+translations.sync().catch((err: unknown) => console.error('translations not synced', err))
 
 server.requestTimeout = 30_000
 server.headersTimeout = 10_000

@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { formatClock, formatDuration } from '@/utils/date'
 import type { RegistrationTimeCellProps } from '@/types/registration'
 
@@ -7,8 +8,12 @@ export function TimeCell({ row, now }: RegistrationTimeCellProps) {
   if (row.status === 'CANCELLED') {
     return (
       <div>
-        <p className="text-stone-500">Cancelled</p>
-        <p className="mt-0.5 text-xs text-stone-500">In {formatClock(row.registeredAt, now)}</p>
+        <p className="text-stone-500">{t('common.cancelled')}</p>
+        <p className="mt-0.5 text-xs text-stone-500">
+          {t('registration.in', {
+            registeredAt: formatClock(row.registeredAt, now),
+          })}
+        </p>
       </div>
     )
   }
@@ -19,7 +24,11 @@ export function TimeCell({ row, now }: RegistrationTimeCellProps) {
         <p className="text-stone-900">
           {formatDuration(new Date(row.checkedOutAt).getTime() - arrived)}
         </p>
-        <p className="mt-0.5 text-xs text-stone-500">Out {formatClock(row.checkedOutAt, now)}</p>
+        <p className="mt-0.5 text-xs text-stone-500">
+          {t('registration.out', {
+            checkedOutAt: formatClock(row.checkedOutAt, now),
+          })}
+        </p>
       </div>
     )
   }
@@ -27,7 +36,11 @@ export function TimeCell({ row, now }: RegistrationTimeCellProps) {
   return (
     <div>
       <p className="font-semibold text-stone-900 tabular-nums">{formatDuration(now - arrived)}</p>
-      <p className="mt-0.5 text-xs text-stone-500">In {formatClock(row.registeredAt, now)}</p>
+      <p className="mt-0.5 text-xs text-stone-500">
+        {t('registration.in', {
+          registeredAt: formatClock(row.registeredAt, now),
+        })}
+      </p>
     </div>
   )
 }

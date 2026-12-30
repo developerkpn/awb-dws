@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useEffect } from 'react'
 import { Controller, useWatch } from 'react-hook-form'
 import { DecimalInput } from '@/components/DecimalInput'
@@ -10,13 +11,13 @@ import { Section } from './Section'
 const ANSWERS = [
   {
     value: 'yes',
-    label: 'Yes',
-    description: 'Enter the whole ticket',
+    label: t('common.yes'),
+    description: t('registration.enter_the_whole_ticket'),
   },
   {
     value: 'no',
-    label: 'No',
-    description: 'The truck brings no WB ticket',
+    label: t('common.no'),
+    description: t('registration.the_truck_brings_no_wb'),
   },
 ] as const
 
@@ -84,11 +85,11 @@ export function OtherPartySection({ form, origin, ticket }: OtherPartySectionPro
     <Section
       id="otherParty"
       step={4}
-      title="Origin WB ticket"
+      title={t('registration.origin_wb_ticket')}
       description={
         intercompany
-          ? 'The WB ticket from staging. Check fills it in; complete what is missing.'
-          : 'Does the truck carry a weighbridge ticket from an estate, supplier or another mill?'
+          ? t('registration.the_wb_ticket_from_staging')
+          : t('registration.does_the_truck_carry')
       }
       invalid={
         !!errors.hasOtherPartyWeight ||
@@ -105,7 +106,7 @@ export function OtherPartySection({ form, origin, ticket }: OtherPartySectionPro
           name="hasOtherPartyWeight"
           render={({ field }) => (
             <ChoiceGroup
-              label="Origin WB ticket"
+              label={t('registration.origin_wb_ticket')}
               // The watched answer, not field.value: a field reset to undefined keeps its old value.
               value={answer === undefined ? undefined : answer ? 'yes' : 'no'}
               options={ANSWERS}
@@ -123,21 +124,33 @@ export function OtherPartySection({ form, origin, ticket }: OtherPartySectionPro
 
       {answer && (
         <div className={`grid gap-4 sm:grid-cols-3 ${intercompany ? '' : 'mt-5'}`}>
-          <Field label="Gross (kg)" required error={errors.otherPartyGross?.message}>
-            <DecimalInput form={form} name="otherPartyGross" placeholder="Enter the gross in kg" />
+          <Field
+            label={t('registration.gross_kg')}
+            required
+            error={errors.otherPartyGross?.message}
+          >
+            <DecimalInput
+              form={form}
+              name="otherPartyGross"
+              placeholder={t('registration.enter_the_gross_in_kg')}
+            />
           </Field>
-          <Field label="Tare (kg)" required error={errors.otherPartyTare?.message}>
-            <DecimalInput form={form} name="otherPartyTare" placeholder="Enter the tare in kg" />
+          <Field label={t('registration.tare_kg')} required error={errors.otherPartyTare?.message}>
+            <DecimalInput
+              form={form}
+              name="otherPartyTare"
+              placeholder={t('registration.enter_the_tare_in_kg')}
+            />
           </Field>
           <div className="rounded-xl bg-stone-50 px-4 py-3">
-            <p className="text-xs text-stone-500">Net before deduction</p>
+            <p className="text-xs text-stone-500">{t('registration.net_before_deduction')}</p>
             <p className="mt-1 text-xl font-semibold text-stone-900">
               {kgOrDash(netBeforeDeduction)}
             </p>
           </div>
           {intercompany ? (
             <div className="rounded-xl bg-stone-50 px-4 py-3">
-              <p className="text-xs text-stone-500">Deduction</p>
+              <p className="text-xs text-stone-500">{t('common.deduction')}</p>
               <p className="mt-1 text-xl font-semibold text-stone-900">
                 {kgOrDash(ticket?.deductionKg)}
               </p>
@@ -148,26 +161,40 @@ export function OtherPartySection({ form, origin, ticket }: OtherPartySectionPro
               )}
             </div>
           ) : (
-            <Field label="Deduction (kg)" error={errors.otherPartyDeduction?.message}>
+            <Field
+              label={t('registration.deduction_kg')}
+              error={errors.otherPartyDeduction?.message}
+            >
               <DecimalInput
                 form={form}
                 name="otherPartyDeduction"
-                placeholder="Only if the ticket has one"
+                placeholder={t('registration.only_if_the_ticket')}
               />
             </Field>
           )}
           <div className="rounded-xl bg-stone-50 px-4 py-3">
-            <p className="text-xs text-stone-500">Net</p>
+            <p className="text-xs text-stone-500">{t('common.net')}</p>
             <p className="mt-1 text-xl font-semibold text-stone-900">{formatKg(net)} kg</p>
           </div>
-          <Field label="Ticket number" required error={errors.otherPartyReference?.message}>
-            <Input placeholder="Enter the ticket number" {...register('otherPartyReference')} />
+          <Field
+            label={t('registration.ticket_number')}
+            required
+            error={errors.otherPartyReference?.message}
+          >
+            <Input
+              placeholder={t('common.enter_the_ticket_number')}
+              {...register('otherPartyReference')}
+            />
           </Field>
           <Controller
             control={control}
             name="otherPartyWeighedAt"
             render={({ field }) => (
-              <Field label="Weighed at" required error={errors.otherPartyWeighedAt?.message}>
+              <Field
+                label={t('common.weighed_at')}
+                required
+                error={errors.otherPartyWeighedAt?.message}
+              >
                 <Input
                   type="datetime-local"
                   value={toLocalInput(field.value)}

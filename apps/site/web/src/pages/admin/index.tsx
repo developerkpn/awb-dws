@@ -1,9 +1,10 @@
+import { t } from '@awb/i18n'
 import { Screen } from '@awb/ui'
 
 export default function AdminPage() {
   return (
-    <Screen title="Administration">
-      <p>Masters, roles, lane configuration and AI/OCR policies (UI-16).</p>
+    <Screen title={t('common.administration')}>
+      <p>{t('admin.masters_roles_lane_configuration')}</p>
     </Screen>
   )
 }

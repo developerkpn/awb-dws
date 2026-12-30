@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { Link } from 'react-router'
 import { PageHeader } from '@/ui/Card'
 import { REPORT_LIST } from '@/utils/report'
@@ -5,10 +6,7 @@ import { REPORT_LIST } from '@/utils/report'
 export default function OverviewReport() {
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Reports"
-        subtitle="Reports that replace the WB.NET and TCS reports. Open one from the menu."
-      />
+      <PageHeader title={t('common.reports')} subtitle={t('report.reports_that_replace_the_wb')} />
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {REPORT_LIST.map((report) => (
           <Link

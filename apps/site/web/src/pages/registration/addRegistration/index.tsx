@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { get, set, useForm, type FieldErrors, type FieldPath, type Resolver } from 'react-hook-form'
@@ -51,7 +52,7 @@ const resolver: Resolver<RegistrationCreateInput, unknown, RegistrationCreateDat
   if (values.hasOtherPartyWeight === undefined)
     errors.hasOtherPartyWeight = {
       type: 'required',
-      message: 'Choose whether the truck brings an origin WB ticket',
+      message: t('registration.choose_whether_the_truck_brings'),
     }
 
   const settings = queryClient.getQueryData<RegistrationSettings>(registrationKeys.settings)
@@ -59,7 +60,7 @@ const resolver: Resolver<RegistrationCreateInput, unknown, RegistrationCreateDat
   if (settings?.queueTicket === 'required' && !values.queueTicketNumber?.trim())
     errors.queueTicketNumber = {
       type: 'required',
-      message: 'Enter the queue ticket number',
+      message: t('registration.enter_the_queue_ticket_number'),
     }
 
   const types = cachedTransactionTypes()
@@ -74,7 +75,7 @@ const resolver: Resolver<RegistrationCreateInput, unknown, RegistrationCreateDat
     if (rule.requiresLoadingNote && !line.loadingNoteNumber?.trim()) {
       set(errors, path, {
         type: 'required',
-        message: 'Pick the loading note of this DO',
+        message: t('registration.pick_the_loading_note'),
       })
 
       continue
@@ -101,7 +102,7 @@ const resolver: Resolver<RegistrationCreateInput, unknown, RegistrationCreateDat
   if (tankerType && !values.tankerNumber?.trim())
     errors.tankerNumber = {
       type: 'required',
-      message: `Transaction type ${tankerType} needs the tanker number`,
+      message: t('registration.transaction_type_needs_the_tanker', { tankerType }),
     }
 
   return Object.keys(errors).length
@@ -170,7 +171,7 @@ export default function AddRegistration() {
           form.setError(key as FieldPath<RegistrationCreateInput>, { message: messages[0] })
       }
 
-      setServerError(getErrorMessage(error, 'Unable to save the registration.'))
+      setServerError(getErrorMessage(error, t('registration.unable_to_save_the_registration')))
     }
   }
 
@@ -182,10 +183,10 @@ export default function AddRegistration() {
   const leave = async () => {
     if (form.formState.isDirty) {
       const ok = await confirm({
-        title: 'Discard this registration?',
-        description: 'Anything not saved will be lost.',
-        confirmLabel: 'Discard',
-        cancelLabel: 'Keep editing',
+        title: t('registration.discard_this_registration'),
+        description: t('registration.anything_not_saved_will_be'),
+        confirmLabel: t('common.discard'),
+        cancelLabel: t('registration.keep_editing'),
         variant: 'danger',
       })
 
@@ -197,12 +198,12 @@ export default function AddRegistration() {
 
   return (
     <DetailPage
-      title="New registration"
-      subtitle="Choose the truck origin to fill the form, then work from top to bottom. Numbered sections are required; extras only when present."
+      title={t('common.new_registration')}
+      subtitle={t('registration.choose_the_truck_origin')}
       actions={
         <Button variant="ghost" onClick={() => void leave()}>
           <ArrowLeft className="size-4" />
-          Back
+          {t('common.back')}
         </Button>
       }
       alerts={
@@ -210,7 +211,7 @@ export default function AddRegistration() {
           message={
             serverError ??
             (submitted && Object.keys(form.formState.errors).length
-              ? 'Complete the fields marked in red.'
+              ? t('registration.complete_the_fields_marked')
               : null)
           }
         />

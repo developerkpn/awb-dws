@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { CustomError, NotFoundError } from '@awb/server-core'
 import { isUnmannedWeighbridge } from '../../config/controllers'
 import { env } from '../../config/env'
@@ -101,7 +102,7 @@ const parseBox = (raw: string | null): TruckBox | null => {
 async function registrationOrFail(id: string) {
   const registration = await repository.registration(id)
 
-  if (!registration) throw new NotFoundError('Registration not found')
+  if (!registration) throw new NotFoundError(t('common.registration_not_found'))
 
   return registration
 }
@@ -389,14 +390,15 @@ function framesNear(health: CameraHealth | null, weighedAt: Date) {
 }
 
 function weighingMessage(check: Omit<CctvWeighingCheck, 'message'>) {
-  if (check.status === 'not_positioned')
-    return 'Truk belum terdeteksi di posisi timbang. Pastikan truk berhenti tepat di zona kamera, lalu timbang lagi.'
+  if (check.status === 'not_positioned') return t('cctv.the_truck_was_not_detected')
 
   if (check.status !== 'invalid') return ''
 
   return check.needsManager
-    ? `Validasi CCTV gagal (${check.severity ?? 'tidak diketahui'}). Berat disimpan; truk menunggu keputusan manajer.`
-    : `Validasi CCTV belum lolos (${check.severity}). Pastikan posisi truk dan kabin kosong, lalu timbang lagi.`
+    ? t('cctv.the_cctv_check_failed', {
+        severity: check.severity ?? t('cctv.unknown'),
+      })
+    : t('cctv.the_cctv_check_has_not', { severity: check.severity })
 }
 
 export default {
@@ -421,7 +423,10 @@ export default {
     usage ??= await bridgeOf(registration)
 
     if (registration.status !== 'ACTIVE')
-      throw new CustomError(`Registration is not active (status: ${registration.status})`, 422)
+      throw new CustomError(
+        t('cctv.registration_is_not_active_status', { status: registration.status }),
+        422,
+      )
 
     const logs = await startBridge(registration, gateType, usage)
 
@@ -720,7 +725,8 @@ export default {
 
     usage ??= await bridgeOf(registration)
 
-    if (registration.status !== 'ACTIVE') throw new CustomError('Registration is not active', 422)
+    if (registration.status !== 'ACTIVE')
+      throw new CustomError(t('cctv.registration_is_not_active'), 422)
 
     const cameras = (await repository.camerasOf(usage)).filter((row) => row.cctvIp)
 
@@ -756,10 +762,10 @@ export default {
 
   /** A camera's MJPEG for the stream proxy; `release` must run when the viewer leaves. */
   async stream(port: number, label: string) {
-    if (!(await knownPorts()).has(port)) throw new CustomError('Unknown stream port', 404)
+    if (!(await knownPorts()).has(port)) throw new CustomError(t('cctv.unknown_stream_port'), 404)
 
     if ((viewers.get(port) ?? 0) >= MAX_VIEWERS_PER_PORT)
-      throw new CustomError('Too many viewers on this stream', 429)
+      throw new CustomError(t('cctv.too_many_viewers'), 429)
 
     viewers.set(port, (viewers.get(port) ?? 0) + 1)
 
@@ -778,7 +784,7 @@ export default {
 
     if (!upstream) {
       release()
-      throw new CustomError('Stream unavailable', 502)
+      throw new CustomError(t('cctv.stream_unavailable'), 502)
     }
 
     return {

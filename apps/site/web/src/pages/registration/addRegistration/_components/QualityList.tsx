@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { useEffect } from 'react'
 import { useWatch } from 'react-hook-form'
 import { useDoQualities } from '@/hooks/registration'
@@ -44,11 +45,11 @@ export function QualityList({ form, doNumber, label, ticket }: QualityListProps)
   return (
     <div className="space-y-3 rounded-lg border border-stone-200 p-4">
       <div>
-        <h3 className="text-sm font-semibold text-stone-900">Quality (QC)</h3>
+        <h3 className="text-sm font-semibold text-stone-900">{t('registration.quality_qc')}</h3>
         <p className="mt-0.5 text-xs text-stone-500">
-          One set per truck, from the QC list of the first PO/DO ({label || doNumber}). Type the
-          estate&apos;s values from the driver&apos;s papers; the mill values are filled in at
-          weigh-out.
+          {t('registration.one_set_per_truck', {
+            label: label || doNumber,
+          })}
         </p>
       </div>
 
@@ -59,10 +60,10 @@ export function QualityList({ form, doNumber, label, ticket }: QualityListProps)
       )}
 
       {list.isPending ? (
-        <p className="text-sm text-stone-500">Loading the QC list…</p>
+        <p className="text-sm text-stone-500">{t('registration.loading_the_qc_list')}</p>
       ) : list.isError ? (
         <p className="text-sm text-stone-700">
-          {asSentence(getErrorMessage(list.error, 'The QC list could not be loaded'))}{' '}
+          {asSentence(getErrorMessage(list.error, t('registration.the_qc_list_could_not')))}{' '}
           <button
             type="button"
             className="inline-flex items-center gap-1 font-semibold text-stone-900 underline underline-offset-2 disabled:cursor-wait disabled:opacity-60"
@@ -70,20 +71,18 @@ export function QualityList({ form, doNumber, label, ticket }: QualityListProps)
             onClick={() => void list.refetch()}
           >
             <RefreshCw className="size-3.5" />
-            Try again
+            {t('common.try_again')}
           </button>
         </p>
       ) : !items?.length ? (
-        <p className="text-sm text-stone-500">
-          This DO&apos;s commodity has no QC items in the commodity master.
-        </p>
+        <p className="text-sm text-stone-500">{t('registration.this_dos_commodity_has_no')}</p>
       ) : (
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-xs text-stone-500">
-              <th className="pr-3 pb-2 font-medium">QC item</th>
-              <th className="pr-3 pb-2 font-medium">SAP spec</th>
-              <th className="w-32 pb-2 font-medium">Estate value</th>
+              <th className="pr-3 pb-2 font-medium">{t('registration.qc_item')}</th>
+              <th className="pr-3 pb-2 font-medium">{t('registration.sap_spec')}</th>
+              <th className="w-32 pb-2 font-medium">{t('registration.estate_value')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-stone-200">
@@ -104,8 +103,8 @@ export function QualityList({ form, doNumber, label, ticket }: QualityListProps)
                       <Input
                         inputMode="decimal"
                         autoComplete="off"
-                        aria-label={`Estate value of ${item.code}`}
-                        placeholder="Enter value"
+                        aria-label={t('registration.estate_value_of', { code: item.code })}
+                        placeholder={t('registration.enter_value')}
                         aria-invalid={!!error}
                         {...form.register(`${name}.${position}.estateValue`)}
                       />

@@ -18,10 +18,12 @@ import stageRouter from '../modules/stage/stage.routes'
 import stationRouter from '../modules/station/station.routes'
 import syncRouter from '../modules/sync/sync.routes'
 import tcsRouter from '../modules/tcs/tcs.routes'
+import translationRouter from '../modules/translation/translation.routes'
 import weighbridgeRouter from '../modules/weighbridge/weighbridge.routes'
 
 const router = Router()
 
+router.use('/translations', translationRouter)
 router.use('/journeys', sameOrigin, journeyRouter)
 // Mounted before /registrations, whose router requires the console cookie on every path.
 router.use('/', stageRouter)

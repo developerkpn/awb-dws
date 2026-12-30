@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { Suspense } from 'react'
 import { useAuth } from '@/hooks/auth'
@@ -10,9 +11,11 @@ export default function AuthLayout() {
   const { user, isLoading, error, refresh } = useAuth()
   const { pathname } = useLocation()
 
-  useDocumentTitle(pathname === '/forgot-password' ? 'Reset password' : 'Sign in')
+  useDocumentTitle(
+    pathname === '/forgot-password' ? t('common.reset_password') : t('common.sign_in'),
+  )
 
-  if (isLoading) return <LoadingState message="Checking your session…" />
+  if (isLoading) return <LoadingState message={t('nav.checking_your_session')} />
 
   if (error) return <ErrorState message={getErrorMessage(error)} onRetry={() => void refresh()} />
 

@@ -1,3 +1,4 @@
+import { t } from '@awb/i18n'
 import type { WeighingHoldInfo } from '@awb/contracts'
 import { AlertTriangle } from '@/ui/icons'
 import { formatKg } from '@/utils/weighbridge'
@@ -12,16 +13,19 @@ export function HoldAlert({ hold }: { hold: WeighingHoldInfo }) {
       <AlertTriangle className="mt-0.5 size-4 shrink-0" />
       <div className="space-y-1">
         <p className="font-semibold">
-          Held at {formatKg(hold.weightKg)} kg since{' '}
-          {new Date(hold.heldAt).toLocaleTimeString('en-GB', {
-            hour: '2-digit',
-            minute: '2-digit',
+          {t('weighbridge.held_since', {
+            kg: formatKg(hold.weightKg),
+            time: new Date(hold.heldAt).toLocaleTimeString('en-GB', {
+              hour: '2-digit',
+              minute: '2-digit',
+            }),
           })}
         </p>
         <p>{hold.message}</p>
         <p>
-          Nothing is saved until a manager decides in the manager app
-          {hold.atKiosk ? ', or security taps their card at the kiosk to send the truck back' : ''}.
+          {hold.atKiosk
+            ? t('weighbridge.manager_or_security_decides')
+            : t('weighbridge.manager_decides')}
         </p>
       </div>
     </div>
