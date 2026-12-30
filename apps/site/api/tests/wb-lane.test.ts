@@ -630,7 +630,7 @@ describe('unmanned weighbridge lane', () => {
 
     const held = await register(CARD_D)
 
-    await register(CARD_E)
+    const next = await register(CARD_E)
 
     // Both cameras of WB1 see a person on the bridge.
     const streamer = createServer((req, res) => {
@@ -734,6 +734,17 @@ describe('unmanned weighbridge lane', () => {
       ).toBe('EXIT_AUTHORIZED')
 
       expect((await entryTap(CARD_E)).status).toBe(200)
+
+      // Its cameras start in the background; a log written after the cleanup would block later tests.
+      await vi.waitFor(
+        async () =>
+          expect(
+            await prisma.cctvLog.count({
+              where: { registrationId: next },
+            }),
+          ).toBe(2),
+        { timeout: 4_000 },
+      )
     } finally {
       env.CCTV_ENABLED = previous
       env.CCTV_STREAM_HOST = host
