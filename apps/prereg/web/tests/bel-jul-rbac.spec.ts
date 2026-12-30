@@ -63,21 +63,30 @@ test.describe('AWB-20: BEL and JUL role-based menu and route separation', () => 
     await expect(page).toHaveURL(/\/forbidden$/)
   })
 
-  test('admin sees both JUL and BEL registrations and review menus', async ({ page }) => {
+  test('admin sees one Registrations menu with JUL and BEL tabs', async ({ page }) => {
     await login(page, 'browser_test_admin')
 
     const sidebar = page.getByRole('complementary', { name: 'Sidebar' })
 
-    await expect(sidebar.getByRole('link', { name: 'JUL registrations' })).toBeVisible()
-    await expect(sidebar.getByRole('link', { name: 'JUL review' })).toBeVisible()
-    await expect(sidebar.getByRole('link', { name: 'BEL registrations' })).toBeVisible()
-    await expect(sidebar.getByRole('link', { name: 'BEL review' })).toBeVisible()
+    await expect(
+      sidebar.getByRole('link', {
+        name: 'Registrations',
+        exact: true,
+      }),
+    ).toBeVisible()
 
-    // Route checks: admin can access both
-    await page.goto('/jul')
-    await expect(page).toHaveURL(/\/jul$/)
+    await expect(sidebar.getByRole('link', { name: /^(JUL|BEL) / })).toHaveCount(0)
 
-    await page.goto('/bel')
-    await expect(page).toHaveURL(/\/bel$/)
+    // Route checks: the partner lists and the old review pages open the matching tab
+    for (const [path, type, tab] of [
+      ['/jul', 'jul', /^JUL/],
+      ['/jul/review', 'jul', /^JUL/],
+      ['/bel', 'bel', /^BEL/],
+      ['/bel/review', 'bel', /^BEL/],
+    ] as const) {
+      await page.goto(path)
+      await expect(page).toHaveURL(new RegExp(`/registrations\\?type=${type}$`))
+      await expect(page.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true')
+    }
   })
 })

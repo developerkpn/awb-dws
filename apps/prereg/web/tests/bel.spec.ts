@@ -134,7 +134,7 @@ test('vendor submits BEL without DP check, enforces PO quota, Logistics approves
     .click()
 
   await expect(page).toHaveURL(/\/bel\/[0-9a-f-]{36}$/)
-  await expect(page.getByText('Submitted', { exact: true }).first()).toBeVisible()
+  await expect(page.getByText('Waiting for approval', { exact: true }).first()).toBeVisible()
   const detailUrl = page.url()
 
   await page.goto('/bel/new')
@@ -205,7 +205,7 @@ test('vendor submits BEL without DP check, enforces PO quota, Logistics approves
     .click()
 
   await expect(cancelDialog).toHaveCount(0)
-  await expect(draftRow.getByText('CANCELLED', { exact: true })).toBeVisible()
+  await expect(draftRow.getByText('Cancelled', { exact: true })).toBeVisible()
 
   await expect(
     draftRow.getByRole('button', {
@@ -223,11 +223,12 @@ test('vendor submits BEL without DP check, enforces PO quota, Logistics approves
 
   await expect(
     page.getByRole('heading', {
-      name: 'BEL review',
+      name: 'Registrations',
       exact: true,
     }),
   ).toBeVisible()
 
+  await expect(page.getByLabel('Registration status')).toHaveValue('SUBMITTED')
   await expect(page.getByText('4500000001/00010').first()).toBeVisible()
   await snap(page, 'bel-review.png')
 

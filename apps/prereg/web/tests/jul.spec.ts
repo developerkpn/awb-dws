@@ -39,7 +39,7 @@ async function chooseDocument(page: Page, index: number) {
 async function chooseTransport(page: Page) {
   await page
     .getByRole('combobox', {
-      name: 'Driver license',
+      name: 'Driver licence',
       exact: true,
     })
     .fill('8800000000000001')
@@ -77,31 +77,30 @@ test('customer submits JUL, Logistics confirms a loading note, and lists sort an
   await login(page, 'browser_test_jul_customer')
   await page.goto('/jul/new')
   await chooseDocument(page, 0)
+  await expect(page.getByText('Down payment OK', { exact: true })).toBeVisible()
+  await page.getByText('More DO details', { exact: true }).click()
 
-  await page
-    .getByRole('button', {
-      name: 'Check document',
-      exact: true,
-    })
-    .click()
-
-  await expect(page.getByText('Down payment eligible', { exact: true })).toBeVisible()
-
-  for (const label of ['Material', 'Contract quantity', 'O/S SAP quantity', 'Holding quantity'])
+  for (const label of [
+    'Contract quantity',
+    'Open in SAP',
+    'Available to register',
+    'Material',
+    'Held quantity',
+  ])
     await expect(page.getByText(label, { exact: true })).toBeVisible()
 
   await expect(page.getByText('100,000 KG').first()).toBeVisible()
 
   await page
     .getByRole('button', {
-      name: 'Add allocation',
+      name: 'Add a truck for this DO',
       exact: true,
     })
     .click()
 
   await page
     .getByRole('textbox', {
-      name: 'Quantity',
+      name: 'Quantity (KG)',
       exact: true,
     })
     .fill('12')
@@ -117,7 +116,7 @@ test('customer submits JUL, Logistics confirms a loading note, and lists sort an
     .map((type) => parts.find((part) => part.type === type)!.value)
     .join('-')
 
-  await page.getByLabel('Loading date', { exact: true }).fill(date)
+  await page.getByLabel(/^Loading date/).fill(date)
   await chooseTransport(page)
 
   await page
@@ -128,7 +127,7 @@ test('customer submits JUL, Logistics confirms a loading note, and lists sort an
     .click()
 
   await expect(page).toHaveURL(/\/jul\/[0-9a-f-]{36}$/)
-  await expect(page.getByText('SUBMITTED', { exact: true }).first()).toBeVisible()
+  await expect(page.getByText('Waiting for approval', { exact: true }).first()).toBeVisible()
   const detailUrl = page.url()
   const detail = await (await page.request.get('/api/jul/' + detailUrl.split('/').at(-1))).json()
   const documentId = detail.data.lines[0].documentId as string
@@ -149,8 +148,24 @@ test('customer submits JUL, Logistics confirms a loading note, and lists sort an
 
   await login(page, 'browser_test_logistic')
   await page.goto('/jul/review')
-  await expect(page.getByRole('heading', { name: 'JUL review' })).toBeVisible()
-  await page.goto(detailUrl)
+
+  await expect(
+    page.getByRole('heading', {
+      name: 'Registrations',
+      exact: true,
+    }),
+  ).toBeVisible()
+
+  await expect(page.getByLabel('Registration status')).toHaveValue('SUBMITTED')
+
+  await page
+    .getByRole('button', {
+      name: 'Open ' + detail.data.number,
+      exact: true,
+    })
+    .click()
+
+  await expect(page).toHaveURL(detailUrl)
   await page.getByLabel('Approve this allocation', { exact: true }).check()
   await page.getByLabel('Your SAP password', { exact: true }).fill('Browser-SAP-Password')
 
@@ -169,10 +184,12 @@ test('customer submits JUL, Logistics confirms a loading note, and lists sort an
     })
     .click()
 
-  await expect(page.getByText('COMPLETED', { exact: true }).first()).toBeVisible()
-  await expect(page.getByText(/^DEMO-JUL-/)).toBeVisible()
+  await expect(page.getByText('Ready', { exact: true })).toBeVisible()
+  await expect(page.getByText('Loading note ready', { exact: true })).toBeVisible()
+  await expect(page.getByText(/^Loading note DEMO-JUL-/)).toBeVisible()
+  await expect(page.getByRole('img', { name: /^QR code / })).toBeVisible()
   await page.reload()
-  await expect(page.getByText(/^DEMO-JUL-/)).toBeVisible()
+  await expect(page.getByText(/^Loading note DEMO-JUL-/)).toBeVisible()
 
   await page
     .getByRole('button', {
@@ -190,44 +207,31 @@ test('customer submits JUL, Logistics confirms a loading note, and lists sort an
 
   await login(page, 'browser_test_jul_customer')
   await page.goto('/jul/new')
-  await page.getByLabel('Registration mode', { exact: true }).selectOption('multi')
+  await page.getByRole('radio', { name: /^Multi-DO trip/ }).click()
   await chooseDocument(page, 0)
 
   await page
     .getByRole('button', {
-      name: 'Check document',
+      name: 'Add this DO to the trip',
       exact: true,
     })
     .click()
+
+  // The DO already on the trip is no longer offered: this is the fourth DO, the next one that is paid and LCO.
+  await chooseDocument(page, 2)
 
   await page
     .getByRole('button', {
-      name: 'Add allocation',
+      name: 'Add this DO to the trip',
       exact: true,
     })
     .click()
 
-  await chooseDocument(page, 3)
-
-  await page
-    .getByRole('button', {
-      name: 'Check document',
-      exact: true,
-    })
-    .click()
-
-  await page
-    .getByRole('button', {
-      name: 'Add allocation',
-      exact: true,
-    })
-    .click()
-
-  const quantities = page.getByRole('textbox', { name: /^Quantity \(/ })
+  const quantities = page.getByRole('textbox', { name: 'Quantity' })
 
   await quantities.nth(0).fill('10')
   await quantities.nth(1).fill('15')
-  await page.getByLabel('Loading date', { exact: true }).fill(date)
+  await page.getByLabel(/^Loading date/).fill(date)
   await chooseTransport(page)
 
   await page
@@ -237,8 +241,9 @@ test('customer submits JUL, Logistics confirms a loading note, and lists sort an
     })
     .click()
 
-  await expect(page.getByText('Multi-DO trip')).toBeVisible()
-  await expect(page.getByText('SUBMITTED', { exact: true }).first()).toBeVisible()
+  await expect(page).toHaveURL(/\/jul\/[0-9a-f-]{36}$/)
+  await expect(page.getByText('Multi-DO trip', { exact: true })).toBeVisible()
+  await expect(page.getByText('Waiting for approval', { exact: true }).first()).toBeVisible()
 
   for (let index = 0; index < 20; index++) {
     const result = await page.request.post('/api/jul', {
