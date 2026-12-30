@@ -73,6 +73,7 @@ function present(
     case 'vehicle':
       return listed.rows.map((row): MasterRowByKind['vehicle'] => ({
         plateNumber: row.plateNumber,
+        plateType: row.plateType,
         transporterCode: row.transporterCode,
         transporterName: row.transporterName,
         tankerNumber: row.tankerNumber,

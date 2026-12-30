@@ -26,3 +26,13 @@ export function reportDayOf(value: Date) {
 
   return wall.toISOString().slice(0, 10)
 }
+
+/** The moment a report day begins; it ends where the next one begins. */
+export function reportDayStartsAt(day: string) {
+  const { hour, minute } = reportDayStart()
+  const start = new Date(`${day}T00:00:00.000Z`)
+
+  start.setUTCHours(hour, minute)
+
+  return new Date(start.getTime() - PLANT_UTC_OFFSET_MS)
+}

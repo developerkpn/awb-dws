@@ -83,6 +83,7 @@ export const environmentSchema = z
       .regex(/^[A-Z0-9]{1,4}$/)
       .default('K1'),
     SITE_COMPANY_NAME: z.string().trim().max(100).default(''),
+    SITE_LOCATION_NAME: z.string().trim().max(150).default(''),
     SITE_COMPANY_ADDRESS: z.string().trim().max(300).default(''),
     SITE_BONDED_ZONE: z.enum(['true', 'false']).default('false'),
     SITE_WEIGHBRIDGES: z

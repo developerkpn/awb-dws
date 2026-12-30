@@ -137,6 +137,7 @@ export default {
       keyField: 'plateNumber',
       data: (row) => ({
         plateNumber: row.plateNumber,
+        plateType: row.plateType,
         transporterCode: row.transporterCode,
         transporterName: row.transporterName,
         tankerNumber: row.tankerNumber,
@@ -194,6 +195,8 @@ export default {
         birthDate: row.birthDate,
         truckNumber: row.truckNumber,
         isBlacklisted: row.isBlacklisted,
+        blacklistReason: row.blacklistReason,
+        blacklistedAt: row.blacklistedAt,
       }),
       existing: (keys) =>
         prisma.driver.findMany({
@@ -1157,6 +1160,7 @@ export default {
       orderBy: [{ code: 'asc' }],
       select: {
         code: true,
+        name: true,
         requiresLoadingNote: true,
         requiresTanker: true,
       },

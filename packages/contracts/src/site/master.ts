@@ -41,6 +41,7 @@ export interface MasterPullStatus {
 
 export interface VehicleMaster {
   plateNumber: string
+  plateType: string | null
   transporterCode: string | null
   transporterName: string | null
   tankerNumber: string | null

@@ -76,6 +76,7 @@ export function wbTruck(row: SapRow): VehicleInput | null {
 
   return {
     plateNumber,
+    plateType: code(row.Tipe),
     transporterCode,
     transporterName: transporterCode ? text(row.Transporter_Name) : null,
     tankerNumber: code(row.Tanker_No),
@@ -90,6 +91,8 @@ export function wbDriver(row: SapRow): DriverInput | null {
 
   if (!licenseNumber) return null
 
+  const isBlacklisted = flag(row.Black_List)
+
   return {
     licenseNumber,
     name: text(row.Name) ?? licenseNumber,
@@ -98,7 +101,9 @@ export function wbDriver(row: SapRow): DriverInput | null {
     birthPlace: text(row.Birth_Place),
     birthDate: date(row.Birth_Date),
     truckNumber: plate(row.Truck_Number),
-    isBlacklisted: flag(row.Black_List),
+    isBlacklisted,
+    blacklistReason: isBlacklisted ? text(row.Reason) : null,
+    blacklistedAt: isBlacklisted ? date(row.Change_Date) : null,
   }
 }
 
