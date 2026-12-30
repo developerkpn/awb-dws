@@ -3,29 +3,44 @@ import { useLocation, useNavigate, useParams } from 'react-router'
 import type { TicketReprintReason } from '@awb/contracts'
 import { DetailCard, DetailPage } from '@/components/DetailPage'
 import ErrorState from '@/components/ErrorState'
+import { useCheckOut } from '@/hooks/registration'
 import { usePrintTicket, useWeighingTicket } from '@/hooks/weighbridge'
 import { Button } from '@/ui/Button'
 import { FormError, FormSuccess } from '@/ui/Field'
-import { Download, Pencil, Printer } from '@/ui/icons'
+import { Download, LogOut, Pencil, Printer } from '@/ui/icons'
 import { getErrorMessage } from '@/utils/errorHandler'
 import { downloadText, printTicketText } from '@/utils/weighbridge'
+import { CheckOutModal } from './_components/CheckOutModal'
 import { CorrectionHistory } from './_components/CorrectionHistory'
 import { CorrectionModal } from './_components/CorrectionModal'
+import { NetCard } from './_components/NetCard'
 import { ReprintModal } from './_components/ReprintModal'
 
-/** The weighing ticket after the registration out: preview, print (each press is a numbered copy) and save. */
+/** Marks a test print so it is never taken for a real copy. */
+function testPrintText(text: string) {
+  const banner = '*** TEST PRINT - NOT VALID ***'
+
+  return `${banner}\n\n${text}\n${banner}\n`
+}
+
+/**
+ * Before registration out: a preview to check the net, correct the header and test-print, then Check out.
+ * After it: the weighing ticket to print (each press is a numbered copy) and save.
+ */
 export default function WeighTicket() {
   const { registrationId = '' } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
   const query = useWeighingTicket(registrationId)
   const print = usePrintTicket(registrationId)
+  const checkOut = useCheckOut()
   const [error, setError] = useState<string | null>(null)
   const [printedCopy, setPrintedCopy] = useState<number | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-  const [dialog, setDialog] = useState<'reprint' | 'correct' | null>(null)
+  const [dialog, setDialog] = useState<'reprint' | 'correct' | 'checkOut' | null>(null)
   const checkedOut = (location.state as { checkedOut?: string } | null)?.checkedOut
-  const back = () => navigate('/registrations?phase=COMPLETED')
+  const preview = query.data?.awaitingCheckOut ?? false
+  const back = () => navigate(`/registrations?phase=${preview ? 'REGIST_OUT' : 'COMPLETED'}`)
 
   const backLink = {
     label: 'Truck registrations',
@@ -66,6 +81,20 @@ export default function WeighTicket() {
     }
   }
 
+  const onCheckOut = async () => {
+    setError(null)
+    setNotice(null)
+
+    try {
+      await checkOut.mutateAsync(registrationId)
+      setDialog(null)
+      await query.refetch()
+      setNotice(`${ticket.plateNumber} checked out; its RFID card is free again. Print the ticket.`)
+    } catch (failure) {
+      setError(getErrorMessage(failure, 'Unable to check the truck out.'))
+    }
+  }
+
   const startPrint = () => {
     setError(null)
 
@@ -76,7 +105,7 @@ export default function WeighTicket() {
   return (
     <DetailPage
       back={backLink}
-      title="Weighing ticket"
+      title={preview ? 'Registration out' : 'Weighing ticket'}
       subtitle={
         <>
           <span className="font-semibold text-stone-900">{ticket.plateNumber}</span>
@@ -100,41 +129,82 @@ export default function WeighTicket() {
         </>
       }
       actions={
-        <>
-          <Button
-            type="button"
-            variant="secondary"
-            icon={<Download className="size-5" />}
-            onClick={() => downloadText(`${ticket.weighingNumber}.txt`, ticket.text)}
-          >
-            Save
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            icon={<Pencil className="size-5" />}
-            onClick={() => {
-              setNotice(null)
-              setDialog('correct')
-            }}
-          >
-            Correct
-          </Button>
-          <Button
-            type="button"
-            isLoading={print.isPending && dialog === null}
-            icon={<Printer className="size-5" />}
-            onClick={startPrint}
-          >
-            Print copy {String(ticket.copyNumber).padStart(2, '0')}
-          </Button>
-        </>
+        preview ? (
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              icon={<Pencil className="size-5" />}
+              onClick={() => {
+                setNotice(null)
+                setDialog('correct')
+              }}
+            >
+              Edit
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              icon={<Printer className="size-5" />}
+              onClick={() => printTicketText(testPrintText(ticket.text))}
+            >
+              Test print
+            </Button>
+            <Button
+              type="button"
+              icon={<LogOut className="size-5" />}
+              onClick={() => {
+                setError(null)
+                setNotice(null)
+                setDialog('checkOut')
+              }}
+            >
+              Check out
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              icon={<Download className="size-5" />}
+              onClick={() => downloadText(`${ticket.weighingNumber}.txt`, ticket.text)}
+            >
+              Save
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              icon={<Pencil className="size-5" />}
+              onClick={() => {
+                setNotice(null)
+                setDialog('correct')
+              }}
+            >
+              Correct
+            </Button>
+            <Button
+              type="button"
+              isLoading={print.isPending && dialog === null}
+              icon={<Printer className="size-5" />}
+              onClick={startPrint}
+            >
+              Print copy {String(ticket.copyNumber).padStart(2, '0')}
+            </Button>
+          </>
+        )
       }
     >
+      <NetCard ticket={ticket} />
+
       <DetailCard
         flush
         title="Ticket preview"
-        description="Each Print is counted as a numbered copy; copies after the first need a reason. Save downloads the ticket as a text file."
+        description={
+          preview
+            ? 'Check the net and the ticket. Edit corrects the ticket details with a reason; Test print is not counted as a copy. Check out completes the trip and frees the RFID card.'
+            : 'Each Print is counted as a numbered copy; copies after the first need a reason. Save downloads the ticket as a text file.'
+        }
         icon={<Printer className="size-4 text-stone-400" />}
       >
         <div className="flex justify-center rounded-b-2xl bg-stone-100 p-6">
@@ -156,6 +226,18 @@ export default function WeighTicket() {
           error={error}
           onClose={() => setDialog(null)}
           onPrint={(reason) => void onPrint(reason)}
+        />
+      )}
+      {dialog === 'checkOut' && (
+        <CheckOutModal
+          ticket={ticket}
+          isCheckingOut={checkOut.isPending}
+          error={error}
+          onClose={() => {
+            setError(null)
+            setDialog(null)
+          }}
+          onCheckOut={() => void onCheckOut()}
         />
       )}
       {dialog === 'correct' && (

@@ -4,6 +4,7 @@ export {
   requestSiren,
   startControllers,
   stationAt,
+  stationFor,
 } from './controller/controller.registry'
 export type {
   ControllerConfig,
@@ -16,6 +17,8 @@ export {
   currentReading,
   readSteadilySince,
   indicatorEvents,
+  noteDamaged,
   noteFrame,
+  readsEmpty,
   startIndicators,
 } from './indicator'

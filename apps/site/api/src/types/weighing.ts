@@ -118,21 +118,21 @@ export interface TicketData {
   }
   reference: string
   reportDate: Date
-  doNumber: string | null
-  contractNumber: string | null
-  piNumber: string | null
-  relationName: string | null
-  relationAddress: string | null
+  /** Per-DO values, one per line on the ticket (several when the truck carries several DOs). */
+  doNumbers: string[]
+  contractNumbers: string[]
+  piNumbers: string[]
+  relationNames: string[]
+  relationAddresses: string[]
   deliveryNote: string | null
-  commodity: string | null
-  transactionCode: string | null
-  transactionName: string | null
+  commodities: string[]
+  transactionTypes: string[]
   ticketRemark: string | null
   additionalInfo: string | null
   otherPartyNetKg: string | null
   otherPartyDate: Date | null
-  poNumber: string | null
-  stoNumber: string | null
+  poNumbers: string[]
+  stoNumbers: string[]
   /** Each DO's share, printed when the truck carries more than one DO. */
   doShares: {
     doNumber: string

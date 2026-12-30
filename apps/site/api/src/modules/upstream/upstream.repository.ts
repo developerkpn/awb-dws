@@ -43,6 +43,8 @@ const COLUMNS = [
   'EBELN_STO',
   'GROSS_QTY',
   'TARRE_QTY',
+  'NETBG_QTY',
+  'GL_GRAD',
   'NETAG_QTY',
   'FFA',
   'MOIST',

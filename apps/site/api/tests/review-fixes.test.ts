@@ -330,4 +330,44 @@ describe('board over a real TCP connection', () => {
     await vi.waitFor(() => expect(events).toContain('connect_failed'), { timeout: 3_000 })
     refused.stop()
   })
+
+  it('keeps retrying a dead board every few seconds, records the outage once and recovers', async () => {
+    const board = createServer((socket) => sockets.push(socket))
+
+    await new Promise<void>((resolve) => board.listen(0, '127.0.0.1', resolve))
+
+    const { port } = board.address() as AddressInfo
+
+    await new Promise<void>((resolve) => board.close(() => resolve()))
+
+    const events: string[] = []
+
+    const station = new GateStation([sideConfig(port, 1, 'side_a', {})], {
+      onTap: async () => {
+        throw new Error('no taps here')
+      },
+      onKioskTap: async () => {
+        throw new Error('no kiosk taps here')
+      },
+      onEvent: ({ eventType }) => events.push(eventType),
+    })
+
+    let attempts = 0
+
+    station.connection.on('status', (status) => {
+      if (status === 'connecting') attempts += 1
+    })
+
+    station.start()
+    await vi.waitFor(() => expect(attempts).toBeGreaterThanOrEqual(4), { timeout: 12_000 })
+    expect(events).toEqual(['connecting', 'connect_failed'])
+
+    await new Promise<void>((resolve) => board.listen(port, '127.0.0.1', resolve))
+    await vi.waitFor(() => expect(station.connection.status).toBe('connected'), { timeout: 5_000 })
+    station.stop()
+    sockets.at(-1)?.destroy()
+    await new Promise<void>((resolve) => board.close(() => resolve()))
+
+    expect(events.slice(0, 3)).toEqual(['connecting', 'connect_failed', 'connected'])
+  }, 20_000)
 })

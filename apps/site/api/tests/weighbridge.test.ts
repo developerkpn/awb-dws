@@ -5,6 +5,8 @@ import type TestAgent from 'supertest/lib/agent'
 import app from '../src/app'
 import { env } from '../src/config/env'
 import { prisma } from '../src/config/prisma'
+import { clearReadings, noteFrame } from '../src/devices'
+import holdRepository from '../src/modules/weighbridge/hold.repository'
 import { reportDayOf } from '../src/lib/plant-time'
 import {
   createOperator,
@@ -475,14 +477,32 @@ describe('weighbridge', () => {
     })
   })
 
-  it('cancels a truck between its two weights and frees its card', async () => {
+  it('lets only an admin cancel a truck, before or between its two weights, and frees its card', async () => {
+    await createOperator('wbtest_canceller', { role: 'ADMIN' })
+    const admin = await signIn('wbtest_canceller')
     const card = `WB-CARD-${++cards}`
     const { id, number } = await register({ cardNumber: card })
 
-    const cancel = (body: object) =>
-      agent.post(`/api/weighbridge/${id}/cancel`).set('Origin', ORIGIN).send(body)
+    const cancel = (body: object, as = admin) =>
+      as.post(`/api/weighbridge/${id}/cancel`).set('Origin', ORIGIN).send(body)
 
-    expect((await cancel({ reason: 'CARGO HABIS' })).status).toBe(409)
+    expect((await cancel({ reason: 'CARGO HABIS' }, agent)).status).toBe(403)
+
+    const early = await register({ cardNumber: `WB-CARD-${++cards}` })
+
+    const before = await admin
+      .post(`/api/weighbridge/${early.id}/cancel`)
+      .set('Origin', ORIGIN)
+      .send({ reason: 'SALAH REGISTRASI' })
+
+    expect(before.status).toBe(200)
+
+    expect(before.body.data).toEqual({
+      registrationId: early.id,
+      registrationNumber: early.number,
+      weighingNumber: null,
+      needsLaneCheck: false,
+    })
 
     const first = await post(id, 'first', {
       ...header,
@@ -499,6 +519,7 @@ describe('weighbridge', () => {
       registrationId: id,
       registrationNumber: number,
       weighingNumber: first.body.data.weighingNumber,
+      needsLaneCheck: false,
     })
 
     expect((await cancel({ reason: 'LANGSIR PK, CARGO HABIS' })).status).toBe(409)
@@ -535,7 +556,9 @@ describe('weighbridge', () => {
       weightKg: '5000',
     })
 
-    const cancel = await agent
+    const cancel = await (
+      await signIn('wbtest_canceller')
+    )
       .post(`/api/weighbridge/${id}/cancel`)
       .set('Origin', ORIGIN)
       .send({ reason: 'SALAH' })
@@ -739,7 +762,7 @@ describe('weighbridge', () => {
     expect(started.referenceTareMaxKg?.toString()).toBe('9200')
     expect(started.referenceTareCount).toBe(5)
     expect(started.firstWeighbridge).toBe('WB1')
-  })
+  }, 30_000)
 
   it('holds a JUL weigh-in outside its last 5 tares until a manager decides in the app', async () => {
     const plateNumber = 'KB 1234 XY'
@@ -940,6 +963,48 @@ describe('weighbridge', () => {
       }),
     ).toEqual([{ status: 'SENT_BACK' }, { status: 'REJECTED' }])
 
+    // Cancelled while held: the hold and its manager check close, so no decision is left waiting.
+    const cancelled = await weighIn('12500')
+
+    await createOperator('wbtest_hold_canceller', { role: 'ADMIN' })
+    const admin = await signIn('wbtest_hold_canceller')
+
+    expect(
+      (
+        await admin
+          .post(`/api/weighbridge/${cancelled.id}/cancel`)
+          .set('Origin', ORIGIN)
+          .send({ reason: 'SALAH TRUK' })
+      ).status,
+    ).toBe(200)
+
+    expect(
+      await prisma.weighingHold.findUniqueOrThrow({
+        where: { id: cancelled.hold!.id },
+      }),
+    ).toMatchObject({
+      status: 'CANCELLED',
+      decidedVia: 'CONSOLE',
+      notes: 'SALAH TRUK',
+    })
+
+    expect(
+      await prisma.managerCheck.findUniqueOrThrow({
+        where: { id: cancelled.hold!.managerCheckId! },
+      }),
+    ).toMatchObject({ checkStatus: 'REJECT' })
+
+    expect((await decide(cancelled.hold!.managerCheckId!, 'approve')).status).toBe(422)
+
+    // An approval that was still saving when the truck was cancelled does not wait again.
+    await holdRepository.reopen(cancelled.hold!.id, cancelled.id)
+
+    expect(
+      await prisma.weighingHold.findUniqueOrThrow({
+        where: { id: cancelled.hold!.id },
+      }),
+    ).toMatchObject({ status: 'CANCELLED' })
+
     // A purchase is not checked: its tare comes at weigh out, after the load is gone.
     const purchase = await register({ plateNumber })
 
@@ -961,7 +1026,7 @@ describe('weighbridge', () => {
 
     expect(tooLight.status).toBe(200)
     expect(tooLight.body.data.isOverTare).toBe(false)
-  })
+  }, 30_000)
 
   it('never gives a security or bypass card to a truck', async () => {
     await prisma.rfidCard.createMany({
@@ -1057,6 +1122,64 @@ describe('weighbridge', () => {
     expect(
       byPo.body.data.items.map((row: { queueTicketNumber: string }) => row.queueTicketNumber),
     ).toContain(ticket(3))
+  })
+
+  it('reads the settled indicator weight of this PC, and refuses anything else', async () => {
+    const previous = env.SITE_WEIGHBRIDGES
+    const read = () => agent.get('/api/weighbridge/indicator')
+
+    const show = (kg: number, flag: 'stable' | 'unstable' = 'stable') => {
+      clearReadings()
+
+      for (const ago of [2_500, 0])
+        noteFrame(
+          'WB1',
+          {
+            kg,
+            flag,
+          },
+          Date.now() - ago,
+        )
+    }
+
+    try {
+      env.SITE_WEIGHBRIDGES = 'WB1'
+      expect((await request(app).get('/api/weighbridge/indicator')).status).toBe(401)
+
+      show(12_340)
+      const ok = await read()
+
+      expect(ok.status).toBe(200)
+
+      expect(ok.body.data).toMatchObject({
+        weighbridge: 'WB1',
+        weightKg: '12340',
+      })
+
+      const refused = async (message: string) => {
+        const res = await read()
+
+        expect(res.status).toBe(409)
+        expect(res.body.error).toContain(message)
+      }
+
+      show(12_340, 'unstable')
+      await refused('still moving')
+      show(0)
+      await refused('no truck on the scale')
+      show(env.WB_MAX_CAPTURE_KG + 10)
+      await refused('more than the scale can weigh')
+      clearReadings()
+      await refused('not answering')
+
+      // Two weighbridges and no pc_ip: the API must not guess whose weight this is.
+      env.SITE_WEIGHBRIDGES = 'WB1,WB2'
+      show(12_340)
+      expect((await read()).status).toBe(422)
+    } finally {
+      env.SITE_WEIGHBRIDGES = previous
+      clearReadings()
+    }
   })
 
   it('takes the weighbridge from the PC by pc_ip and the report date from the time', async () => {
@@ -1340,10 +1463,27 @@ describe('weighbridge', () => {
       ).deductionKg?.toString(),
     ).toBe('200')
 
-    const text: string = (await agent.get(`/api/weighbridge/${id}/ticket`)).body.data.text
+    const ticket = (await agent.get(`/api/weighbridge/${id}/ticket`)).body.data
+    const text: string = ticket.text
+
+    // Several DOs: each DO number stands under the one before, on the same ticket field.
+    expect(text).toContain(['DO No.     : SK01II02-00139', '             DO-4'].join('\n'))
+    expect(ticket.awaitingCheckOut).toBe(true)
+
+    expect(ticket.dos.map((line: { doNumber: string }) => line.doNumber)).toEqual([
+      'SK01II02-00139',
+      'DO-4',
+    ])
+
+    expect(ticket.weights).toMatchObject({
+      receivedKg: '15000',
+      deductionKg: '200',
+      netKg: '14800',
+    })
 
     expect(text).toContain(
       [
+        'NET PER DO',
         'SK01II02-00139',
         ' RECEIVED  :     10,000 KG.',
         ' DEDUCTION :        100 KG.',

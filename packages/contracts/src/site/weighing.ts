@@ -177,6 +177,8 @@ export interface WeighingForm {
     weighedAt: string | null
     grossKg: string | null
     tareKg: string | null
+    /** Null when the ticket has no deduction; netKg is already less it. */
+    deductionKg: string | null
     netKg: string | null
   } | null
   weighing: WeighingRecord | null
@@ -290,6 +292,13 @@ export const weighingSecondInput = z.object({
 export type WeighingSecondInput = z.input<typeof weighingSecondInput>
 export type WeighingSecondData = z.output<typeof weighingSecondInput>
 
+/** The settled weight on the indicator of the calling PC's weighbridge. */
+export interface WeighbridgeIndicatorReading {
+  weighbridge: string
+  weightKg: string
+  readAt: string
+}
+
 export interface WeighingSaved {
   registrationId: string
   registrationNumber: string
@@ -314,14 +323,17 @@ export type WeighbridgeReleaseInput = z.input<typeof weighbridgeReleaseInput>
 export type WeighbridgeReleaseData = z.output<typeof weighbridgeReleaseInput>
 
 export const weighingCancelInput = z.object({
-  reason: reason('Enter why the weighing is cancelled'),
+  reason: reason('Enter why the truck is cancelled'),
 })
 export type WeighingCancelInput = z.input<typeof weighingCancelInput>
 
 export interface WeighingCancelled {
   registrationId: string
   registrationNumber: string
-  weighingNumber: string
+  /** Null when the truck is cancelled before its first weight. */
+  weighingNumber: string | null
+  /** The truck is cancelled, but its weighbridge could not be freed: someone must look there. */
+  needsLaneCheck: boolean
 }
 
 /** Header fields that can be corrected after the second weight; the weights cannot. */
@@ -374,6 +386,24 @@ export interface WeighingTicket {
   plateNumber: string
   copyNumber: number
   printed: boolean
+  /** True while the truck waits at registration out (ACTIVE, regist_out): the ticket is only a preview then. */
+  awaitingCheckOut: boolean
+  /** Received is gross − tare: WB IN − WB OUT for a truck that unloads, WB OUT − WB IN for one that loads. */
+  weights: {
+    firstWeightKg: string
+    firstWeighedAt: string
+    secondWeightKg: string | null
+    secondWeighedAt: string | null
+    receivedKg: string
+    deductionKg: string
+    netKg: string
+  }
+  dos: {
+    doNumber: string
+    receivedKg: string | null
+    deductedKg: string | null
+    netKg: string | null
+  }[]
   text: string
   details: Omit<WeighingCorrectionData, 'reason'>
   corrections: WeighingCorrection[]

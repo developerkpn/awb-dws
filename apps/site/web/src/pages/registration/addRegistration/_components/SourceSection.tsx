@@ -10,23 +10,52 @@ import { useConfirm } from '@awb/ui'
 import { useRegistrationLookup } from '@/hooks/registration'
 import { Button, IconButton } from '@/ui/Button'
 import { Field, Input } from '@/ui/Field'
-import { Camera, CheckCircle, QrCode, X } from '@/ui/icons'
+import { Camera, CheckCircle, QrCode, Search, X } from '@/ui/icons'
 import { getErrorMessage } from '@/utils/errorHandler'
-import type { RegistrationSectionProps } from '@/types/registration'
+import type { RegistrationOrigin, SourceSectionProps } from '@/types/registration'
+import { ChoiceGroup } from './ChoiceGroup'
 import { emptyRegistration } from './defaults'
 import { QrScanner } from './QrScanner'
 import { Section } from './Section'
 
 const PREFILL_NOTE = 'prefill'
 
+/** Fields a code or another origin never replaces, or that the form answers by itself. */
+const KEPT_FIELDS = new Set([
+  'cardNumber',
+  'queueTicketNumber',
+  'driverPhoto',
+  'hasOtherPartyWeight',
+])
+
+const ORIGIN_OPTIONS = [
+  {
+    value: 'INTERCOMPANY',
+    label: 'Intercompany',
+    description: 'Type the WB ticket number; data comes from staging',
+  },
+  {
+    value: 'OTHER_PARTY',
+    label: 'Other party',
+    description: 'Scan the QR the driver brings',
+  },
+] as const
+
 /** A scanner types the QR text and presses Enter, the same as typing the number by hand. */
-export function SourceSection({ form }: RegistrationSectionProps) {
+export function SourceSection({
+  form,
+  origin,
+  onOriginChange,
+  filled,
+  onFilledChange,
+}: SourceSectionProps) {
   const confirm = useConfirm()
   const lookup = useRegistrationLookup()
   const [typed, setTyped] = useState('')
-  const [filled, setFilled] = useState<RegistrationPrefill | null>(null)
   const [choices, setChoices] = useState<RegistrationTruckChoices | null>(null)
   const [scanning, setScanning] = useState(false)
+  const [originError, setOriginError] = useState<string | null>(null)
+  const intercompany = origin === 'INTERCOMPANY'
   const sourceError = form.formState.errors.sourceCode?.message
 
   // The card, queue ticket and photo belong to this visit, so a code never replaces them.
@@ -37,6 +66,8 @@ export function SourceSection({ form }: RegistrationSectionProps) {
       {
         ...emptyRegistration(),
         ...prefill?.values,
+        // An intercompany truck always brings its ticket, also when its weights are incomplete.
+        ...(intercompany ? { hasOtherPartyWeight: true } : {}),
         source: prefill?.source ?? 'MANUAL',
         sourceCode: prefill?.code ?? '',
         cardNumber: current.cardNumber,
@@ -47,12 +78,18 @@ export function SourceSection({ form }: RegistrationSectionProps) {
     )
 
     for (const [field, message] of Object.entries(prefill?.fieldNotes ?? {}))
-      form.setError(field as RegistrationPrefillField, {
-        type: PREFILL_NOTE,
-        message,
-      })
+      form.setError(
+        // Intercompany hides the Yes/No question, so its note goes on the weight to type.
+        intercompany && field === 'hasOtherPartyWeight'
+          ? 'otherPartyGross'
+          : (field as RegistrationPrefillField),
+        {
+          type: PREFILL_NOTE,
+          message,
+        },
+      )
 
-    setFilled(prefill)
+    onFilledChange(prefill)
   }
 
   // A note under an input goes away once the operator changes that input.
@@ -66,6 +103,9 @@ export function SourceSection({ form }: RegistrationSectionProps) {
     return () => watcher.unsubscribe()
   }, [form])
 
+  const hasTyped = () =>
+    Object.keys(form.formState.dirtyFields).some((key) => !KEPT_FIELDS.has(key))
+
   const search = async (value = typed) => {
     const code = value.trim().toUpperCase()
 
@@ -75,6 +115,18 @@ export function SourceSection({ form }: RegistrationSectionProps) {
 
     try {
       const found = await lookup.mutateAsync(code)
+
+      const upstream = !('trucks' in found) && found.source === 'UPSTREAM'
+
+      if (intercompany !== upstream) {
+        setOriginError(
+          intercompany
+            ? `${code} is not a WB ticket from staging; choose Other party for a QR code`
+            : `${code} is a WB ticket from staging; choose Intercompany`,
+        )
+
+        return
+      }
 
       if ('trucks' in found) {
         setChoices(found)
@@ -87,10 +139,7 @@ export function SourceSection({ form }: RegistrationSectionProps) {
       return
     }
 
-    const { dirtyFields } = form.formState
-    const typedFields = Object.keys(dirtyFields).filter((key) => key !== 'cardNumber')
-
-    if (typedFields.length) {
+    if (hasTyped()) {
       const ok = await confirm({
         title: 'Replace what is typed?',
         description: `The form is filled again from ${prefill.code}. The card and photo stay.`,
@@ -98,52 +147,133 @@ export function SourceSection({ form }: RegistrationSectionProps) {
         cancelLabel: 'Keep my values',
       })
 
-      if (!ok) return
+      if (!ok) {
+        if (filled) setTyped(filled.code)
+
+        return
+      }
     }
 
     restart(prefill)
-    setTyped('')
+    setTyped(prefill.code)
     setChoices(null)
   }
 
   const clear = () => {
     restart(null)
+    setTyped('')
     setChoices(null)
+    setOriginError(null)
     lookup.reset()
   }
+
+  // Nothing was filled from the truck list, so leaving it keeps the form.
+  const closeChoices = () => {
+    setChoices(null)
+    setTyped(filled?.code ?? '')
+    lookup.reset()
+  }
+
+  const pickOrigin = async (value: RegistrationOrigin) => {
+    if (value === origin || lookup.isPending) return
+
+    if (filled || (choices && hasTyped())) {
+      const ok = await confirm({
+        title: 'Change the truck origin?',
+        description: 'What is filled in is cleared. The card, queue ticket and photo stay.',
+        confirmLabel: 'Change and clear',
+        cancelLabel: 'Keep my values',
+      })
+
+      if (!ok) return
+    }
+
+    if (filled || choices) clear()
+
+    onOriginChange(value)
+    setTyped('')
+    setOriginError(null)
+    lookup.reset()
+  }
+
+  const codeError =
+    sourceError ??
+    originError ??
+    (lookup.isError ? getErrorMessage(lookup.error, 'The code was not found') : undefined)
 
   return (
     <Section
       id="source"
-      title="Driver's code"
-      description="Scan the QR the driver brings, or type the pre-registration code or number or the upstream weighbridge ticket number. The form fills in; check it before saving."
+      title="Truck origin"
+      description="Intercompany: type the WB ticket number and press Check. Other party: scan the QR the driver brings or type its code. The form fills in; check it before saving."
       invalid={!!sourceError}
     >
-      {filled ? (
-        <div className="space-y-3 rounded-lg bg-emerald-50 p-4 ring-1 ring-emerald-200">
-          <div className="flex items-start justify-between gap-3">
-            <p className="flex items-start gap-2 font-medium text-stone-900">
-              <CheckCircle className="mt-0.5 size-4.5 shrink-0 text-emerald-600" />
-              {filled.title}
-            </p>
-            <IconButton
-              label="Clear and fill in by hand"
-              onClick={clear}
-              className="-my-1.5 -mr-1.5 shrink-0 text-stone-500 hover:bg-emerald-100 hover:text-stone-900"
-            >
-              <X className="size-4.5" />
-            </IconButton>
+      <div className="mb-4">
+        <ChoiceGroup
+          label="Truck origin"
+          value={origin}
+          options={ORIGIN_OPTIONS}
+          disabled={lookup.isPending}
+          onChange={(value) => void pickOrigin(value)}
+        />
+      </div>
+      <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+        <Field
+          label={intercompany ? 'WB ticket number' : 'Code'}
+          error={codeError}
+          hint="Leave empty to fill in the form by hand."
+        >
+          <div className="relative">
+            <Input
+              autoComplete="off"
+              spellCheck={false}
+              placeholder={
+                intercompany
+                  ? 'Type the WB ticket number'
+                  : 'Scan the QR or type the code or number'
+              }
+              className={`uppercase placeholder:normal-case ${intercompany ? '' : 'pr-12'}`}
+              value={typed}
+              onChange={(event) => {
+                setTyped(event.target.value)
+                setOriginError(null)
+
+                if (lookup.isError) lookup.reset()
+              }}
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter') return
+
+                event.preventDefault()
+                void search()
+              }}
+            />
+            {!intercompany && (
+              <button
+                type="button"
+                title="Scan with the camera"
+                aria-label="Scan with the camera"
+                disabled={lookup.isPending}
+                onClick={() => setScanning(true)}
+                className="absolute inset-y-1 right-1 flex items-center rounded-md px-2.5 text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-800 disabled:opacity-50"
+              >
+                <Camera className="size-5" />
+              </button>
+            )}
           </div>
-          {filled.notes.length > 0 && (
-            <ul className="list-disc space-y-1 pl-7 text-sm text-stone-700">
-              {filled.notes.map((note) => (
-                <li key={note}>{note}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-      ) : choices ? (
-        <div className="space-y-3 rounded-lg bg-stone-50 p-4 ring-1 ring-stone-200">
+        </Field>
+        <Button
+          type="button"
+          variant="secondary"
+          className="sm:mt-6"
+          disabled={!typed.trim() || lookup.isPending}
+          onClick={() => void search()}
+        >
+          {intercompany ? <Search className="size-4" /> : <QrCode className="size-4" />}
+          {lookup.isPending ? 'Looking up…' : intercompany ? 'Check' : 'Fill in'}
+        </Button>
+      </div>
+      {choices ? (
+        <div className="mt-4 space-y-3 rounded-lg bg-stone-50 p-4 ring-1 ring-stone-200">
           <p className="font-medium text-stone-900">
             {choices.number} · {choices.partnerName}: pick the truck at the gate
           </p>
@@ -169,67 +299,35 @@ export function SourceSection({ form }: RegistrationSectionProps) {
               </li>
             ))}
           </ul>
-          {lookup.isError && (
-            <p className="text-sm text-red-700">
-              {getErrorMessage(lookup.error, 'The code was not found')}
-            </p>
-          )}
-          <Button type="button" variant="ghost" size="sm" onClick={clear}>
+          <Button type="button" variant="ghost" size="sm" onClick={closeChoices}>
             Back
           </Button>
         </div>
       ) : (
-        <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-          <Field
-            label="Code"
-            error={
-              sourceError ??
-              (lookup.isError ? getErrorMessage(lookup.error, 'The code was not found') : undefined)
-            }
-            hint="Leave empty to fill in the form by hand."
-          >
-            <div className="relative">
-              <Input
-                autoComplete="off"
-                spellCheck={false}
-                placeholder="Scan the QR or type the code or number"
-                className="pr-12 uppercase placeholder:normal-case"
-                value={typed}
-                onChange={(event) => {
-                  setTyped(event.target.value)
-
-                  if (lookup.isError) lookup.reset()
-                }}
-                onKeyDown={(event) => {
-                  if (event.key !== 'Enter') return
-
-                  event.preventDefault()
-                  void search()
-                }}
-              />
-              <button
-                type="button"
-                title="Scan with the camera"
-                aria-label="Scan with the camera"
-                disabled={lookup.isPending}
-                onClick={() => setScanning(true)}
-                className="absolute inset-y-1 right-1 flex items-center rounded-md px-2.5 text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-800 disabled:opacity-50"
+        filled && (
+          <div className="mt-4 space-y-3 rounded-lg bg-emerald-50 p-4 ring-1 ring-emerald-200">
+            <div className="flex items-start justify-between gap-3">
+              <p className="flex items-start gap-2 font-medium text-stone-900">
+                <CheckCircle className="mt-0.5 size-4.5 shrink-0 text-emerald-600" />
+                {filled.title}
+              </p>
+              <IconButton
+                label="Clear and fill in by hand"
+                onClick={clear}
+                className="-my-1.5 -mr-1.5 shrink-0 text-stone-500 hover:bg-emerald-100 hover:text-stone-900"
               >
-                <Camera className="size-5" />
-              </button>
+                <X className="size-4.5" />
+              </IconButton>
             </div>
-          </Field>
-          <Button
-            type="button"
-            variant="secondary"
-            className="sm:mt-6"
-            disabled={!typed.trim() || lookup.isPending}
-            onClick={() => void search()}
-          >
-            <QrCode className="size-4" />
-            {lookup.isPending ? 'Looking up…' : 'Fill in'}
-          </Button>
-        </div>
+            {filled.notes.length > 0 && (
+              <ul className="list-disc space-y-1 pl-7 text-sm text-stone-700">
+                {filled.notes.map((note) => (
+                  <li key={note}>{note}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )
       )}
       {scanning && (
         <QrScanner

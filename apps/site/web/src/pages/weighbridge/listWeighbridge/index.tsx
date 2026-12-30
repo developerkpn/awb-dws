@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import {
   weighingQueueSortFields,
@@ -7,6 +8,7 @@ import {
 } from '@awb/contracts'
 import { SkeletonCell, type TableColumn } from '@awb/ui'
 import ErrorState from '@/components/ErrorState'
+import { useAuth } from '@/hooks/auth'
 import { useDebounce } from '@/hooks/useDebounce'
 import { useNow } from '@/hooks/useNow'
 import { usePagination } from '@/hooks/usePagination'
@@ -19,6 +21,7 @@ import { Contactless, Scale, Search } from '@/ui/icons'
 import { Table } from '@/ui/Table'
 import { getErrorMessage } from '@/utils/errorHandler'
 import { formatKg } from '@/utils/weighbridge'
+import { CancelTruckButton } from './_components/CancelTruckButton'
 import { LoadCell } from './_components/LoadCell'
 import { PcWeighbridge } from './_components/PcWeighbridge'
 import { STEP, StepTabs } from './_components/StepTabs'
@@ -36,6 +39,9 @@ export default function ListWeighbridge() {
   const pagination = usePagination()
   const search = useDebounce(pagination.q, 300)
   const now = useNow(30_000)
+  const { user } = useAuth()
+  const isAdmin = user?.role === 'ADMIN'
+  const [cancelled, setCancelled] = useState<string | null>(null)
 
   const { sortBy, sortDirection, sorting } = useSorting(
     weighingQueueSortFields,
@@ -48,6 +54,9 @@ export default function ListWeighbridge() {
   const to = params.get('to') ?? ''
   const saved = (location.state as { saved?: string } | null)?.saved
   const isSecond = step === 'SECOND'
+  // Load takes the width the other columns leave, so the columns always add up to 100%.
+  const actionWidth = isAdmin ? 18 : 14
+  const loadWidth = 100 - 16 - 17 - 15 - actionWidth - (isSecond ? 13 : 0)
 
   const query = useWeighingQueue({
     step,
@@ -129,7 +138,7 @@ export default function ListWeighbridge() {
     {
       key: 'load',
       header: 'Load',
-      width: isSecond ? '27%' : '40%',
+      width: `${loadWidth}%`,
       skeleton: <SkeletonCell lines={2} width="85%" />,
       render: (row) => <LoadCell row={row} />,
     },
@@ -159,7 +168,7 @@ export default function ListWeighbridge() {
       header: 'Waiting',
       sortKey: isSecond ? 'firstWeighedAt' : 'registeredAt',
       sortHint: isSecond ? 'Sort by first weight time,' : 'Sort by registration time,',
-      width: '13%',
+      width: '15%',
       skeleton: <SkeletonCell lines={2} width="60%" />,
       render: (row) => <WaitCell row={row} now={now} />,
     },
@@ -167,12 +176,15 @@ export default function ListWeighbridge() {
       key: 'action',
       header: '',
       align: 'right',
-      width: '14%',
+      width: `${actionWidth}%`,
       skeleton: <SkeletonCell width="6rem" />,
       render: (row) => (
-        <Button size="sm" icon={<Scale className="size-4" />} onClick={() => open(row)}>
-          {STEP[row.step].title}
-        </Button>
+        <div className="flex items-center justify-end gap-1 whitespace-nowrap">
+          {isAdmin && <CancelTruckButton row={row} onCancelled={setCancelled} />}
+          <Button size="sm" icon={<Scale className="size-4" />} onClick={() => open(row)}>
+            {STEP[row.step].title}
+          </Button>
+        </div>
       ),
     },
   ]
@@ -189,7 +201,7 @@ export default function ListWeighbridge() {
         }
       />
 
-      <FormSuccess message={saved ?? null} />
+      <FormSuccess message={cancelled ?? saved ?? null} />
 
       {query.data?.weighbridge && query.data.onScale && (
         <TruckOnScale weighbridge={query.data.weighbridge} truck={query.data.onScale} now={now} />
@@ -250,7 +262,7 @@ export default function ListWeighbridge() {
           data={query.data?.items ?? []}
           keyExtractor={(row) => row.registrationId}
           isLoading={query.isPending}
-          minWidth="64rem"
+          minWidth={isAdmin ? '72rem' : '64rem'}
           onRowClick={open}
           sorting={{
             ...sorting,

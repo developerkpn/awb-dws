@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
   TicketReprintReason,
+  WeighbridgeIndicatorReading,
   WeighbridgeReleaseInput,
   WeighingCancelled,
   WeighingCorrectionData,
@@ -46,6 +47,13 @@ export function useWeighingForm(registrationId: string) {
     queryFn: ({ signal }) =>
       fetchApi<WeighingForm>(`/weighbridge/${encodeURIComponent(registrationId)}`, { signal }),
     retry: false,
+  })
+}
+
+/** Reads the settled weight of this PC's weighbridge, on demand only. */
+export function useReadIndicator() {
+  return useMutation({
+    mutationFn: () => fetchApi<WeighbridgeIndicatorReading>('/weighbridge/indicator'),
   })
 }
 
@@ -104,7 +112,7 @@ export function usePrintTicket(registrationId: string) {
   })
 }
 
-/** Cancels a truck between its two weights; the registration is cancelled and its card freed. */
+/** Cancels a truck before its second weight (admin only); the registration is cancelled and its card freed. */
 export function useCancelWeighing(registrationId: string) {
   const queryClient = useQueryClient()
 

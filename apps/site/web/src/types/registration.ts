@@ -2,11 +2,13 @@ import type { ReactNode } from 'react'
 import type { FieldPath, UseFormReturn } from 'react-hook-form'
 import type { QuantityInputProps } from '@awb/ui'
 import type {
+  OriginTicketFigures,
   RegistrationCreateData,
   RegistrationCreateInput,
   RegistrationDoInput,
   RegistrationListItem,
   RegistrationPhase,
+  RegistrationPrefill,
   RegistrationSortField,
   SortDirection,
 } from '@awb/contracts'
@@ -42,6 +44,20 @@ export interface RegistrationSectionProps {
   form: RegistrationForm
 }
 
+export interface OriginSectionProps extends RegistrationSectionProps {
+  origin: RegistrationOrigin
+}
+
+export interface OtherPartySectionProps extends OriginSectionProps {
+  ticket: OriginTicketFigures | null
+}
+
+export interface SourceSectionProps extends OriginSectionProps {
+  onOriginChange: (origin: RegistrationOrigin) => void
+  filled: RegistrationPrefill | null
+  onFilledChange: (filled: RegistrationPrefill | null) => void
+}
+
 export interface SectionProps {
   id: SectionId
   step?: number
@@ -58,12 +74,16 @@ export interface ChoiceOption<T extends string> {
   description?: string
 }
 
+/** Where the truck comes from: a group weighbridge (staging ticket) or another party (QR). */
+export type RegistrationOrigin = 'INTERCOMPANY' | 'OTHER_PARTY'
+
 export interface ChoiceGroupProps<T extends string> {
   label: string
   value: T | undefined
   options: readonly ChoiceOption<T>[]
   onChange: (value: T) => void
   invalid?: boolean
+  disabled?: boolean
 }
 
 export interface GroupProps {
@@ -95,6 +115,7 @@ export interface DisclosureProps {
 
 export interface DoCardProps extends RegistrationSectionProps {
   index: number
+  ticket: OriginTicketFigures | null
   expanded: boolean
   onExpand: () => void
   onCollapse: () => void
@@ -108,7 +129,11 @@ export interface LoadingNoteFieldProps extends RegistrationSectionProps {
   doNumber: string
 }
 
-export interface QualityListProps extends RegistrationSectionProps {
+export interface LoadSectionProps extends RegistrationSectionProps {
+  ticket: OriginTicketFigures | null
+}
+
+export interface QualityListProps extends LoadSectionProps {
   doNumber: string
   label?: string
 }

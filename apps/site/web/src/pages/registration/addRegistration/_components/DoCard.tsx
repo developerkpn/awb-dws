@@ -19,7 +19,15 @@ const pick = {
   shouldValidate: true,
 } as const
 
-export function DoCard({ form, index, expanded, onExpand, onCollapse, onRemove }: DoCardProps) {
+export function DoCard({
+  form,
+  index,
+  ticket,
+  expanded,
+  onExpand,
+  onCollapse,
+  onRemove,
+}: DoCardProps) {
   const { control, register, formState, getValues, setValue, trigger } = form
 
   const value = useWatch({
@@ -67,6 +75,10 @@ export function DoCard({ form, index, expanded, onExpand, onCollapse, onRemove }
     set('relationName', row.relationName)
     set('transporterCode', row.transporterCode)
     set('estate', row.estateName ?? row.estateCode)
+
+    // The ticket has one net, so it only fits a truck with one PO/DO; a typed net stays.
+    if (ticket?.netKg && ticket.netKg > 0 && !others.length && !value?.factoryNet)
+      set('factoryNet', String(ticket.netKg))
   }
 
   const done = async () => {

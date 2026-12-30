@@ -186,9 +186,26 @@ describe('gate taps', () => {
   })
 
   it('rejects a card with no active registration and a station stage at a WB board', async () => {
+    const since = new Date(Date.now() - 1_000)
     const unknown = await tap('7700000002')
 
     expect(unknown.status).toBe(403)
+
+    await vi.waitFor(async () =>
+      expect(
+        await prisma.controllerEvent.findFirst({
+          where: {
+            eventType: 'tap_rejected',
+            detail: { contains: '7700000002' },
+            createdAt: { gte: since },
+          },
+        }),
+      ).toMatchObject({
+        controllerIp: '127.0.0.1',
+        detail: expect.stringContaining('No active registration for this card.'),
+      }),
+    )
+
     expect(unknown.body.outcome).toBe('rejected')
 
     const station = await prisma.flowStage.findFirst({

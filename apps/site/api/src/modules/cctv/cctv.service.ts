@@ -787,20 +787,29 @@ export default {
     }
   },
 
-  /** After a manager's CCTV decision on a staffed bridge: approve opens both barriers, reject only the entry. */
-  async afterDecision(registrationId: string, stageCode: string, decision: 'approve' | 'reject') {
+  /**
+   * After a manager's CCTV decision on a staffed bridge: approve opens both barriers, reject only the entry.
+   * False when the barrier the truck needs did not open; null when there was none to open here.
+   */
+  async afterDecision(
+    registrationId: string,
+    stageCode: string,
+    decision: 'approve' | 'reject',
+  ): Promise<boolean | null> {
     const registration = await repository.registration(registrationId)
 
-    if (!registration) return
+    if (!registration) return null
 
     const gateType = gateTypeOf(stageCode)
     const usage = await usageOfLogs(await repository.currentLogs(registration, gateType))
 
     // An unmanned lane opens its own barriers (lane.service afterCctvDecision).
-    if (!usage || (await isUnmannedWeighbridge(usage))) return
+    if (!usage || (await isUnmannedWeighbridge(usage))) return null
 
-    await openSide(usage, entrySide(gateType))
+    const entry = await openSide(usage, entrySide(gateType))
 
-    if (decision === 'approve') await openSide(usage, exitSide(gateType))
+    if (decision === 'reject') return entry.includes('sent')
+
+    return (await openSide(usage, exitSide(gateType))).includes('sent')
   },
 }

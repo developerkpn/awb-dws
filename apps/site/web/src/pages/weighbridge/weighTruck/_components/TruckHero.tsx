@@ -28,7 +28,7 @@ export function TruckHero({ data }: { data: WeighingForm }) {
                 {STEP_LABEL[data.step]}
               </span>
               <span className="rounded-full bg-stone-100 px-2.5 py-1 text-stone-700">
-                Weighing {data.weighingType}
+                Weighing {data.weighingType === 'NX' ? '4X' : data.weighingType}
               </span>
             </p>
             <p className="flex items-baseline gap-2 whitespace-nowrap">

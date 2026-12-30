@@ -1,6 +1,8 @@
 import {
   weighingFirstInput,
+  type OperatorSession,
   type TicketReprintReason,
+  type WeighbridgeIndicatorReading,
   type WeighbridgeReleaseData,
   type WeighingCancelled,
   type WeighingCorrection,
@@ -27,20 +29,24 @@ import type {
   Kg,
   QueuedRegistration,
   TicketData,
-  TicketRow,
   WeighingFormRow,
   WeighingHoldRow,
   WeighingQueueFilter,
 } from '../../types/weighing'
 import type { TruckOnWeighbridge } from '../../types/controller'
-import { isUnmannedWeighbridge, unmannedWeighbridges } from '../../config/controllers'
+import type { LaneOutcome } from '../../types/lane'
+import { bridgeSides, isUnmannedWeighbridge, unmannedWeighbridges } from '../../config/controllers'
 import { env } from '../../config/env'
+import type { WbLane } from '../../generated/prisma/client'
+import { currentReading, readsEmpty } from '../../devices'
 import { serialByKey } from '../../lib/serial'
+import { lastScreenOf, publishScreen } from '../../realtime/lane-hub'
 import cctvService, { streamUrl as detectorStreamUrl } from '../cctv/cctv.service'
 import gateRepository from '../gate/gate.repository'
 import journeyService from '../journey/journey.service'
 import holdRepository from './hold.repository'
-import laneRepository from './lane.repository'
+import { openBehind } from './lane.barrier'
+import laneRepository, { HOLD_PHASES, isRecording } from './lane.repository'
 import repository, { Decimal, ReprintReasonError, StageMovedError } from './weighbridge.repository'
 import { ticketText } from './weighbridge.ticket'
 import { parseStageFlags } from '../../lib/flow-helpers'
@@ -63,6 +69,116 @@ export class WeighingHeldError extends CustomError {
     this.name = 'WeighingHeldError'
     this.hold = hold
   }
+}
+
+/** Sends an ended trip's truck off every lane still naming it; false when someone must look there. */
+export async function freeLanes(
+  registrationId: string,
+  ended: string,
+  retry = true,
+): Promise<boolean> {
+  const outcomes: LaneOutcome[] = []
+
+  for (const row of await laneRepository.lanesOf(registrationId))
+    outcomes.push(await backOffLane(registrationId, row, ended))
+
+  const free = !outcomes.includes('stuck')
+
+  if (!outcomes.includes('moved')) return free
+
+  // The kiosk moved a lane on while recording the weight: look at them once more.
+  return retry ? (await freeLanes(registrationId, ended, false)) && free : false
+}
+
+/**
+ * Every way to end a trip early goes through here. Call it before the trip ends, while its tap still names a
+ * manned weighbridge; the function it returns sends the truck back and is false when someone must look there.
+ */
+export async function sendBackAfterEnd(registrationId: string) {
+  const manned = (await trucksOnWeighbridges()).find(
+    (truck) => truck.registrationId === registrationId && truck.tapId,
+  )
+
+  return async (ended: string, isMannedOpened = false): Promise<boolean> => {
+    // The trip has ended by now, so a failure here must not read as a failed cancel.
+    try {
+      const free = await freeLanes(registrationId, ended)
+
+      if (!manned || isMannedOpened) return free
+
+      const reading = currentReading(manned.usage)
+
+      if (readsEmpty(reading)) return free
+
+      const step = STEP_OF_STAGE[manned.stageCode] ?? 'FIRST'
+      const behind = await openBehind(manned.usage, bridgeSides(step).entry)
+
+      return free && !behind.needsHelp
+    } catch (error) {
+      console.error(`weighbridge of ended trip ${registrationId} not freed`, error)
+
+      return false
+    }
+  }
+}
+
+async function backOffLane(
+  registrationId: string,
+  row: WbLane,
+  ended: string,
+): Promise<LaneOutcome> {
+  const now = new Date()
+
+  const waiting =
+    HOLD_PHASES.includes(row.phase) ||
+    isRecording(row, now) ||
+    (row.phase !== 'FAULT' && row.expiresAt !== null && row.expiresAt > now)
+
+  const reading = currentReading(row.lane)
+
+  if (!waiting && readsEmpty(reading)) return 'free'
+
+  // A weighed truck has normally left, unless its exit barrier never opened: the load may be another vehicle.
+  if (!waiting && (await laneRepository.isWeighed(registrationId, row.step))) {
+    const shown = lastScreenOf(row.lane)
+    const shutIn = shown?.needsHelp && shown.journeyId === registrationId
+
+    if (!shutIn) return reading ? 'stuck' : 'free'
+  }
+
+  // Without a reading nobody here knows whether the truck is still there: security decides on the spot.
+  if (!waiting && !reading) {
+    publishScreen({
+      laneId: row.lane,
+      phase: 'FAULT',
+      journeyId: registrationId,
+      message: `${ended} Timbangan tidak terbaca. Bila truk masih di timbangan, security tap kartu untuk membuka palang di belakang truk.`,
+      needsHelp: true,
+      at: new Date().toISOString(),
+    })
+
+    return 'stuck'
+  }
+
+  if (!(await laneRepository.endSession(row.lane, registrationId, row.phase, ended))) return 'moved'
+
+  const behind = await openBehind(
+    row.lane,
+    bridgeSides(row.step === 'SECOND' ? 'SECOND' : 'FIRST').entry,
+  )
+
+  const message = `${ended} ${behind.text}`
+
+  publishScreen({
+    laneId: row.lane,
+    phase: 'FAULT',
+    journeyId: registrationId,
+    message,
+    needsHelp: behind.needsHelp,
+    at: new Date().toISOString(),
+  })
+
+  return behind.needsHelp ? 'stuck' : 'free'
 }
 
 const weighbridges = () => env.SITE_WEIGHBRIDGES.split(',')
@@ -236,14 +352,21 @@ async function ticketable(registrationId: string) {
   }
 }
 
+/** Non-empty values once each, in DO order. */
+function distinct(values: (string | null | undefined)[]) {
+  return [
+    ...new Set(values.map((value) => value?.trim()).filter((value): value is string => !!value)),
+  ]
+}
+
 async function ticketData(
   row: Awaited<ReturnType<typeof ticketable>>,
   copyNumber: number,
   printedBy: string,
 ): Promise<TicketData> {
   const weighing = row.weighing
-  const line: TicketRow['dos'][number] | undefined = row.dos[0]
-  const relation = line?.relationCode ? await repository.relation(line.relationCode) : null
+  const relationCodes = distinct(row.dos.map((item) => item.relationCode))
+  const relations = await Promise.all(relationCodes.map((code) => repository.relation(code)))
   const received = (weighing.grossKg ?? ZERO).minus(weighing.tareKg ?? ZERO)
   const deduction = weighing.deductionKg ?? ZERO
   const otherPartyNet = row.hasOtherPartyWeight ? row.otherPartyNet : null
@@ -260,21 +383,28 @@ async function ticketData(
     },
     reference: weighing.number,
     reportDate: weighing.reportDate,
-    doNumber: line?.doNumber ?? null,
-    contractNumber: line?.contractNumber ?? null,
-    piNumber: line?.piNumber ?? null,
-    relationName: line?.relationName ?? relation?.name ?? null,
-    relationAddress: relation?.city ?? null,
+    doNumbers: distinct(row.dos.map((item) => item.doNumber)),
+    contractNumbers: distinct(row.dos.map((item) => item.contractNumber)),
+    piNumbers: distinct(row.dos.map((item) => item.piNumber)),
+    relationNames: distinct(
+      row.dos.map(
+        (item) =>
+          item.relationName ?? relations[relationCodes.indexOf(item.relationCode ?? '')]?.name,
+      ),
+    ),
+    relationAddresses: distinct(relations.map((relation) => relation?.city)),
     deliveryNote: row.deliveryNote,
-    commodity: line?.commodityName ?? line?.commodityCode ?? null,
-    transactionCode: line?.transactionCode ?? null,
-    transactionName: line?.transactionName ?? null,
+    commodities: distinct(row.dos.map((item) => item.commodityName ?? item.commodityCode)),
+    transactionTypes: distinct(
+      // The name alone (PEMBELIAN, PENJUALAN); the code only when the type has no name.
+      row.dos.map((item) => item.transactionName ?? item.transactionCode),
+    ),
     ticketRemark: row.ticketRemark,
     additionalInfo: row.additionalInfo,
     otherPartyNetKg: kg(otherPartyNet),
     otherPartyDate: row.hasOtherPartyWeight ? row.otherPartyWeighedAt : null,
-    poNumber: line?.poNumber ?? null,
-    stoNumber: line?.stoNumber ?? null,
+    poNumbers: distinct(row.dos.map((item) => item.poNumber)),
+    stoNumbers: distinct(row.dos.map((item) => item.stoNumber)),
     doShares: row.dos.map((item) => ({
       doNumber: item.doNumber,
       receivedKg: kg(item.receivedKg),
@@ -340,6 +470,22 @@ async function presentTicket(
     plateNumber: row.plateNumber,
     copyNumber,
     printed,
+    awaitingCheckOut: row.status === 'ACTIVE' && row.stageCode === 'regist_out',
+    weights: {
+      firstWeightKg: kg(row.weighing.firstWeightKg) ?? '0',
+      firstWeighedAt: row.weighing.firstWeighedAt.toISOString(),
+      secondWeightKg: kg(row.weighing.secondWeightKg),
+      secondWeighedAt: iso(row.weighing.secondWeighedAt),
+      receivedKg: (row.weighing.grossKg ?? ZERO).minus(row.weighing.tareKg ?? ZERO).toString(),
+      deductionKg: kg(row.weighing.deductionKg) ?? '0',
+      netKg: kg(row.weighing.netKg) ?? '0',
+    },
+    dos: row.dos.map((item) => ({
+      doNumber: item.doNumber,
+      receivedKg: kg(item.receivedKg),
+      deductedKg: kg(item.deductedKg),
+      netKg: kg(item.netKg),
+    })),
     text: ticketText(await ticketData(row, copyNumber, operator?.name ?? '')),
     details: detailsOf(row),
     corrections: row.weighing.corrections.map((correction): WeighingCorrection => ({
@@ -901,6 +1047,42 @@ export default {
     }
   },
   /** Frees this PC's weighbridge from a truck that tapped in but leaves without a weight. */
+  /** The weight for the console form, under the same limits as a kiosk capture; saving stays with the operator. */
+  async readIndicator(pcIp: string): Promise<WeighbridgeIndicatorReading> {
+    const weighbridge = await weighbridgeOrFail(pcIp)
+    const reading = currentReading(weighbridge)
+
+    if (!reading)
+      throw new CustomError(
+        `The indicator of ${weighbridge} is not answering. Check its cable, or type the weight it shows.`,
+        409,
+      )
+
+    if (reading.kg < env.WB_MIN_CAPTURE_KG)
+      throw new CustomError(
+        `The indicator of ${weighbridge} reads ${reading.kg} kg: no truck on the scale.`,
+        409,
+      )
+
+    if (reading.kg > env.WB_MAX_CAPTURE_KG)
+      throw new CustomError(
+        `The indicator of ${weighbridge} reads ${reading.kg} kg, more than the scale can weigh.`,
+        409,
+      )
+
+    if (!reading.stable)
+      throw new CustomError(
+        'The weight is still moving. Wait until it settles and read again.',
+        409,
+      )
+
+    return {
+      weighbridge,
+      weightKg: String(Math.round(reading.kg * 1000) / 1000),
+      readAt: new Date(reading.at).toISOString(),
+    }
+  },
+
   async release(input: WeighbridgeReleaseData, pcIp: string, releasedBy: string) {
     const weighbridge = await weighbridgeOrFail(pcIp)
     const truck = await truckOn(weighbridge)
@@ -974,33 +1156,32 @@ export default {
 
     return presentTicket(row, copyNumber, true, operatorId)
   },
-  /** WB.NET "batal": only between the two weights; the card is freed as the registration is cancelled. */
+  /** Batal from the weighbridge list: admin only, any time before the second weight; frees the card. */
   async cancel(
     registrationId: string,
     reason: string,
-    operatorId: string,
+    operator: OperatorSession,
   ): Promise<WeighingCancelled> {
+    if (operator.role !== 'ADMIN') throw new CustomError('Only an admin can cancel a truck', 403)
+
+    const operatorId = operator.id
     const row = await repository.form(registrationId)
 
     if (!row) throw new NotFoundError('Registration not found')
 
-    if (row.status !== 'ACTIVE')
+    if (row.status !== 'ACTIVE' && row.status !== 'ON_HOLD')
       throw new CustomError(
         `${row.number} is ${row.status.toLowerCase()}; it cannot be cancelled`,
         409,
       )
 
-    if (!row.weighing)
-      throw new CustomError(
-        `${row.number} has no first weight yet; there is no weighing to cancel`,
-        409,
-      )
-
-    if (row.weighing.status !== 'OPEN')
+    if (row.weighing && row.weighing.status !== 'OPEN')
       throw new CustomError(
         `${row.number} was already weighed out; correct its data on the ticket instead`,
         409,
       )
+
+    const sendBack = await sendBackAfterEnd(row.id)
 
     const saved = await repository
       .cancel({
@@ -1017,13 +1198,18 @@ export default {
       source: 'CONSOLE',
       doneBy: operatorId,
       message: reason,
-      detail: { weighingNumber: saved.number },
+      detail: {
+        weighingNumber: saved?.number ?? null,
+      },
     })
+
+    const isFreed = await sendBack('Truk dibatalkan petugas.')
 
     return {
       registrationId: row.id,
       registrationNumber: row.number,
-      weighingNumber: saved.number,
+      weighingNumber: saved?.number ?? null,
+      needsLaneCheck: !isFreed,
     }
   },
   /** Corrects the header after the second weight and keeps each change with its reason. */
@@ -1118,6 +1304,7 @@ export default {
             weighedAt: iso(row.otherPartyWeighedAt),
             grossKg: kg(row.otherPartyGross),
             tareKg: kg(row.otherPartyTare),
+            deductionKg: kg(row.otherPartyDeduction),
             netKg: kg(row.otherPartyNet),
           }
         : null,

@@ -6,6 +6,7 @@ export function ChoiceGroup<T extends string>({
   options,
   onChange,
   invalid,
+  disabled,
 }: ChoiceGroupProps<T>) {
   return (
     <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
@@ -18,8 +19,9 @@ export function ChoiceGroup<T extends string>({
             type="button"
             role="radio"
             aria-checked={selected}
+            disabled={disabled}
             onClick={() => onChange(option.value)}
-            className={`min-w-28 flex-1 rounded-xl border px-4 py-2.5 text-left transition-colors ${
+            className={`min-w-28 flex-1 rounded-xl border px-4 py-2.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
               selected
                 ? 'border-stone-900 bg-stone-50 text-stone-900 ring-1 ring-stone-900'
                 : invalid

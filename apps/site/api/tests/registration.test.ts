@@ -40,6 +40,7 @@ function payload(overrides: Partial<RegistrationCreateInput> = {}): Registration
     otherPartyWeighedAt: '2026-11-11T08:30:00+07:00',
     otherPartyGross: '30000',
     otherPartyTare: '10000.5',
+    otherPartyDeduction: '499.5',
     dos: [
       {
         transactionCode: 'bel',
@@ -209,6 +210,21 @@ describe('gate registrations', () => {
       otherPartyTare: ['Tare must be less than gross'],
     })
 
+    const tooMuch = await agent
+      .post('/api/registrations')
+      .set('Origin', ORIGIN)
+      .send(
+        payload({
+          otherPartyDeduction: '19999.5',
+        }),
+      )
+
+    expect(tooMuch.status).toBe(422)
+
+    expect(tooMuch.body.details.otherPartyDeduction).toEqual([
+      'Deduction must be less than gross minus tare',
+    ])
+
     const twice = await agent
       .post('/api/registrations')
       .set('Origin', ORIGIN)
@@ -325,7 +341,8 @@ describe('gate registrations', () => {
     })
 
     expect(stored.createdBy.username).toBe('regtest_gate')
-    expect(stored.otherPartyNet?.toString()).toBe('19999.5')
+    expect(stored.otherPartyDeduction?.toString()).toBe('499.5')
+    expect(stored.otherPartyNet?.toString()).toBe('19500')
     expect(stored.otherPartyWeighedAt?.toISOString()).toBe('2026-11-11T01:30:00.000Z')
 
     expect(stored.dos.map((row) => row.transactionCode)).toEqual(['BEL', 'BEL'])

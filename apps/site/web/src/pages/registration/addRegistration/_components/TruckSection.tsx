@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Controller, useWatch } from 'react-hook-form'
 import LookupField from '@/components/LookupField'
 import { useTransactionTypes } from '@/hooks/registration'
-import { Field, Input, Textarea } from '@/ui/Field'
+import { Field, Input } from '@/ui/Field'
 import { transactionRule } from '@/utils/registration'
 import type { RegistrationSectionProps } from '@/types/registration'
 import { ChoiceGroup } from './ChoiceGroup'
@@ -17,10 +17,9 @@ const pick = {
 } as const
 
 export function TruckSection({ form }: RegistrationSectionProps) {
-  const { register, control, formState, getValues, setValue } = form
+  const { control, formState, getValues, setValue } = form
   const errors = formState.errors
   const [tanker, setTanker] = useState(() => !!getValues('tankerNumber'))
-  const [passengers, setPassengers] = useState(() => Number(getValues('passengerCount')) > 0)
 
   const [plate, license, driverName, transporterCode, transporterName, tankerNumber] = useWatch({
     control,
@@ -88,7 +87,12 @@ export function TruckSection({ form }: RegistrationSectionProps) {
             onPick={(row) => {
               setValue('plateNumber', row.plateNumber, pick)
 
-              if (row.transporterCode) setTransporter(row.transporterCode, row.transporterName)
+              // The transporter on a staging ticket stays; the truck master only fills an empty one.
+              const fromTicket =
+                getValues('source') === 'UPSTREAM' && !!getValues('transporterCode')
+
+              if (row.transporterCode && !fromTicket)
+                setTransporter(row.transporterCode, row.transporterName)
 
               if (row.tankerNumber) {
                 setValue('tankerNumber', row.tankerNumber, pick)
@@ -181,26 +185,6 @@ export function TruckSection({ form }: RegistrationSectionProps) {
               onPick={(row) => setValue('tankerNumber', row.number, pick)}
               onClear={() => setValue('tankerNumber', '', pick)}
             />
-          </div>
-        </Reveal>
-        <Reveal label="Passengers" open={passengers} onOpen={() => setPassengers(true)}>
-          <div className="grid w-full gap-4 sm:grid-cols-[8rem_1fr]">
-            <Field label="Count" error={errors.passengerCount?.message}>
-              <Input
-                type="number"
-                min={0}
-                max={99}
-                placeholder="Number of passengers"
-                {...register('passengerCount')}
-              />
-            </Field>
-            <Field label="Passenger names">
-              <Textarea
-                rows={1}
-                placeholder="Enter the passenger names"
-                {...register('passengerNames')}
-              />
-            </Field>
           </div>
         </Reveal>
       </div>

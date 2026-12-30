@@ -562,7 +562,9 @@ describe('PR #11 review fixes', () => {
     // No console action can end a REJECTED registration, so only the reject itself can release the card.
     const exit = await op.post(`/api/registrations/${id}/exit`).set('Origin', ORIGIN)
 
-    const cancel = await op.post(`/api/weighbridge/${id}/cancel`).set('Origin', ORIGIN).send({
+    const admin = await consoleAgent('admin')
+
+    const cancel = await admin.post(`/api/weighbridge/${id}/cancel`).set('Origin', ORIGIN).send({
       reason: 'Truck turned away at WB IN',
     })
 
@@ -1029,7 +1031,7 @@ describe('PR #11 review fixes', () => {
     }
   })
 
-  it('MINOR A: controller health counts dropped connections and failed connects', async () => {
+  it('MINOR A: controller health counts dropped connections, and an outage as one failed connect', async () => {
     const adminToken = await mobileToken('admin')
 
     await prisma.controller.createMany({
@@ -1058,7 +1060,7 @@ describe('PR #11 review fixes', () => {
       async () =>
         (await prisma.controllerEvent.count({
           where: { controllerIp: '10.99.0.2' },
-        })) >= 7,
+        })) >= 5,
     )
 
     const res = await request(app)
@@ -1070,7 +1072,7 @@ describe('PR #11 review fixes', () => {
     )
 
     expect(row?.disconnects_today).toBe(1)
-    expect(row?.connect_failures_today).toBe(2)
+    expect(row?.connect_failures_today).toBe(1)
   })
 
   it('MINOR B: ho_manager can view a CCTV photo like a manager', async () => {

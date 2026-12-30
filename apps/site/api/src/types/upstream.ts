@@ -15,6 +15,8 @@ export interface ZwbParkRow {
   EBELN_STO: string | null
   GROSS_QTY: number | null
   TARRE_QTY: number | null
+  NETBG_QTY: number | null
+  GL_GRAD: number | null
   NETAG_QTY: number | null
   FFA: number | null
   MOIST: number | null
@@ -41,6 +43,8 @@ export interface UpstreamTicket {
   stoNumber: string
   grossKg: number | null
   tareKg: number | null
+  netBeforeDeductionKg: number | null
+  deductionKg: number | null
   netKg: number | null
   qualities: {
     ffa: number | null

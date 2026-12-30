@@ -27,12 +27,13 @@ export function emptyRegistration(): RegistrationCreateInput {
     containerNumber: '',
     containerSealNumber: '',
     needsContainerCheck: false,
-    // Left unanswered on purpose: the operator must say whether there is an other-party ticket.
+    // Left unanswered on purpose: the operator must say whether there is an origin WB ticket.
     hasOtherPartyWeight: undefined,
     otherPartyReference: '',
     otherPartyWeighedAt: '',
     otherPartyGross: '',
     otherPartyTare: '',
+    otherPartyDeduction: '',
     dos: [],
     qualities: [],
   }
@@ -61,21 +62,17 @@ export function emptyDo(): RegistrationDoInput {
   }
 }
 
+// NX is shown as 4X; a registration without weighing (NON) is no longer offered.
 export const WEIGHING_TYPE_OPTIONS = [
   {
     value: '2X',
-    label: 'Twice',
+    label: '2X',
     description: 'Weighed in and out',
   },
   {
     value: 'NX',
-    label: 'Multiple',
-    description: 'More than two weighings',
-  },
-  {
-    value: 'NON',
-    label: 'No weighing',
-    description: 'Skips the weighbridge',
+    label: '4X',
+    description: 'Weighed four times',
   },
 ] as const
 

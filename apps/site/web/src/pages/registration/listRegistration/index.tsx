@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import {
   registrationPhases,
@@ -68,6 +69,7 @@ export default function ListRegistration() {
   const phase = parsePhase(params.get('phase'))
   const from = params.get('from') ?? ''
   const to = params.get('to') ?? ''
+  const [checkedOut, setCheckedOut] = useState<string | null>(null)
   const created = (location.state as { created?: string } | null)?.created
 
   const query = useRegistrations({
@@ -185,13 +187,14 @@ export default function ListRegistration() {
             skeleton: <SkeletonCell width="5rem" />,
             render: (row: RegistrationListItem) =>
               phase === 'REGIST_OUT' ? (
-                <CheckOutButton row={row} />
+                <CheckOutButton row={row} onCheckedOut={setCheckedOut} />
               ) : (
                 <Button
                   type="button"
                   size="sm"
                   variant="secondary"
                   icon={<Printer className="size-4" />}
+                  disabled={!row.hasTicket}
                   onClick={() => navigate(`/weighbridge/${row.id}/ticket`)}
                 >
                   Ticket
@@ -215,7 +218,7 @@ export default function ListRegistration() {
         }
       />
 
-      <FormSuccess message={created ? `Registration ${created} saved.` : null} />
+      <FormSuccess message={checkedOut ?? (created ? `Registration ${created} saved.` : null)} />
 
       <div
         role="tablist"

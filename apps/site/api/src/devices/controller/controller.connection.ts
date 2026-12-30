@@ -5,8 +5,10 @@ import type { ControllerConnectionEvents, ControllerStatus } from '../../types/c
 
 const PING_IDLE_MS = 25_000
 const DEAD_IDLE_MS = 60_000
-const FIRST_BACKOFF_MS = 3_000
-const MAX_BACKOFF_MS = 60_000
+/** Fixed, not growing: a truck at the barrier waits for the reader to come back. */
+const RETRY_MS = 3_000
+/** An unplugged board never refuses; without this one attempt hangs about 20 s. */
+const CONNECT_MS = 5_000
 
 /** The one TCP client a controller accepts; keep-alive and reconnect follow docs/design/protokol-controller.md. */
 export class ControllerConnection extends EventEmitter<ControllerConnectionEvents> {
@@ -14,9 +16,9 @@ export class ControllerConnection extends EventEmitter<ControllerConnectionEvent
   lastError: string | null = null
   private socket: Socket | null = null
   private reader = new ControllerFrameReader()
-  private backoffMs = FIRST_BACKOFF_MS
   private reconnectTimer: NodeJS.Timeout | null = null
   private idleTimer: NodeJS.Timeout | null = null
+  private connectTimer: NodeJS.Timeout | null = null
   private lastDataAt = 0
   private lastPingAt = 0
   private stopped = false
@@ -41,6 +43,8 @@ export class ControllerConnection extends EventEmitter<ControllerConnectionEvent
 
     if (this.idleTimer) clearInterval(this.idleTimer)
 
+    if (this.connectTimer) clearTimeout(this.connectTimer)
+
     this.socket?.destroy()
   }
 
@@ -61,8 +65,15 @@ export class ControllerConnection extends EventEmitter<ControllerConnectionEvent
     this.socket = socket
     socket.setKeepAlive(true)
 
+    const connectTimer = setTimeout(() => {
+      this.lastError = `no answer for ${CONNECT_MS / 1_000}s`
+      socket.destroy()
+    }, CONNECT_MS)
+
+    this.connectTimer = connectTimer
+
     socket.on('connect', () => {
-      this.backoffMs = FIRST_BACKOFF_MS
+      clearTimeout(connectTimer)
       this.lastError = null
       this.lastDataAt = Date.now()
       this.setStatus('connected')
@@ -83,6 +94,8 @@ export class ControllerConnection extends EventEmitter<ControllerConnectionEvent
     })
 
     socket.on('close', () => {
+      clearTimeout(connectTimer)
+
       if (this.idleTimer) clearInterval(this.idleTimer)
 
       this.idleTimer = null
@@ -113,10 +126,7 @@ export class ControllerConnection extends EventEmitter<ControllerConnectionEvent
   private scheduleReconnect(): void {
     if (this.stopped) return
 
-    const delay = this.backoffMs
-
-    this.backoffMs = Math.min(MAX_BACKOFF_MS, this.backoffMs * 2)
-    this.reconnectTimer = setTimeout(() => this.connect(), delay)
+    this.reconnectTimer = setTimeout(() => this.connect(), RETRY_MS)
   }
 
   private setStatus(status: ControllerStatus): void {

@@ -196,6 +196,7 @@ model Registration {
   otherPartyWeighedAt    DateTime? @map("other_party_weighed_at")
   otherPartyGross        Decimal?  @map("other_party_gross") @db.Decimal(15, 3)
   otherPartyTare         Decimal?  @map("other_party_tare") @db.Decimal(15, 3)
+  otherPartyDeduction    Decimal?  @map("other_party_deduction") @db.Decimal(15, 3)
   otherPartyNet          Decimal?  @map("other_party_net") @db.Decimal(15, 3)
   createdById            String    @map("created_by")
   revisedById            String?   @map("revised_by")
@@ -796,7 +797,7 @@ model RfidCard {
   cardNumber     String   @unique @map("card_number") @db.NVarChar(40)
   status         String   @default("available") @db.NVarChar(20)
   isBypassCard   Boolean  @default(false) @map("is_bypass_card")
-  // A security officer's card: only valid at a kiosk whose truck is held, to send it back.
+  // A security officer's card, valid at a kiosk with a truck on it: ends its session before the weight, or sends a held truck back.
   isSecurityCard Boolean  @default(false) @map("is_security_card")
   holderName     String?  @map("holder_name") @db.NVarChar(100)
   updatedBy      String?  @map("updated_by") @db.NVarChar(100)

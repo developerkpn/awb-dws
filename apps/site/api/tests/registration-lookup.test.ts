@@ -33,6 +33,8 @@ const ticketRow = (overrides: Partial<ZwbParkRow> = {}): ZwbParkRow => ({
   EBELN_STO: null,
   GROSS_QTY: 17000,
   TARRE_QTY: 5000,
+  NETBG_QTY: 12000,
+  GL_GRAD: null,
   NETAG_QTY: 12000,
   FFA: 3.2,
   MOIST: 0.15,
@@ -60,6 +62,11 @@ const TICKETS: Record<string, ZwbParkRow> = {
     TRANSP_CODE: 'NOPE',
     GROSS_QTY: null,
   }),
+  SWS2AL26000006: ticketRow({
+    WB_TICKET: 'SWS2AL26000006',
+    GL_GRAD: 386,
+    NETAG_QTY: 11614,
+  }),
   SWS2AL26000005: ticketRow({
     WB_TICKET: 'SWS2AL26000005',
     DNAME: '1931-9602-000142',
@@ -78,7 +85,12 @@ describe('registration from a code the driver brings', () => {
   const lookup = (code: string) =>
     agent.get(`/api/registrations/lookup?code=${encodeURIComponent(code)}`)
 
-  const register = (source: string, sourceCode: string, cardNumber: string) =>
+  const register = (
+    source: string,
+    sourceCode: string,
+    cardNumber: string,
+    transporter: Record<string, string> = {},
+  ) =>
     agent
       .post('/api/registrations')
       .set('Origin', ORIGIN)
@@ -90,6 +102,7 @@ describe('registration from a code the driver brings', () => {
         plateNumber: 'KB 1234 XY',
         licenseNumber: '000815290110',
         hasOtherPartyWeight: false,
+        ...transporter,
         dos: [
           {
             transactionCode: 'BEL',
@@ -159,7 +172,13 @@ describe('registration from a code the driver brings', () => {
   })
 
   it('says so when this plant cannot read SAPBRIDGE yet', async () => {
+    // A developer's .env may hold a real login; this test never reaches Oracle.
+    const username = env.SAP_ORACLE_USERNAME
+
+    env.SAP_ORACLE_USERNAME = undefined
     const response = await lookup(SO_TICKET)
+
+    env.SAP_ORACLE_USERNAME = username
 
     expect(response.status).toBe(503)
     expect(response.body.error).toBe('Upstream tickets cannot be read on this plant yet')
@@ -223,6 +242,27 @@ describe('registration from a code the driver brings', () => {
       ])
     })
 
+    it('shows the net before deduction and the deduction of the ticket, also when empty', async () => {
+      const graded = await lookup('SWS2AL26000006')
+      const plain = await lookup('SWS2AL26000005')
+
+      expect(graded.body.data.originTicket).toMatchObject({
+        netBeforeDeductionKg: 12000,
+        deductionKg: 386,
+        netKg: 11614,
+      })
+
+      expect(graded.body.data.values.dos[0].factoryNet).toBe('11614')
+      expect(graded.body.data.values.otherPartyDeduction).toBe('386')
+      expect(plain.body.data.values.otherPartyDeduction).toBe('')
+
+      expect(plain.body.data.originTicket).toMatchObject({
+        netBeforeDeductionKg: 12000,
+        deductionKg: null,
+        netKg: 12000,
+      })
+    })
+
     it('refuses a ticket that is not a dispatch, or a dispatch for another plant', async () => {
       const inbound = await lookup('FTH2AA26000004')
       const elsewhere = await lookup('TWS2AL26000002')
@@ -244,7 +284,6 @@ describe('registration from a code the driver brings', () => {
       expect(response.body.data.fieldNotes).toEqual({
         plateNumber: 'Truck XX 1 XX on the ticket is not in the truck master; pick the truck.',
         licenseNumber: 'The ticket names driver NOBODY; pick the driver licence.',
-        transporterCode: 'Transporter NOPE is not in the master; pick the transporter.',
         dos: 'DOs LOOKUP-STO-1, LOOKUP-STO-2 all match 4500000777; add the right one.',
         hasOtherPartyWeight:
           'The ticket weights are incomplete; enter the other-party ticket by hand.',
@@ -255,12 +294,31 @@ describe('registration from a code the driver brings', () => {
       expect(response.body.data.values).toMatchObject({
         plateNumber: '',
         licenseNumber: '',
-        transporterCode: '',
+        transporterCode: 'NOPE',
+        transporterName: '',
         otherPartyGross: '',
         dos: [],
       })
 
       expect(response.body.data.values).not.toHaveProperty('hasOtherPartyWeight')
+
+      // No single DO yet: nothing is filled, but the ticket's values wait for the DO the operator picks.
+      expect(response.body.data.values.qualities).toEqual([])
+
+      expect(response.body.data.originTicket.qualities).toEqual([
+        {
+          code: 'FFA',
+          estateValue: '3.2',
+        },
+        {
+          code: 'M&I',
+          estateValue: '0.35',
+        },
+        {
+          code: 'WATER',
+          estateValue: '0.15',
+        },
+      ])
     })
 
     it('names a licence on the ticket that the driver master does not have', async () => {
@@ -281,6 +339,43 @@ describe('registration from a code the driver brings', () => {
 
       expect(response.status).toBe(404)
       expect(response.body.error).toBe('No upstream weighbridge ticket NOPE0000')
+    })
+
+    it('saves a transporter code the master does not have only from a staging ticket', async () => {
+      const transporter = {
+        transporterCode: 'T0000026',
+        transporterName: 'TYPED BY A CLIENT',
+      }
+
+      const manual = await register('MANUAL', '', 'LOOKUP-CARD-3', transporter)
+
+      expect(manual.status).toBe(422)
+
+      expect(manual.body.details.transporterCode).toEqual([
+        'Transporter is not in the SAP transporter master',
+      ])
+
+      const saved = await register('UPSTREAM', 'SWS2AL26000006', 'LOOKUP-CARD-3', transporter)
+
+      expect(saved.status).toBe(201)
+
+      const row = await prisma.registration.findUniqueOrThrow({
+        where: { id: saved.body.data.id },
+        select: {
+          transporterCode: true,
+          transporterName: true,
+        },
+      })
+
+      expect(row).toEqual({
+        transporterCode: 'T0000026',
+        transporterName: null,
+      })
+
+      await prisma.registration.update({
+        where: { id: saved.body.data.id },
+        data: { status: 'CANCELLED' },
+      })
     })
 
     it('lets one ticket fill only one registration that is not cancelled', async () => {

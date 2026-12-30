@@ -28,6 +28,7 @@ export function SummaryPanel({ form, submitted, isSaving, onSave, onCancel }: Su
     hasOtherPartyWeight: hasOtherParty,
     otherPartyGross: gross,
     otherPartyTare: tare,
+    otherPartyDeduction: deduction,
   } = values
 
   const validation = registrationCreateInput.safeParse(values)
@@ -44,7 +45,8 @@ export function SummaryPanel({ form, submitted, isSaving, onSave, onCancel }: Su
   )
 
   const quantity = sumDecimal(selectedDos.map((item) => item.factoryNet))
-  const net = (Number(gross) || 0) - (Number(tare) || 0)
+
+  const net = (Number(gross) || 0) - (Number(tare) || 0) - (Number(deduction) || 0)
 
   const queueRow: SummaryRow[] =
     queueMode === 'off'
@@ -106,7 +108,7 @@ export function SummaryPanel({ form, submitted, isSaving, onSave, onCancel }: Su
     },
     {
       section: 'otherParty',
-      label: 'Other-party ticket',
+      label: 'Origin WB ticket',
       value:
         hasOtherParty === undefined
           ? 'Not answered'

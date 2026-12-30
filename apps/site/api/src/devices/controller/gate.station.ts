@@ -99,6 +99,8 @@ export class GateStation {
 
     // A drop and a failed connect are told apart here, so health counts do not depend on event order.
     let previous: ControllerStatus = 'disconnected'
+    // Retries are frequent, so one outage is recorded once instead of filling the table.
+    let failed = false
 
     this.connection.on('status', (status) => {
       const eventType =
@@ -109,6 +111,14 @@ export class GateStation {
             : status
 
       previous = status
+
+      const repeated = failed && status !== 'connected'
+
+      if (eventType === 'connect_failed') failed = true
+
+      if (status === 'connected') failed = false
+
+      if (repeated) return
 
       this.handlers.onEvent({
         controller: this.controllers[0],

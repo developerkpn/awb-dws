@@ -1,6 +1,11 @@
 import { CustomError, NotFoundError } from '@awb/server-core'
-import { isUnmannedWeighbridge, kioskReaderAt, loadControllers } from '../../config/controllers'
-import { requestOpen, requestSiren, stationAt } from '../../devices'
+import {
+  isUnmannedWeighbridge,
+  kioskPcAt,
+  kioskReaderAt,
+  loadControllers,
+} from '../../config/controllers'
+import { requestOpen, requestSiren, stationAt, stationFor } from '../../devices'
 import cctvService from '../cctv/cctv.service'
 import journeyService from '../journey/journey.service'
 import laneService from '../weighbridge/lane.service'
@@ -210,6 +215,13 @@ async function decideTap({
 async function handleTap(input: GateTapInput): Promise<GateTapResult> {
   const result = await decideTap(input)
 
+  if (result.outcome === 'rejected')
+    recordEvent({
+      controller: result.controller,
+      eventType: 'tap_rejected',
+      detail: `card ${input.cardNumber}, reader ${input.reader ?? '-'}: ${result.message}`,
+    })
+
   if (result.registrationId)
     await journeyService.record({
       registrationId: result.registrationId,
@@ -242,6 +254,13 @@ async function handleKioskTap({
     cardNumber,
     reader,
   })
+
+  if (!result.ok)
+    recordEvent({
+      controller,
+      eventType: 'kiosk_tap_rejected',
+      detail: `card ${cardNumber}: ${result.message}`,
+    })
 
   if (result.registrationId)
     await journeyService.record({
@@ -285,16 +304,34 @@ export const gateHandlers: GateHandlers = {
 }
 
 export default {
-  /** POST /gate/tap: the controller is the caller's IP; a running board also sends the open itself. */
+  /** POST /gate/tap: the caller's IP is a kiosk PC or a controller; a running board also sends the open itself. */
   async tapOverHttp(
     ip: string,
     cardNumber: string,
     reader?: number,
   ): Promise<{ gate: GateTapResult } | { lane: LaneTapResult; controller: ControllerConfig }> {
-    const station = stationAt(ip)
+    const all = await loadControllers()
+    const kioskPc = reader === undefined ? kioskPcAt(all, ip) : undefined
 
-    const [first, ...rest] =
-      station?.controllers ?? (await loadControllers()).filter((c) => c.host === ip)
+    if (kioskPc) {
+      const input = {
+        controller: kioskPc,
+        cardNumber,
+        reader: 'both',
+      } as const
+
+      const running = stationFor(kioskPc.id)
+
+      return {
+        lane: running
+          ? await running.handleKioskTap(input.controller, cardNumber, input.reader)
+          : await handleKioskTap(input),
+        controller: kioskPc,
+      }
+    }
+
+    const station = stationAt(ip)
+    const [first, ...rest] = station?.controllers ?? all.filter((c) => c.host === ip)
 
     if (!first) throw new CustomError(`Unknown controller IP: ${ip}`, 403)
 

@@ -48,6 +48,8 @@ function toTicket(row: ZwbParkRow): UpstreamTicket {
     stoNumber: text(row.EBELN_STO),
     grossKg: kg(row.GROSS_QTY),
     tareKg: kg(row.TARRE_QTY),
+    netBeforeDeductionKg: kg(row.NETBG_QTY),
+    deductionKg: kg(row.GL_GRAD),
     netKg: kg(row.NETAG_QTY),
     qualities: {
       ffa: kg(row.FFA),

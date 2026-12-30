@@ -56,6 +56,9 @@ export const REGISTRATION_LIST_INCLUDE = {
   photos: {
     select: { kind: true },
   },
+  weighing: {
+    select: { status: true },
+  },
 } as const
 
 function baseWhere(filter: RegistrationListFilter): Prisma.RegistrationWhereInput {
@@ -357,9 +360,10 @@ export default {
           otherPartyWeighedAt: data.otherPartyWeighedAt ? new Date(data.otherPartyWeighedAt) : null,
           otherPartyGross: decimal(data.otherPartyGross),
           otherPartyTare: decimal(data.otherPartyTare),
-          otherPartyNet: new Prisma.Decimal(data.otherPartyGross || 0).minus(
-            data.otherPartyTare || 0,
-          ),
+          otherPartyDeduction: decimal(data.otherPartyDeduction),
+          otherPartyNet: new Prisma.Decimal(data.otherPartyGross || 0)
+            .minus(data.otherPartyTare || 0)
+            .minus(data.otherPartyDeduction || 0),
         }
       : {}
 

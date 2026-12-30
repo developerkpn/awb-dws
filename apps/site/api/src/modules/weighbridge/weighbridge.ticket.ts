@@ -24,7 +24,7 @@ function pad(text: string, width: number, side: TicketPadSide = 'right') {
   return cut + ' '.repeat(room)
 }
 
-/** Word wrap; a word longer than the line is cut. */
+/** Word wrap; a word longer than the line breaks after its last / or - that fits, else it is cut. */
 function wrap(text: string, width: number) {
   const lines: string[] = []
   let line = ''
@@ -33,8 +33,11 @@ function wrap(text: string, width: number) {
     while (word.length > width) {
       if (line) lines.push(line)
 
-      lines.push(word.slice(0, width))
-      word = word.slice(width)
+      const breakAt = Math.max(word.lastIndexOf('/', width - 1), word.lastIndexOf('-', width - 1))
+      const cut = breakAt > 0 ? breakAt + 1 : width
+
+      lines.push(word.slice(0, cut))
+      word = word.slice(cut)
       line = ''
     }
 
@@ -112,6 +115,13 @@ export function ticketText(ticket: TicketData) {
     })
   }
 
+  // A truck with several DOs lists each value under the one before, with the label on the first line.
+  const fields = (label: string, values: string[]) => {
+    if (!values.length) return field(label, '')
+
+    values.forEach((value, index) => field(index === 0 ? label : '', value))
+  }
+
   const weight = (label: string, value: string | number | null | undefined, note = '') => {
     const line = `${pad(label, LABEL)}: ${pad(kg(value), 10, 'left')} KG.`
 
@@ -131,14 +141,14 @@ export function ticketText(ticket: TicketData) {
 
   field('Document', ticket.reference)
   field('Date', dmy(ticket.reportDate))
-  field('DO No.', ticket.doNumber)
-  field('Contract', ticket.contractNumber)
-  field('PI/SI No', ticket.piNumber)
-  field('Relation', ticket.relationName)
-  field('R. Address', ticket.relationAddress)
+  fields('DO No.', ticket.doNumbers)
+  fields('Contract', ticket.contractNumbers)
+  fields('PI/SI No', ticket.piNumbers)
+  fields('Relation', ticket.relationNames)
+  fields('R. Address', ticket.relationAddresses)
   field('D.Note', ticket.deliveryNote)
-  field('Commodity', ticket.commodity)
-  field('Trans.Type', [ticket.transactionCode, ticket.transactionName].filter(Boolean).join(' '))
+  fields('Commodity', ticket.commodities)
+  fields('Trans.Type', ticket.transactionTypes)
   field('Description', ticket.ticketRemark)
   field('Add. Info', ticket.additionalInfo)
   rule()
@@ -149,8 +159,8 @@ export function ticketText(ticket: TicketData) {
   field('WB OUT', weighedAt(weights.secondWeighedAt))
   weight('GROSS', weights.grossKg)
   weight('TARE', weights.tareKg)
-  field('PO', ticket.poNumber)
-  field('STO', ticket.stoNumber)
+  fields('PO', ticket.poNumbers)
+  fields('STO', ticket.stoNumbers)
   underline()
   weight('RECEIVED', weights.receivedKg)
   weight('DEDUCTION', weights.deductionKg, `${Number(weights.deductionPercent).toFixed(2)}%`)
@@ -160,13 +170,19 @@ export function ticketText(ticket: TicketData) {
 
   if (ticket.doShares.length > 1) {
     underline()
+    out.push('NET PER DO')
 
     // Each DO takes its own deduction from its share; without any, one net line per DO.
     const deducted = ticket.doShares.some((share) => Number(share.deductedKg) > 0)
 
     for (const share of ticket.doShares) {
       if (!deducted) {
-        out.push(pad(share.doNumber, 16) + pad(kg(share.netKg), WIDTH - 20, 'left') + ' KG.')
+        const amount = pad(kg(share.netKg), WIDTH - 20, 'left') + ' KG.'
+
+        // A DO number too long for the left column gets its own line above its net.
+        if (share.doNumber.length > 15) out.push(share.doNumber, pad(amount, WIDTH, 'left'))
+        else out.push(pad(share.doNumber, 16) + amount)
+
         continue
       }
 

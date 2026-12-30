@@ -27,6 +27,10 @@ router.post('/release', async (req, res) => {
   res.json(success(await service.release(data, clientIp(req), currentOperator(req).username)))
 })
 
+router.get('/indicator', async (req, res) => {
+  res.json(success(await service.readIndicator(clientIp(req))))
+})
+
 router.get('/:registrationId', async (req, res) => {
   res.json(success(await service.form(req.params.registrationId, clientIp(req))))
 })
@@ -66,9 +70,7 @@ router.post('/:registrationId/ticket/print', async (req, res) => {
 router.post('/:registrationId/cancel', async (req, res) => {
   const { reason } = weighingCancelInput.parse(req.body)
 
-  res.json(
-    success(await service.cancel(req.params.registrationId, reason, currentOperator(req).id)),
-  )
+  res.json(success(await service.cancel(req.params.registrationId, reason, currentOperator(req))))
 })
 
 router.put('/:registrationId/correction', async (req, res) => {
