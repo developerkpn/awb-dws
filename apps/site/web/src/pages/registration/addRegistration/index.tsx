@@ -7,6 +7,7 @@ import {
   type LoadingNoteList,
   type RegistrationCreateData,
   type RegistrationCreateInput,
+  type RegistrationPrefill,
   type RegistrationSettings,
 } from '@awb/contracts'
 import { useConfirm } from '@awb/ui'
@@ -124,6 +125,7 @@ const SECTION_OF: [keyof RegistrationCreateInput, SectionId][] = [
   ['hasOtherPartyWeight', 'otherParty'],
   ['otherPartyGross', 'otherParty'],
   ['otherPartyTare', 'otherParty'],
+  ['otherPartyDeduction', 'otherParty'],
   ['otherPartyReference', 'otherParty'],
   ['otherPartyWeighedAt', 'otherParty'],
   ['containerNumber', 'extras'],
@@ -136,6 +138,7 @@ export default function AddRegistration() {
   const [submitted, setSubmitted] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
   const [origin, setOrigin] = useState<RegistrationOrigin>('INTERCOMPANY')
+  const [filled, setFilled] = useState<RegistrationPrefill | null>(null)
 
   const form = useForm<RegistrationCreateInput, unknown, RegistrationCreateData>({
     resolver,
@@ -223,11 +226,17 @@ export default function AddRegistration() {
         />
       }
     >
-      <SourceSection form={form} origin={origin} onOriginChange={setOrigin} />
+      <SourceSection
+        form={form}
+        origin={origin}
+        onOriginChange={setOrigin}
+        filled={filled}
+        onFilledChange={setFilled}
+      />
       <CardSection form={form} />
       <TruckSection form={form} />
-      <LoadSection form={form} />
-      <OtherPartySection form={form} origin={origin} />
+      <LoadSection form={form} ticket={filled?.originTicket ?? null} />
+      <OtherPartySection form={form} origin={origin} ticket={filled?.originTicket ?? null} />
       <ExtrasSection form={form} />
     </DetailPage>
   )

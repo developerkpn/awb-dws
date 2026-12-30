@@ -1304,6 +1304,7 @@ export default {
             weighedAt: iso(row.otherPartyWeighedAt),
             grossKg: kg(row.otherPartyGross),
             tareKg: kg(row.otherPartyTare),
+            deductionKg: kg(row.otherPartyDeduction),
             netKg: kg(row.otherPartyNet),
           }
         : null,

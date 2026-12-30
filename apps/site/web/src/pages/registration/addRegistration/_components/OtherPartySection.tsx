@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Controller, useWatch } from 'react-hook-form'
 import { DecimalInput } from '@/components/DecimalInput'
 import { Field, Input } from '@/ui/Field'
-import type { OriginSectionProps } from '@/types/registration'
+import type { OtherPartySectionProps } from '@/types/registration'
 import { ChoiceGroup } from './ChoiceGroup'
 import { formatKg } from './defaults'
 import { Section } from './Section'
@@ -28,7 +28,10 @@ function toLocalInput(value: string | undefined) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
 }
 
-export function OtherPartySection({ form, origin }: OriginSectionProps) {
+const kgOrDash = (value: number | null | undefined) =>
+  value === null || value === undefined ? '—' : `${formatKg(value)} kg`
+
+export function OtherPartySection({ form, origin, ticket }: OtherPartySectionProps) {
   const { control, register, formState, setValue } = form
   const intercompany = origin === 'INTERCOMPANY'
   const errors = formState.errors
@@ -48,12 +51,30 @@ export function OtherPartySection({ form, origin }: OriginSectionProps) {
     name: 'otherPartyTare',
   })
 
-  const net = (Number(gross) || 0) - (Number(tare) || 0)
+  const deduction = useWatch({
+    control,
+    name: 'otherPartyDeduction',
+  })
+
+  const weighed = (Number(gross) || 0) - (Number(tare) || 0)
+  const net = weighed - (Number(deduction) || 0)
+
+  // Only a staging ticket states this figure; another party's follows from the typed weights.
+  const netBeforeDeduction = intercompany
+    ? ticket?.netBeforeDeductionKg
+    : gross && tare
+      ? weighed
+      : null
 
   // An intercompany truck always brings the staging WB ticket; only an other party is asked.
   useEffect(() => {
     if (intercompany && answer !== true) setValue('hasOtherPartyWeight', true)
   }, [intercompany, answer, setValue])
+
+  // The operator cannot see or clear a typed deduction here; Check fills in the ticket's own.
+  useEffect(() => {
+    if (intercompany) setValue('otherPartyDeduction', '')
+  }, [intercompany, setValue])
 
   useEffect(() => {
     if (!intercompany) setValue('hasOtherPartyWeight', undefined)
@@ -74,7 +95,8 @@ export function OtherPartySection({ form, origin }: OriginSectionProps) {
         !!errors.otherPartyReference ||
         !!errors.otherPartyWeighedAt ||
         !!errors.otherPartyGross ||
-        !!errors.otherPartyTare
+        !!errors.otherPartyTare ||
+        !!errors.otherPartyDeduction
       }
     >
       {!intercompany && (
@@ -107,6 +129,33 @@ export function OtherPartySection({ form, origin }: OriginSectionProps) {
           <Field label="Tare (kg)" required error={errors.otherPartyTare?.message}>
             <DecimalInput form={form} name="otherPartyTare" placeholder="Enter the tare in kg" />
           </Field>
+          <div className="rounded-xl bg-stone-50 px-4 py-3">
+            <p className="text-xs text-stone-500">Net before deduction</p>
+            <p className="mt-1 text-xl font-semibold text-stone-900">
+              {kgOrDash(netBeforeDeduction)}
+            </p>
+          </div>
+          {intercompany ? (
+            <div className="rounded-xl bg-stone-50 px-4 py-3">
+              <p className="text-xs text-stone-500">Deduction</p>
+              <p className="mt-1 text-xl font-semibold text-stone-900">
+                {kgOrDash(ticket?.deductionKg)}
+              </p>
+              {errors.otherPartyDeduction && (
+                <p role="alert" className="ui-field-error">
+                  {errors.otherPartyDeduction.message}
+                </p>
+              )}
+            </div>
+          ) : (
+            <Field label="Deduction (kg)" error={errors.otherPartyDeduction?.message}>
+              <DecimalInput
+                form={form}
+                name="otherPartyDeduction"
+                placeholder="Only if the ticket has one"
+              />
+            </Field>
+          )}
           <div className="rounded-xl bg-stone-50 px-4 py-3">
             <p className="text-xs text-stone-500">Net</p>
             <p className="mt-1 text-xl font-semibold text-stone-900">{formatKg(net)} kg</p>

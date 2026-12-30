@@ -2,11 +2,13 @@ import type { ReactNode } from 'react'
 import type { FieldPath, UseFormReturn } from 'react-hook-form'
 import type { QuantityInputProps } from '@awb/ui'
 import type {
+  OriginTicketFigures,
   RegistrationCreateData,
   RegistrationCreateInput,
   RegistrationDoInput,
   RegistrationListItem,
   RegistrationPhase,
+  RegistrationPrefill,
   RegistrationSortField,
   SortDirection,
 } from '@awb/contracts'
@@ -46,8 +48,14 @@ export interface OriginSectionProps extends RegistrationSectionProps {
   origin: RegistrationOrigin
 }
 
+export interface OtherPartySectionProps extends OriginSectionProps {
+  ticket: OriginTicketFigures | null
+}
+
 export interface SourceSectionProps extends OriginSectionProps {
   onOriginChange: (origin: RegistrationOrigin) => void
+  filled: RegistrationPrefill | null
+  onFilledChange: (filled: RegistrationPrefill | null) => void
 }
 
 export interface SectionProps {
@@ -120,7 +128,11 @@ export interface LoadingNoteFieldProps extends RegistrationSectionProps {
   doNumber: string
 }
 
-export interface QualityListProps extends RegistrationSectionProps {
+export interface LoadSectionProps extends RegistrationSectionProps {
+  ticket: OriginTicketFigures | null
+}
+
+export interface QualityListProps extends LoadSectionProps {
   doNumber: string
   label?: string
 }

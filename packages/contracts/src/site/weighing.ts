@@ -177,6 +177,8 @@ export interface WeighingForm {
     weighedAt: string | null
     grossKg: string | null
     tareKg: string | null
+    /** Null when the ticket has no deduction; netKg is already less it. */
+    deductionKg: string | null
     netKg: string | null
   } | null
   weighing: WeighingRecord | null

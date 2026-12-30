@@ -33,6 +33,7 @@ export function emptyRegistration(): RegistrationCreateInput {
     otherPartyWeighedAt: '',
     otherPartyGross: '',
     otherPartyTare: '',
+    otherPartyDeduction: '',
     dos: [],
     qualities: [],
   }

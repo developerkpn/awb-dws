@@ -13,6 +13,9 @@ export function OtherPartyCard({ data }: { data: WeighingForm }) {
         <dl className="grid grid-cols-3 gap-x-4 gap-y-3">
           <DetailInfo label="Gross" value={`${formatKg(party.grossKg)} kg`} />
           <DetailInfo label="Tare" value={`${formatKg(party.tareKg)} kg`} />
+          {Number(party.deductionKg) > 0 && (
+            <DetailInfo label="Deduction" value={`${formatKg(party.deductionKg)} kg`} />
+          )}
           <DetailInfo label="Net" value={`${formatKg(party.netKg)} kg`} />
           <DetailInfo
             label="Weighed at"

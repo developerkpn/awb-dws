@@ -87,7 +87,12 @@ export function TruckSection({ form }: RegistrationSectionProps) {
             onPick={(row) => {
               setValue('plateNumber', row.plateNumber, pick)
 
-              if (row.transporterCode) setTransporter(row.transporterCode, row.transporterName)
+              // The transporter on a staging ticket stays; the truck master only fills an empty one.
+              const fromTicket =
+                getValues('source') === 'UPSTREAM' && !!getValues('transporterCode')
+
+              if (row.transporterCode && !fromTicket)
+                setTransporter(row.transporterCode, row.transporterName)
 
               if (row.tankerNumber) {
                 setValue('tankerNumber', row.tankerNumber, pick)

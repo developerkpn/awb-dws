@@ -217,6 +217,8 @@ export const registrationCreateInput = z
     otherPartyWeighedAt: z.union([z.iso.datetime({ offset: true }), z.literal('')]).default(''),
     otherPartyGross: decimal,
     otherPartyTare: decimal,
+    // The deduction in kg on the origin ticket, if any: from staging, or typed for another party.
+    otherPartyDeduction: decimal,
     dos: z.array(registrationDoInput).max(50).default([]),
     // One QC set per truck, from the first DO's QC list, as WB.NET's Quality Control tab.
     qualities: z.array(registrationQualityInput).max(30).default([]),
@@ -336,6 +338,15 @@ export const registrationCreateInput = z
           message: 'Tare must be less than gross',
           path: ['otherPartyTare'],
         })
+      } else if (
+        Number(value.otherPartyDeduction || 0) > 0 &&
+        Number(value.otherPartyDeduction) >= gross - Number(value.otherPartyTare || 0)
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'Deduction must be less than gross minus tare',
+          path: ['otherPartyDeduction'],
+        })
       }
     }
   })
@@ -382,7 +393,15 @@ export type RegistrationLookupQuery = z.input<typeof registrationLookupQuery>
 /** What a code fills in on the form; the operator checks it and every save check still runs. */
 /** The inputs a code can leave empty, each with the reason shown under it. */
 export type RegistrationPrefillField =
-  'plateNumber' | 'licenseNumber' | 'transporterCode' | 'dos' | 'hasOtherPartyWeight'
+  'plateNumber' | 'licenseNumber' | 'dos' | 'hasOtherPartyWeight'
+
+/** Ticket figures the form shows but the operator cannot type; null when the ticket has none. */
+export interface OriginTicketFigures {
+  netBeforeDeductionKg: number | null
+  deductionKg: number | null
+  /** Every QC value on the ticket, also before a DO says which items the plant wants. */
+  qualities: RegistrationQualityInput[]
+}
 
 export interface RegistrationPrefill {
   source: Exclude<RegistrationSource, 'MANUAL'>
@@ -393,6 +412,8 @@ export interface RegistrationPrefill {
   fieldNotes: Partial<Record<RegistrationPrefillField, string>>
   /** What is not about one input, e.g. a planned loading date that is not today. */
   notes: string[]
+  /** Null for a prereg truck, which brings no staging ticket. */
+  originTicket: OriginTicketFigures | null
   values: {
     plateNumber: string
     transporterCode: string
@@ -405,6 +426,7 @@ export interface RegistrationPrefill {
     otherPartyWeighedAt: string
     otherPartyGross: string
     otherPartyTare: string
+    otherPartyDeduction: string
     dos: RegistrationDoInput[]
     qualities: RegistrationQualityInput[]
   }

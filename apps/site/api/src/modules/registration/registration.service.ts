@@ -194,7 +194,8 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
   if (data.licenseNumber && !masters.driver)
     fail('licenseNumber', 'Driver licence is not in the SAP driver master')
 
-  if (data.transporterCode && !masters.transporter)
+  // A staging ticket may carry the sending plant's own transporter code (K-154).
+  if (data.transporterCode && !masters.transporter && data.source !== 'UPSTREAM')
     fail('transporterCode', 'Transporter is not in the SAP transporter master')
 
   if (data.tankerNumber && !masters.tanker)
@@ -300,7 +301,8 @@ async function withMasters(data: RegistrationCreateData): Promise<ResolvedRegist
     sourceCode: data.source === 'MANUAL' ? '' : data.sourceCode,
     plateNumber,
     driverName: masters.driver?.name ?? data.driverName,
-    transporterName: masters.transporter?.name ?? data.transporterName,
+    transporterName:
+      masters.transporter?.name ?? (data.transporterCode ? '' : data.transporterName),
     destinationCode: DESTINATION_CODE,
     destinationName: null,
     dos: checked,

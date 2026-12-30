@@ -8,7 +8,7 @@ import { asSentence } from '@/utils/registration'
 import type { QualityListProps } from '@/types/registration'
 
 /** WB.NET's QC tab: one set per truck, from the first DO's commodity QC list. Only the estate value is typed here. */
-export function QualityList({ form, doNumber, label }: QualityListProps) {
+export function QualityList({ form, doNumber, label, ticket }: QualityListProps) {
   const name = 'qualities' as const
   const list = useDoQualities(doNumber)
   const items = list.data?.doNumber === doNumber ? list.data.items : undefined
@@ -19,10 +19,11 @@ export function QualityList({ form, doNumber, label }: QualityListProps) {
       name,
     }) ?? []
 
+  const rowCodes = rows.map((row) => row.code).join()
   const errors = form.formState.errors.qualities
   const listError = errors?.message ?? errors?.root?.message
 
-  // One form row per item, in the list's order, keeping the values already typed.
+  // One form row per item, in the list's order. A row already there is kept, also when emptied by hand.
   useEffect(() => {
     if (!items) return
 
@@ -30,11 +31,15 @@ export function QualityList({ form, doNumber, label }: QualityListProps) {
 
     const next = items.map((item) => ({
       code: item.code,
-      estateValue: current.find((row) => row.code === item.code)?.estateValue ?? '',
+      estateValue:
+        (
+          current.find((row) => row.code === item.code) ??
+          ticket?.qualities.find((row) => row.code === item.code)
+        )?.estateValue ?? '',
     }))
 
     if (JSON.stringify(next) !== JSON.stringify(current)) form.setValue(name, next)
-  }, [form, items, name])
+  }, [form, items, name, rowCodes, ticket])
 
   return (
     <div className="space-y-3 rounded-lg border border-stone-200 p-4">

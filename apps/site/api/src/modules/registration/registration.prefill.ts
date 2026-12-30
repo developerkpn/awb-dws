@@ -14,30 +14,24 @@ export const sitePlants = () =>
     .map((plant) => plant.trim())
     .filter(Boolean)
 
-/** Ticket QC values by the plant's QC codes, filled only when the DO's QC list has the code. */
-function ticketQualities(ticket: UpstreamTicket, codes: string[]) {
+/** The ticket's QC values by the plant's QC codes, without the ones the ticket leaves empty. */
+function ticketQualities(ticket: UpstreamTicket) {
   const { ffa, moisture, dirt, dobi, broken } = ticket.qualities
 
-  const values: Record<string, number | null> = {
+  const values = {
     FFA: ffa,
+    'M&I': moisture !== null && dirt !== null ? moisture + dirt : null,
     DOBI: dobi,
     BK: broken,
     WATER: moisture,
-    'M&I': moisture !== null && dirt !== null ? moisture + dirt : null,
   }
 
-  return codes.flatMap((code) => {
-    const estateValue = kgText(values[code] ?? null)
-
-    return estateValue
-      ? [
-          {
-            code,
-            estateValue,
-          },
-        ]
-      : []
-  })
+  return Object.entries(values)
+    .map(([code, value]) => ({
+      code,
+      estateValue: kgText(value),
+    }))
+    .filter((row) => row.estateValue)
 }
 
 /**
@@ -95,9 +89,6 @@ export async function upstreamPrefill(ticket: UpstreamTicket): Promise<Registrat
         ? `The ticket names driver ${ticket.driverName}; pick the driver licence.`
         : 'The ticket has no driver; pick the driver licence.'
 
-  if (ticket.transporterCode && !masters.transporter)
-    fieldNotes.transporterCode = `Transporter ${ticket.transporterCode} is not in the master; pick the transporter.`
-
   if (!contract)
     fieldNotes.dos =
       contracts.length > 1
@@ -121,7 +112,9 @@ export async function upstreamPrefill(ticket: UpstreamTicket): Promise<Registrat
       loadingNoteNumber: '',
     })
 
-  const qualityCodes = (qualityLists.get(doNumber)?.items ?? []).map((item) => item.code)
+  const qualities = ticketQualities(ticket)
+
+  const qualityCodes = new Set((qualityLists.get(doNumber)?.items ?? []).map((item) => item.code))
 
   return {
     source: 'UPSTREAM',
@@ -134,9 +127,15 @@ export async function upstreamPrefill(ticket: UpstreamTicket): Promise<Registrat
       .join(', '),
     fieldNotes,
     notes: [],
+    originTicket: {
+      netBeforeDeductionKg: ticket.netBeforeDeductionKg,
+      deductionKg: ticket.deductionKg,
+      qualities,
+    },
     values: {
       plateNumber: masters.vehicle?.plateNumber ?? '',
-      transporterCode: masters.transporter?.code ?? '',
+      // The sending plant's own code is kept, without a name, when the master lacks it.
+      transporterCode: masters.transporter?.code ?? ticket.transporterCode,
       transporterName: masters.transporter?.name ?? '',
       licenseNumber: driver?.licenseNumber ?? '',
       driverName: driver?.name ?? '',
@@ -146,8 +145,9 @@ export async function upstreamPrefill(ticket: UpstreamTicket): Promise<Registrat
       otherPartyWeighedAt: hasWeights ? (ticket.weighedAt?.toISOString() ?? '') : '',
       otherPartyGross: hasWeights ? gross : '',
       otherPartyTare: hasWeights ? tare : '',
+      otherPartyDeduction: kgText(ticket.deductionKg),
       dos: line ? [line] : [],
-      qualities: ticketQualities(ticket, qualityCodes),
+      qualities: qualities.filter((row) => qualityCodes.has(row.code)),
     },
   }
 }
@@ -329,6 +329,7 @@ export async function preregPrefill(truck: PreregTruck): Promise<RegistrationPre
       .join(', '),
     fieldNotes,
     notes,
+    originTicket: null,
     values: {
       plateNumber: vehicle?.plateNumber ?? '',
       transporterCode: vehicle?.transporterCode ?? '',
@@ -341,6 +342,7 @@ export async function preregPrefill(truck: PreregTruck): Promise<RegistrationPre
       otherPartyWeighedAt: '',
       otherPartyGross: '',
       otherPartyTare: '',
+      otherPartyDeduction: '',
       dos,
       qualities: [],
     },
